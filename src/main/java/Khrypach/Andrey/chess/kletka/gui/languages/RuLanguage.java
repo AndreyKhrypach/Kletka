@@ -30,15 +30,9 @@ public class RuLanguage implements Language {
     public RuLanguage() {
         // Названия приложения
         strings.put(LanguageKeys.APP_TITLE, "Клетка - Шахматный анализатор");
-        strings.put(LanguageKeys.APP_VERSION, "Версия: 1.0");
-        strings.put(LanguageKeys.APP_PLATFORM, "Платформа: Java 17, OpenJFX");
-        strings.put(LanguageKeys.APP_LIBRARY, "Библиотека: chesslib 1.3.6");
-        strings.put(LanguageKeys.APP_COPYRIGHT, "© 2026 Хрипач Андрей");
 
         // Меню
         strings.put(LanguageKeys.MENU_FILE, "Файл");
-        strings.put(LanguageKeys.MENU_BOARD, "Доска");
-        strings.put(LanguageKeys.MENU_ASSISTANT, "Ассистент");
         strings.put(LanguageKeys.MENU_DATABASE, "База данных");
         strings.put(LanguageKeys.MENU_HELP, "Помощь");
 
@@ -47,39 +41,17 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.MENU_FILE_SETUP_POSITION, "Расставить позицию...");
         strings.put(LanguageKeys.MENU_FILE_OPEN_PGN, "Открыть PGN...");
         strings.put(LanguageKeys.MENU_FILE_SAVE_PGN, "Сохранить PGN...");
-        strings.put(LanguageKeys.MENU_FILE_EXPORT_IMAGE, "Экспорт как изображение");
         strings.put(LanguageKeys.MENU_FILE_EXIT, "Выход");
 
         // ========== FILE FILTERS ==========
         strings.put(LanguageKeys.FILE_FILTER_PGN, "PGN файлы");
-        strings.put(LanguageKeys.FILE_FILTER_DATABASE_TITLE, "Открыть базу данных");
-        strings.put(LanguageKeys.FILE_FILTER_DATABASE, "SQLite базы");
-        strings.put(LanguageKeys.FILE_FILTER_ALL, "Все файлы");
 
         // Пункты меню Board
-        strings.put(LanguageKeys.MENU_BOARD_SIZE, "Размер доски");
-        strings.put(LanguageKeys.MENU_BOARD_SIZE_SMALL, "Маленькая (40px)");
-        strings.put(LanguageKeys.MENU_BOARD_SIZE_MEDIUM, "Средняя (60px)");
-        strings.put(LanguageKeys.MENU_BOARD_SIZE_LARGE, "Большая (80px)");
-        strings.put(LanguageKeys.MENU_BOARD_SIZE_XLARGE, "Очень большая (100px)");
-        strings.put(LanguageKeys.MENU_BOARD_SIZE_CUSTOM, "Точная настройка:");
-        strings.put(LanguageKeys.MENU_BOARD_SHOW_COORDS, "Показывать координаты");
-        strings.put(LanguageKeys.MENU_BOARD_FLIP, "Перевернуть доску");
         strings.put(LanguageKeys.MENU_BOARD_THEME, "Тема доски");
         strings.put(LanguageKeys.MENU_BOARD_THEME_WOOD, "Деревянная");
         strings.put(LanguageKeys.MENU_BOARD_THEME_CLASSIC, "Классическая");
         strings.put(LanguageKeys.MENU_BOARD_THEME_GREEN, "Зеленая");
         strings.put(LanguageKeys.MENU_BOARD_THEME_BLUE, "Синяя");
-
-        // Пункты меню Assistant
-        strings.put(LanguageKeys.MENU_ASSISTANT_ENGINE, "Движок");
-        strings.put(LanguageKeys.MENU_ASSISTANT_ENGINE_STOCKFISH, "Stockfish");
-        strings.put(LanguageKeys.MENU_ASSISTANT_ENGINE_LC0, "Leela Chess Zero");
-        strings.put(LanguageKeys.MENU_ASSISTANT_ENGINE_CUSTOM, "Пользовательский...");
-        strings.put(LanguageKeys.MENU_ASSISTANT_ANALYZE, "Анализировать позицию");
-        strings.put(LanguageKeys.MENU_ASSISTANT_BEST_MOVE, "Показать лучший ход");
-        strings.put(LanguageKeys.MENU_ASSISTANT_SHOW_EVAL, "Показывать оценку");
-        strings.put(LanguageKeys.MENU_ASSISTANT_CONFIGURE_ENGINE, "Настроить движок...");
 
         // ========== ENGINE SETUP DIALOG ==========
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_TITLE, "Настройка шахматного движка");
@@ -93,8 +65,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_CANCEL, "Отмена");
 
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_FILE_CHOOSER_TITLE, "Выберите исполняемый файл движка");
-        strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_FILE_FILTER_EXECUTABLE, "Исполняемые файлы");
-        strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_FILE_FILTER_ALL, "Все файлы");
 
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_STATUS_SELECT_FILE, "❌ Сначала выберите файл движка");
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_STATUS_FILE_NOT_EXISTS, "❌ Файл не существует");
@@ -104,9 +74,7 @@ public class RuLanguage implements Language {
 
         // === Меню База данных ===
         strings.put(LanguageKeys.MENU_DATABASE_CONNECT, "Подключиться к базе");
-        strings.put(LanguageKeys.MENU_DATABASE_OPEN, "Открыть локальную базу...");
         strings.put(LanguageKeys.MENU_DATABASE_SEARCH, "Поиск по базе");
-        strings.put(LanguageKeys.MENU_DATABASE_IMPORT_PGN, "Импорт PGN в базу");
         strings.put(LanguageKeys.MENU_DATABASE_STATS, "Статистика дебютов");
         strings.put(LanguageKeys.MENU_DATABASE_OPEN_LAST, "Открыть последнюю базу");
         strings.put(LanguageKeys.MENU_DATABASE_IMPORT, "Импортировать PGN");
@@ -114,12 +82,6 @@ public class RuLanguage implements Language {
 
         // === Сообщения базы данных ===
         strings.put(LanguageKeys.DB_NOT_INITIALIZED, "База данных не инициализирована");
-        strings.put(LanguageKeys.DB_CONNECT_SUCCESS, "База данных подключена");
-        strings.put(LanguageKeys.DB_CONNECT_ERROR, "Ошибка подключения к базе данных");
-        strings.put(LanguageKeys.DB_OPEN_TITLE, "Открыть базу данных");
-        strings.put(LanguageKeys.DB_OPEN_SUCCESS, "База данных открыта");
-        strings.put(LanguageKeys.DB_OPEN_ERROR, "Ошибка открытия базы данных");
-        strings.put(LanguageKeys.DB_OPEN_INVALID, "Выбранный файл не является директорией");
         strings.put(LanguageKeys.DB_SEARCH_TITLE, "Поиск в базе данных");
         strings.put(LanguageKeys.DB_SEARCH_HEADER, "Введите критерии поиска");
         strings.put(LanguageKeys.DB_SEARCH_BUTTON, "Найти");
@@ -137,15 +99,10 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.DB_LOAD_SUCCESS, "Партия загружена");
         strings.put(LanguageKeys.DB_LOAD_BUTTON, "Загрузить");
         strings.put(LanguageKeys.DB_STATS_TITLE, "Статистика дебютов");
-        strings.put(LanguageKeys.DB_STATS_ERROR, "Ошибка получения статистики");
         strings.put(LanguageKeys.DB_STATS_ECO, "Статистика по ECO");
         strings.put(LanguageKeys.DB_STATS_OPENING, "Статистика по дебютам");
         strings.put(LanguageKeys.DB_INFO_TITLE, "Информация о базе данных");
-        strings.put(LanguageKeys.DB_INFO_ERROR, "Ошибка получения информации");
         strings.put(LanguageKeys.DB_INFO_PATH, "Путь");
-        strings.put(LanguageKeys.DB_INFO_GAMES, "Количество партий");
-        strings.put(LanguageKeys.DB_INFO_TYPE, "Тип хранилища");
-        strings.put(LanguageKeys.DB_INFO_VERSION, "Версия");
         strings.put(LanguageKeys.DB_LOAD_PGN_FIRST, "Загрузите PGN файл в программу");
         strings.put(LanguageKeys.DB_INDEX_NOT_LOADED , "Индекс не загружен");
         strings.put(LanguageKeys.DB_STATS_TOTAL  , "Всего игр:");
@@ -158,16 +115,10 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.DB_INFO_GROWTH_RATIO    , "Избыточность (рост)");
 
         // === PGN сообщения ===
-        strings.put(LanguageKeys.PGN_IMPORT_TITLE, "Импорт PGN");
-        strings.put(LanguageKeys.PGN_IMPORT_PROGRESS, "Импорт PGN...");
-        strings.put(LanguageKeys.PGN_IMPORT_SUCCESS, "Импортировано %d партий из файла: %s");
         strings.put(LanguageKeys.PGN_IMPORT_ERROR, "Ошибка импорта PGN");
         strings.put(LanguageKeys.PGN_IMPORT_NO_GAMES, "В файле не найдено партий");
         strings.put(LanguageKeys.PGN_IMPORT_CLIPBOARD_SUCCESS, "Партия успешно импортирована из буфера обмена");
         strings.put(LanguageKeys.PGN_CLIPBOARD_EMPTY, "Буфер обмена пуст");
-        strings.put(LanguageKeys.PGN_LOAD_SUCCESS, "Загружено %d партий из: %s");
-        strings.put(LanguageKeys.PGN_LOAD_EMPTY, "В файле нет партий");
-        strings.put(LanguageKeys.PGN_LOAD_ERROR, "Ошибка загрузки PGN");
         strings.put(LanguageKeys.PGN_SAVE_SUCCESS, "Партия сохранена ");
         strings.put(LanguageKeys.PGN_SAVE_EMPTY, "Нет ходов для сохранения");
         strings.put(LanguageKeys.PGN_SAVE_ERROR, "Ошибка сохранения");
@@ -276,8 +227,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.PREFERENCES_SELECT_BOOKS_PATH, "Выберите папку для дебютных книг");
         strings.put(LanguageKeys.PREFERENCES_LAST_OPEN, "Последняя папка открытия");
         strings.put(LanguageKeys.PREFERENCES_SELECT_LAST_OPEN, "Выберите папку последнего открытия");
-        strings.put(LanguageKeys.PREFERENCES_LAST_SAVE, "Последняя папка сохранения");
-        strings.put(LanguageKeys.PREFERENCES_SELECT_LAST_SAVE, "Выберите папку последнего сохранения");
 
         // === Меню Вид ===
         strings.put(LanguageKeys.MENU_VIEW, "Вид");
@@ -304,9 +253,7 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.DIALOG_VARIATION_CANCEL, "Отмена (←)");
         strings.put(LanguageKeys.DIALOG_VARIATION_NEW, "✦ НОВЫЙ ВАРИАНТ (%s): %s");
         strings.put(LanguageKeys.DIALOG_VARIATION_REPLACE_MAIN, "✗ Заменить главную линию (ход %d%s %s)");
-        strings.put(LanguageKeys.DIALOG_VARIATION_MAIN_LINE, "▶ ГЛАВНАЯ ЛИНИЯ (%s): %s");
         strings.put(LanguageKeys.DIALOG_VARIATION_EXISTING, "Заменить Вариант (ход %d%s %s : %s)");
-        strings.put(LanguageKeys.DIALOG_VARIATION_MAKE_MAIN, "★ СДЕЛАТЬ ГЛАВНЫМ (%s): %s");
 
         // Нотация
         strings.put(LanguageKeys.NOTATION_TITLE, "Запись партии");
@@ -321,8 +268,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.NOTATION_NO_DATA, "Нет данных");
         strings.put(LanguageKeys.NOTATION_NO_PGN_EXPORT, "Копирование PGN недоступно в режиме дебютной книги." +
                 "\nКнига содержит статистические данные, а не дерево вариантов в формате PGN.");
-        strings.put(LanguageKeys.NOTATION_NO_PGN_EXPORT_UNICODE, "Копирование PGN в Unicode недоступно в режиме дебютной " +
-                "книги.\nКнига содержит статистические данные, а не дерево вариантов в формате PGN.");
 
         // Игровые сообщения
         strings.put(LanguageKeys.GAME_CHECKMATE, "Мат! Победили %s");
@@ -330,7 +275,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.GAME_INSUFFICIENT_MATERIAL, "Недостаточно материала для мата. Ничья");
         strings.put(LanguageKeys.GAME_WHITE, "Белые");
         strings.put(LanguageKeys.GAME_BLACK, "Черные");
-        strings.put(LanguageKeys.GAME_WIN, "Победили %s");
 
         // Диалог превращения пешки
         strings.put(LanguageKeys.PROMOTION_TITLE, "Выбор фигуры");
@@ -349,7 +293,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.SETUP_WHITE, "Белые:");
         strings.put(LanguageKeys.SETUP_BLACK, "Черные:");
         strings.put(LanguageKeys.SETUP_DELETE_MODE, "Режим удаления");
-        strings.put(LanguageKeys.SETUP_MOVE_MODE, "Режим перемещения");
         strings.put(LanguageKeys.SETUP_CLEAR_SELECTION, "Сбросить выбор");
         strings.put(LanguageKeys.SETUP_SIDE_TO_MOVE, "Очередь хода:");
         strings.put(LanguageKeys.SETUP_FEN, "FEN:");
@@ -375,10 +318,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.SETUP_FLIP_BOARD, "Перевернуть доску");
 
         // Навигация
-        strings.put(LanguageKeys.NAV_FIRST, "⏮");
-        strings.put(LanguageKeys.NAV_PREV, "◀");
-        strings.put(LanguageKeys.NAV_NEXT, "▶");
-        strings.put(LanguageKeys.NAV_LAST, "⏭");
         strings.put(LanguageKeys.NAV_TOOLTIP_FIRST, "В начало (↑)");
         strings.put(LanguageKeys.NAV_TOOLTIP_PREV, "Назад (←)");
         strings.put(LanguageKeys.NAV_TOOLTIP_NEXT, "Вперед (→)");
@@ -386,13 +325,10 @@ public class RuLanguage implements Language {
 
         strings.put(LanguageKeys.NAVIGATION_MODE, "Режим навигации");
         strings.put(LanguageKeys.NAVIGATION_MODE_PGN, "PGN");
-        strings.put(LanguageKeys.NAVIGATION_MODE_BOOK, "Книга");
         strings.put(LanguageKeys.BOOK_MODE, "♟ Книга");
         strings.put(LanguageKeys.BOOK_MODE_DISABLED, "недоступно в режиме книги");
 
         strings.put(LanguageKeys.BOOK_LOADED, "Книга загружена");
-        strings.put(LanguageKeys.BOOK_NO_BOOK, "Книга не загружена");
-        strings.put(LanguageKeys.BOOK_STATS, "Статистика");
         strings.put(LanguageKeys.BOOK_ENTRIES, "записей");
         strings.put(LanguageKeys.BOOK_LOAD_ERROR, "Ошибка загрузки книги");
         strings.put(LanguageKeys.BOOK_CLEARED, "Книга выгружена");
@@ -415,16 +351,12 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.MENU_BOOKS_CLEAR, "Выгрузить книгу");
         strings.put(LanguageKeys.MENU_BOOKS_RECENT, "Последние книги");
         strings.put(LanguageKeys.MENU_BOOKS_AVAILABLE, "Доступные книги");
-        strings.put(LanguageKeys.MENU_BOOKS_EXPORT, "Экспортировать в PGN");
         strings.put(LanguageKeys.MENU_BOOKS_INFO, "Информация о книге");
         strings.put(LanguageKeys.MENU_BOOKS_NO_RECENT, "Нет недавних книг");
         strings.put(LanguageKeys.MENU_BOOKS_NO_AVAILABLE, "Нет доступных книг");
         strings.put(LanguageKeys.MENU_BOOKS_NO_BOOK_LOADED, "Книга не загружена");
-        strings.put(LanguageKeys.MENU_BOOKS_INFO_TITLE, "Информация о книге");
         strings.put(LanguageKeys.MENU_BOOKS_INFO_NAME, "Название");
         strings.put(LanguageKeys.MENU_BOOKS_INFO_MOVES, "Ходов в главной линии");
-        strings.put(LanguageKeys.MENU_BOOKS_INFO_STATUS, "Статус");
-        strings.put(LanguageKeys.MENU_BOOKS_INFO_LOADED, "Загружена");
         strings.put(LanguageKeys.MENU_BOOKS_INFO_SIZE, "Размер");
         strings.put(LanguageKeys.MENU_BOOKS_INFO_ENTRIES, "Записей");
         strings.put(LanguageKeys.MENU_BOOKS_INFO_VARIATIONS, "Вариантов");
@@ -442,10 +374,6 @@ public class RuLanguage implements Language {
         // Уведомления
         strings.put(LanguageKeys.NOTIFICATION_INFO, "Информация");
         strings.put(LanguageKeys.NOTIFICATION_ERROR, "Ошибка");
-        strings.put(LanguageKeys.NOTIFICATION_DATABASE_CONNECT, "Подключение к БД будет реализовано");
-        strings.put(LanguageKeys.NOTIFICATION_SEARCH, "Поиск по БД будет реализован");
-        strings.put(LanguageKeys.NOTIFICATION_IMPORT, "Импорт PGN в БД будет реализован");
-        strings.put(LanguageKeys.NOTIFICATION_ANALYSIS, "Анализ позиции будет реализован");
         strings.put(LanguageKeys.NOTIFICATION_WARNING, "Предупреждение");
 
         // ========== АННОТАЦИИ ХОДОВ (Шахматный информатор) ==========
@@ -481,11 +409,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.ANNOTATION_MATE, "мат");
         strings.put(LanguageKeys.ANNOTATION_CHECK, "шах");
         strings.put(LanguageKeys.ANNOTATION_DOUBLE_CHECK, "двойной шах");
-
-        // Слоны
-        strings.put(LanguageKeys.ANNOTATION_TWO_BISHOPS, "Два слона");
-        strings.put(LanguageKeys.ANNOTATION_BISHOP_PAIR_WHITE_BLACK, "Разноцветные слоны");
-        strings.put(LanguageKeys.ANNOTATION_CENTER_CONTROL, "Контроль центра");
 
         // Диалог аннотаций
         strings.put(LanguageKeys.ANNOTATION_DIALOG_TITLE, "Аннотация хода");
@@ -523,18 +446,14 @@ public class RuLanguage implements Language {
         // ========== ENGINE MESSAGES ==========
         strings.put(LanguageKeys.ENGINE_SEND_POSITION_ERROR, "Не удалось отправить позицию");
         strings.put(LanguageKeys.ENGINE_TIMEOUT_ERROR, "Движок не ответил в течение отведённого времени");
-        strings.put(LanguageKeys.ENGINE_ANALYSIS_START_ERROR, "Не удалось запустить анализ");
-        strings.put(LanguageKeys.ENGINE_STOP_ERROR, "Не удалось остановить анализ");
         strings.put(LanguageKeys.ENGINE_INVALID_UCI_MOVE, "Неверный UCI ход");
         strings.put(LanguageKeys.ENGINE_CONVERT_UCI_ERROR, "Не удалось конвертировать UCI ход");
-        strings.put(LanguageKeys.ENGINE_CONVERT_NOTATION_ERROR, "Ошибка конвертации в шахматную нотацию");
         strings.put(LanguageKeys.ENGINE_IMAGE_LOAD_ERROR, "Не удалось загрузить изображение для");
         strings.put(LanguageKeys.ENGINE_ANALYSIS_NOT_ACTIVE, "Анализ не активен. Нажмите Enter для запуска анализа");
         strings.put(LanguageKeys.ENGINE_TERMINAL_POSITION, "Позиция терминальная, ход невозможен");
         strings.put(LanguageKeys.ENGINE_NOT_ANALYZED, "Движок ещё не проанализировал позицию");
         strings.put(LanguageKeys.ENGINE_ILLEGAL_MOVE, "Движок предложил нелегальный ход");
         strings.put(LanguageKeys.ENGINE_MOVE_ERROR, "Ошибка выполнения хода");
-        strings.put(LanguageKeys.ENGINE_BOOK_MODE_NO_ANALYSIS, "В режиме книги анализ отключен");
         strings.put(LanguageKeys.ENGINE_BOOK_MODE_NO_MOVE, "В режиме книги движок не может выполнять ходы");
 
         // ========== ANALYSIS PANEL ==========
@@ -586,39 +505,15 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.SAVE_GAME_DONT_SAVE, "Не сохранять");
         strings.put(LanguageKeys.SAVE_GAME_CANCEL, "Отмена");
 
-        strings.put(LanguageKeys.SAVE_GAME_DIALOG_TITLE, "Сохранение партии");
-        strings.put(LanguageKeys.SAVE_GAME_DIALOG_HEADER, "Введите информацию о партии");
-        strings.put(LanguageKeys.SAVE_GAME_DIALOG_SAVE, "Сохранить");
         strings.put(LanguageKeys.BOOK_MODE_NO_SAVE, "В режиме книги сохранение недоступно");
 
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_WHITE, "Белые");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_BLACK, "Черные");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_WHITE_ELO, "Рейтинг белых");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_BLACK_ELO, "Рейтинг черных");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_EVENT, "Событие");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_SITE, "Место");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_ROUND, "Раунд");
-
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_WHITE, "Белые");
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_BLACK, "Черные");
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_RATING, "Рейтинг");
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_EVENT, "Событие");
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_SITE, "Место");
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_ROUND, "Раунд");
-
-        strings.put(LanguageKeys.SAVE_GAME_SUCCESS, "Партия сохранена (в БД будет добавлено позже)");
-
         strings.put(LanguageKeys.FEATURE_NOT_IMPLEMENTED, "Эта функция будет реализована в версии 2.0");
-        strings.put(LanguageKeys.PGN_LOAD_MESSAGE, "Загрузка PGN");
-        strings.put(LanguageKeys.PGN_SAVE_MESSAGE, "Сохранение PGN");
-        strings.put(LanguageKeys.DB_OPEN_MESSAGE, "Открытие БД");
 
         // ========== MAIN CONTROLLER MESSAGES ==========
         strings.put(LanguageKeys.MAIN_LOAD_GAME_EMPTY_TREE, "Не удалось загрузить партию: дерево пустое");
         strings.put(LanguageKeys.MAIN_LOADED_POSITION, "Загружена позиция");
         strings.put(LanguageKeys.MAIN_PGN_EMPTY, "PGN пуст");
         strings.put(LanguageKeys.MAIN_CLOSE_BUTTON, "Закрыть");
-        strings.put(LanguageKeys.MAIN_NO_CHANGES, "Изменений не обнаружено, сохранение не требуется");
         strings.put(LanguageKeys.MAIN_GAME_SAVED_FILE, "Партия сохранена в файл: %s");
         strings.put(LanguageKeys.MAIN_SAVE_GAME_CHOICE_TITLE, "Сохранение партии");
         strings.put(LanguageKeys.MAIN_SAVE_GAME_CHOICE_HEADER, "Выберите место сохранения");
@@ -638,8 +533,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.MAIN_POSITION_SOLVE_HINT, " (нажмите → для решения)");
         strings.put(LanguageKeys.MAIN_REFRESHED_MSG, "Список обновлен");
         strings.put(LanguageKeys.MAIN_NO_ACTIVE_BROWSER_MSG, "Нет активного браузера");
-        strings.put(LanguageKeys.MAIN_UNKNOWN_PATH, "Неизвестно");
-        strings.put(LanguageKeys.MAIN_POSITION_LOADED, "Загружена позиция: %s%s");
         strings.put(LanguageKeys.MAIN_GAME_LOADED, "Загружена партия:");
 
         strings.put(LanguageKeys.ABOUT_TITLE, "О программе Клетка");
@@ -744,8 +637,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.EXPORT_ERROR_GAMES_EMPTY, "Список игр пуст");
         strings.put(LanguageKeys.EXPORT_ERROR_FILE_NULL, "Файл не может быть null");
         strings.put(LanguageKeys.EXPORT_ERROR_EXPORT_FAILED, "Не удалось экспортировать игры в: %s");
-        strings.put(LanguageKeys.EXPORT_ERROR_NO_GAMES, "Нет игр для экспорта");
-        strings.put(LanguageKeys.EXPORT_ERROR_CREATE_DIR, "Не удалось создать директорию: %s");
         strings.put(LanguageKeys.EXPORT_ERROR_GAME_NULL, "Игра не может быть null");
 
         // ========== IMPORT ERROR ==========
@@ -768,16 +659,12 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.DONATE_DESCRIPTION, "Спасибо, что используете Клетку!\nВаша поддержка помогает развитию проекта.");
         strings.put(LanguageKeys.DONATE_HINT, "💡 Нажмите «Копировать», чтобы скопировать адрес в буфер обмена.");
         strings.put(LanguageKeys.DONATE_CLOSE, "Закрыть");
-        strings.put(LanguageKeys.DONATE_PAYPAL, "📧 PayPal");
         strings.put(LanguageKeys.DONATE_COPY, "📋 Копировать");
-        strings.put(LanguageKeys.DONATE_OPEN, "🌐 Открыть");
         strings.put(LanguageKeys.DONATE_BITCOIN, "₿ Bitcoin");
         strings.put(LanguageKeys.DONATE_QR, "📱 QR-код");
         strings.put(LanguageKeys.DONATE_QR_TITLE, "QR-код для Bitcoin");
         strings.put(LanguageKeys.DONATE_QR_HINT, "Отсканируйте QR-код в вашем Bitcoin кошельке");
-        strings.put(LanguageKeys.DONATE_TOAST_COPIED_EMAIL, "Email скопирован!");
         strings.put(LanguageKeys.DONATE_TOAST_COPIED_BITCOIN, "Bitcoin адрес скопирован!");
-        strings.put(LanguageKeys.DONATE_TOAST_OPEN_BROWSER, "Не удалось открыть браузер");
         strings.put(LanguageKeys.DONATE_TOAST_QR_ERROR, "Ошибка генерации QR-кода");
 
         // Position setup dialog
@@ -891,7 +778,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.MENU_WINDOWS_CLEAR_CLIPBOARD, "🧹 Очистить буфер");
         strings.put(LanguageKeys.MENU_WINDOWS_CLOSE_ALL, "✕ Закрыть все");
         strings.put(LanguageKeys.MENU_WINDOWS_NO_FILES, "(нет открытых файлов)");
-        strings.put(LanguageKeys.MENU_WINDOWS_BROWSER_ITEM, "📁 %s (%d партий)");
 
         strings.put(LanguageKeys.MENU_FILE_OPEN_BROWSER, "Открыть браузер PGN");
         strings.put(LanguageKeys.MENU_FILE_REFRESH_BROWSER, "Обновить браузер");
@@ -899,9 +785,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.MENU_VIEW_TOGGLE_NOTATION, "Показать/скрыть нотацию");
 
         strings.put(LanguageKeys.MENU_HELP_DONATE, "☕ Поддержать проект");
-
-        strings.put(LanguageKeys.BROWSER_GAMES_COUNT, "партий");
-        strings.put(LanguageKeys.BROWSER_CLIPBOARD_COUNT, "партий");
 
         // PGN Browser Manager
         strings.put(LanguageKeys.PGN_BROWSER_LIMIT_REACHED, "Достигнут лимит открытых браузеров (%d). Закройте один из файлов.");
@@ -912,7 +795,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_DISK_SPACE_CHECK, "Требуется: ~%.1f MB\nДоступно: %.1f MB\n\nОсвободите место на диске и попробуйте снова.");
         strings.put(LanguageKeys.PGN_BROWSER_DISK_SPACE_INSUFFICIENT, "❌ Недостаточно места на диске!\n\nВставка прервана после %d партий.\nФайл и индекс будут автоматически восстановлены при следующем открытии.\n\nОсвободите место на диске и попробуйте снова.");
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_INTERRUPTED, "❌ Ошибка при вставке партий\n\nБыло добавлено %d партий.\nИндекс файла будет обновлен при следующем открытии.\n\nПричина: %s");
-        strings.put(LanguageKeys.PGN_BROWSER_PASTE_ERROR, "Ошибка при вставке партий: %s");
 
         // Progress messages
         strings.put(LanguageKeys.PGN_BROWSER_COPY_PREPARING, "Подготовка к копированию...");
@@ -926,6 +808,7 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_COMPLETE, "✅ Вставлено %d партий");
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_TARGET, "Целевой файл: %s");
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_PARTIAL, "Вставлено партий: успешно - %d, всего - %d, неудач - %d");
+        strings.put(LanguageKeys.PGN_BROWSER_DELETE_PARTIAL, "Удалено партий: успешно - %d, всего - %d, неудач - %d");
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_WRITING, "Вставка партий... ");
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_READING_PROGRESS, "Чтение партий для вставки: %d, %d");
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_READING, "Чтение партий из источника...");
@@ -935,7 +818,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.INDEXING_STATUS_STARTING, "Начало индексации...");
         strings.put(LanguageKeys.INDEXING_STATUS_COMPLETE, "Индексация завершена!");
         // PGN Game Operation
-        strings.put(LanguageKeys.PGN_OP_EDIT_SUCCESS, "Партия #%d отредактирована");
         strings.put(LanguageKeys.PGN_OP_DELETE_SUCCESS, "Партия #%d удалена");
         strings.put(LanguageKeys.PGN_OP_ADD_SUCCESS, "Новая партия #%d добавлена");
         strings.put(LanguageKeys.PGN_OP_DUPLICATE_SUCCESS, "Партия #%d дублирована как #%d");
@@ -962,7 +844,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.INDEXING_DIALOG_GAMES_PROCESSED, "%d партий обработано");
         strings.put(LanguageKeys.INDEXING_DIALOG_COMPLETE, "Завершено!");
         strings.put(LanguageKeys.INDEXING_DIALOG_CANCEL, "Отмена");
-        strings.put(LanguageKeys.INDEXING_DIALOG_ERROR, "❌ %s");
         strings.put(LanguageKeys.INDEXING_DIALOG_PROGRESS_FORMAT, "%d / %d (%.1f%%)");
 
         // ========== PGN BROWSER - TABLE COLUMNS ==========
@@ -973,7 +854,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_YEAR, "Год");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_EVENT, "Турнир");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_ECO, "ECO");
-        strings.put(LanguageKeys.PGN_BROWSER_COLUMN_OPENING, "Дебют");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_BODY, "Партия");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_MOVES, "Ходы");
 
@@ -990,7 +870,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_SORTED, "Отсортировано: %d записей");
         strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_LABEL, "Ходов до");
         strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_PROMPT, "напр. 20");
-        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_TOOLTIP, "Показать партии не длиннее указанного числа ходов");
 
         // ========== PGN BROWSER - STATUS ==========
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING, "Загрузка...");
@@ -1003,20 +882,16 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING_INDEX, "Загрузка индекса...");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_PARSING, "Парсинг PGN файла...");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING_MORE, "Загрузка партий...");
-        strings.put(LanguageKeys.PGN_BROWSER_STATUS_ALL_LOADED, "Все партии загружены");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADED, "Загружено %d из %d партий");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_CHECKING_INDEX, "Проверка индекса...");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING_GAME, "Загрузка партии...");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_READY_WITH_COUNT, "Готово (%d партий)");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_ALL_LOADED_WITH_COUNT, "Все партии загружены (%d)");
-        strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING_BODIES , "Загрузка тел партий...");
-        strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING_BODIES_PROGRESS , "Загружено тел: {%d} из {%d}");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_GAME_DELETED , "Партия удалена");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_GAME_DELETED , "Партия ID: {%d} была удалена и не может быть загружена");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_LOAD_ERROR , "Ошибка загрузки партии: {%d}");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_COPY_SKIPPED_DELETED , "Пропущено удалённых партий: {%d}");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_COPY_SKIPPED_DELETED_WARNING , "Пропущено {%d} удалённых партий, скопировано {%d}");
-        strings.put(LanguageKeys.PGN_BROWSER_MSG_NO_GAMES_TO_COPY , "Нет партий для копирования (все выбранные партии удалены)");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_FAILED_TO_LOAD_INDEX , "Не удалось загрузить индекс");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_INVALID_PGN_FORMAT_NO_HEADERS , "Неверный PGN формат - отсутствуют нужные заголовки");
 
@@ -1052,7 +927,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_MSG_COPY_SUCCESS, "Скопировано %d партий из '%s'");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_PASTE_SUCCESS, "Вставлено %d партий в '%s'");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_DELETE_SUCCESS, "Удалено %d партий");
-        strings.put(LanguageKeys.PGN_BROWSER_MSG_DUPLICATE_SUCCESS, "Партия дублирована как #%d");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_ERROR_LOADING, "Ошибка загрузки: %s");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_OPERATION_FINISHED, "Операция завершена");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_DELETE_ERROR, "Ошибка удаления: %s");
@@ -1073,18 +947,9 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_DELETING_PROCEED, "Удаление: %d из %d партий");
         strings.put(LanguageKeys.PGN_BROWSER_DELETED, "Удалено %d партий");
 
-        strings.put(LanguageKeys.PGN_BROWSER_STATUS_NO_GAMES_DELETED, "Нет удалённых партий");
-        strings.put(LanguageKeys.PGN_BROWSER_MSG_DELETE_FAILED , "Не удалось удалить партии. Возможно, они уже были удалены");
-        strings.put(LanguageKeys.PGN_BROWSER_UPDATING_INDEX , "Обновление индекса...");
-        strings.put(LanguageKeys.PGN_BROWSER_UPDATING_TABLE , "Обновление таблицы...");
-        strings.put(LanguageKeys.PGN_BROWSER_MSG_DELETE_SUCCESS_TIME , "Удалено {%d} партий за {%d} секунд");
-
         strings.put(LanguageKeys.PGN_BROWSER_DUPLICATING, "Дублирование партии...");
-        strings.put(LanguageKeys.PGN_BROWSER_COPYING, "Копирование %d партий...");
         strings.put(LanguageKeys.PGN_BROWSER_PASTING, "Вставка %d партий...");
         strings.put(LanguageKeys.PGN_BROWSER_PASTED, "Вставлено %d партий");
-        strings.put(LanguageKeys.PGN_BROWSER_REPACKING, "Перепаковка...");
-        strings.put(LanguageKeys.PGN_BROWSER_REPACK_COMPLETE, "✅ Перепаковка завершена успешно!\nАктивных партий: %d");
         strings.put(LanguageKeys.PGN_BROWSER_START_DELETING, "Начинаем удаление...");
 
         // ========== PGN BROWSER - CONFIRM PASTE ==========
@@ -1095,7 +960,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_CONFIRM_PASTE_COUNT, "Партий: %d");
         strings.put(LanguageKeys.PGN_BROWSER_CONFIRM_PASTE_FREE_SPACE, "Свободно на диске: %s MB");
         strings.put(LanguageKeys.PGN_BROWSER_CONFIRM_PASTE_INFO, "Партии будут добавлены в конец файла.");
-        strings.put(LanguageKeys.PGN_BROWSER_CONFIRM_PASTE_YES, "✅ Вставить");
         strings.put(LanguageKeys.PGN_BROWSER_CONFIRM_PASTE_NO, "Отмена");
 
         // ========== PGN BROWSER - CONFIRM REPACK ==========
@@ -1148,16 +1012,12 @@ public class RuLanguage implements Language {
         // Indexing
         strings.put(LanguageKeys.INDEXING_STATUS_SCANNING_FILE, "Индексация: сканирование файла...");
         strings.put(LanguageKeys.INDEXING_STATUS_CREATING_INDEX, "Индексация: создание индекса...");
-        strings.put(LanguageKeys.INDEXING_STATUS_PREPARING_FILE, "Подготовка файла: добавление тега [Deleted]");
         strings.put(LanguageKeys.INDEXING_STATUS_SCANNING_GAMES, "Индексация: сканирование %d партий...");
         strings.put(LanguageKeys.INDEXING_STATUS_PROCESSED, "Индексация: обработано %d из %d партий");
-        strings.put(LanguageKeys.INDEXING_STATUS_PREPARING_ADD_DELETED, "Подготовка файла: добавление [Deleted]");
 
         // File Preparation
         strings.put(LanguageKeys.PREPARE_STATUS_SCANNING, "Подготовка файла: сканирование...");
         strings.put(LanguageKeys.PREPARE_STATUS_PROCESSED, "Подготовка файла: обработано %d из %d партий");
-        strings.put(LanguageKeys.PREPARE_STATUS_BUILDING, "Подготовка файла: сборка...");
-        strings.put(LanguageKeys.PREPARE_STATUS_BUILDING_BLOCKS, "Подготовка файла: сборка %d из %d блоков");
         strings.put(LanguageKeys.PREPARE_STATUS_SAVING, "Подготовка файла: сохранение...");
         strings.put(LanguageKeys.PREPARE_STATUS_COMPLETE, "Подготовка завершена: %d партий, %d мусорных блоков");
 
@@ -1189,7 +1049,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.MENU_LANGUAGE_RUSSIAN, "Русский");
         strings.put(LanguageKeys.MENU_LANGUAGE_ENGLISH, "Английский");
         strings.put(LanguageKeys.MENU_LANGUAGE_CHINESE, "Китайский");
-        strings.put(LanguageKeys.MENU_LANGUAGE_CHANGE, "Сменить язык");
 
         // ========== LANGUAGE CHANGE DIALOG ==========
         strings.put(LanguageKeys.LANG_CHANGE_TITLE, "Язык сохранен");
@@ -1227,62 +1086,12 @@ public class RuLanguage implements Language {
 
         strings.put(LanguageKeys.SHORTCUTS_CONTENT, shortcutsContent.toString());
 
-        // Отдельные ключи для категорий (опционально, для использования в других местах)
-        strings.put(LanguageKeys.SHORTCUT_FILE, "📁 Файл");
-        strings.put(LanguageKeys.SHORTCUT_VIEW, "👁️ Вид");
-        strings.put(LanguageKeys.SHORTCUT_NAVIGATION, "🧭 Навигация");
-        strings.put(LanguageKeys.SHORTCUT_ENGINE, "⚙️ Движок");
-        strings.put(LanguageKeys.SHORTCUT_PGN, "📚 PGN/Браузер");
-        strings.put(LanguageKeys.SHORTCUT_DATABASE, "🗄️ База данных");
-        strings.put(LanguageKeys.SHORTCUT_WINDOWS, "🪟 Окна");
-
         // Отдельные хоткеи
-        strings.put(LanguageKeys.SHORTCUT_NEW_GAME, "Ctrl+N - Новая партия");
-        strings.put(LanguageKeys.SHORTCUT_OPEN_PGN, "Ctrl+O - Открыть PGN");
-        strings.put(LanguageKeys.SHORTCUT_SAVE_PGN, "Ctrl+S - Сохранить PGN");
-        strings.put(LanguageKeys.SHORTCUT_EXPORT_CURRENT, "Ctrl+E - Экспорт текущей партии");
-        strings.put(LanguageKeys.SHORTCUT_IMPORT_CLIPBOARD, "Ctrl+Shift+V - Импорт из буфера обмена");
-        strings.put(LanguageKeys.SHORTCUT_SETUP_POSITION, "Ctrl+P - Расстановка позиции");
-        strings.put(LanguageKeys.SHORTCUT_EXIT, "Alt+F4 - Выход");
-
-        strings.put(LanguageKeys.SHORTCUT_FLIP_BOARD, "Ctrl+F - Перевернуть доску");
-        strings.put(LanguageKeys.SHORTCUT_COORDINATES, "Ctrl+Shift+C - Показать координаты");
-        strings.put(LanguageKeys.SHORTCUT_ZOOM_IN, "Ctrl+= - Увеличить");
-        strings.put(LanguageKeys.SHORTCUT_ZOOM_OUT, "Ctrl+- - Уменьшить");
-        strings.put(LanguageKeys.SHORTCUT_ZOOM_RESET, "Ctrl+0 - Сброс масштаба");
-        strings.put(LanguageKeys.SHORTCUT_TOGGLE_NOTATION, "H - Показать/скрыть нотацию");
-
-        strings.put(LanguageKeys.SHORTCUT_NAV_PREV, "← - Предыдущий ход");
-        strings.put(LanguageKeys.SHORTCUT_NAV_NEXT, "→ - Следующий ход");
-        strings.put(LanguageKeys.SHORTCUT_NAV_FIRST, "↑ - Первый ход");
-        strings.put(LanguageKeys.SHORTCUT_NAV_LAST, "↓ - Последний ход");
-
-        strings.put(LanguageKeys.SHORTCUT_ENGINE_MOVE, "Space - Ход движка");
-        strings.put(LanguageKeys.SHORTCUT_ENGINE_ANALYZE, "Shift+Enter - Включить/выключить анализ");
-        strings.put(LanguageKeys.SHORTCUT_ENGINE_CONFIGURE, "Ctrl+Shift+E - Настройка движка");
-
-        strings.put(LanguageKeys.SHORTCUT_OPEN_BROWSER, "Ctrl+B - Открыть браузер PGN");
-        strings.put(LanguageKeys.SHORTCUT_REFRESH_BROWSER, "Ctrl+R - Обновить браузер");
-        strings.put(LanguageKeys.SHORTCUT_NEXT_GAME, "F11 - Следующая партия");
-        strings.put(LanguageKeys.SHORTCUT_PREV_GAME, "Ctrl+F11 - Предыдущая партия");
-        strings.put(LanguageKeys.SHORTCUT_NEXT_BROWSER, "Ctrl+Tab - Следующий браузер");
-        strings.put(LanguageKeys.SHORTCUT_PREV_BROWSER, "Ctrl+Shift+Tab - Предыдущий браузер");
         strings.put(LanguageKeys.SHORTCUT_CLOSE_BROWSER, "Ctrl+W - Закрыть браузер");
         strings.put(LanguageKeys.SHORTCUT_MINIMIZE_BROWSER, "Свернуть браузер");
         strings.put(LanguageKeys.SHORTCUT_MAXIMIZE_BROWSER, "Развернуть браузер");
 
-        strings.put(LanguageKeys.SHORTCUT_CONNECT_DB, "Ctrl+D - Подключиться к БД");
-        strings.put(LanguageKeys.SHORTCUT_IMPORT_DB, "Ctrl+I - Импорт в БД");
-        strings.put(LanguageKeys.SHORTCUT_SEARCH_DB, "Ctrl+Shift+F - Поиск в БД");
-
         // ========== ГОРЯЧИЕ КЛАВИШИ - ПРАВКА ==========
-        strings.put(LanguageKeys.SHORTCUT_EDIT, "Правка");
-        strings.put(LanguageKeys.SHORTCUT_UNDO_MARKER, "Ctrl+Z - Отменить маркер");
-        strings.put(LanguageKeys.SHORTCUT_REDO_MARKER, "Ctrl+Y - Вернуть маркер");
-        strings.put(LanguageKeys.SHORTCUT_PREFERENCES, "Ctrl+Shift+O - Настройки");
-
-        strings.put(LanguageKeys.SHORTCUT_CLOSE_ALL_BROWSERS, "Ctrl+Shift+W - Закрыть все браузеры");
-
         strings.put(LanguageKeys.FAILED_TOKENIZE_PGN, "Невозможно токенизировать PGN");
         strings.put(LanguageKeys.ERROR_PARSING_MOVE, "Ошибка парсинга хода: %s");
         strings.put(LanguageKeys.ERROR_PARSING_PGN_TO_TREE, "Ошибка парсинга PGN в дерево вариантов: %s");
@@ -1291,7 +1100,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.WDL_WIN, "В");
         strings.put(LanguageKeys.WDL_DRAW, "Н");
         strings.put(LanguageKeys.WDL_LOSS, "П");
-        strings.put(LanguageKeys.WDL_FOR, "для");
 
         //BATCH
         strings.put(LanguageKeys.PGN_BATCH_EXCEPTION_LIMIT, "Слишком много партий для пакетного удаления: %d");
@@ -1304,9 +1112,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.BOOK_CREATE_FILE_FILTER_PGN, "PGN файлы");
         strings.put(LanguageKeys.BOOK_CREATE_FILE_FILTER_BIN, "Polyglot Book");
         strings.put(LanguageKeys.BOOK_CREATE_SAVE_DIALOG_TITLE, "Сохранить книгу как");
-        strings.put(LanguageKeys.BOOK_CREATE_DEFAULT_NAME, "book_from_pgn.bin");
-        strings.put(LanguageKeys.BOOK_CREATE_INDEXING_NEEDED, "Файл не проиндексирован. Запускаю индексацию…");
-        strings.put(LanguageKeys.BOOK_CREATE_INDEXING_START, "Индексация PGN…");
         strings.put(LanguageKeys.BOOK_CREATE_BUILDING, "Построение Polyglot-книги…");
         strings.put(LanguageKeys.BOOK_CREATE_BUILDING_PROGRESS, "Обработано партий: %d из %d (%d%%)");
         strings.put(LanguageKeys.BOOK_CREATE_COMPLETE, "Книга создана: %s (записей: %d, партий: %d, пропущено: %d)");
@@ -1321,7 +1126,6 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.MEMORY_WARNING_PROCEED, "Продолжить");
         strings.put(LanguageKeys.MEMORY_WARNING_CANCEL, "Отмена");
 
-        strings.put(LanguageKeys.BOOK_CREATE_STATUS_PROCESSING, "Обработка партий...");
         strings.put(LanguageKeys.BOOK_CREATE_STATUS_BUILDING,  "Сборка статистики...");
         strings.put(LanguageKeys.BOOK_CREATE_STATUS_WRITING,   "Запись файла...");
         strings.put(LanguageKeys.BOOK_CREATE_STATUS_COMPLETE,  "Книга создана!");

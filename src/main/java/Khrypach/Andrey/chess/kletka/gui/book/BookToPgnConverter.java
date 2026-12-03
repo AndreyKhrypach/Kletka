@@ -161,7 +161,7 @@ public final class BookToPgnConverter {
             Board altChild = applyMove(start, alt);
             boolean altTransposed = finishChild(altChild, 1);
 
-            if (!altTransposed && altChild != null && !stop()) {
+            if (!altTransposed && !stop()) {
                 writeNode(altChild, 2, options.nodesPerRoot());
             }
             sb.append(')');
@@ -169,7 +169,7 @@ public final class BookToPgnConverter {
             afterVariation = true;
         }
 
-        if (!mainTransposed && mainChild != null && !stop()) {
+        if (!mainTransposed && !stop()) {
             writeNode(mainChild, 2, options.nodesPerRoot());
         }
 
@@ -198,7 +198,6 @@ public final class BookToPgnConverter {
         }
 
         int used = 0;
-        int remaining = budget;
 
         // ===== ПРОДОЛЖЕНИЕ ЛИНИИ (первый по весу) =====
         Candidate main = cands.get(0);
@@ -208,11 +207,11 @@ public final class BookToPgnConverter {
         used++;
 
         // ===== АЛЬТЕРНАТИВЫ (сразу после хода, fair-share по бюджету) =====
-        for (int i = 1; i < cands.size() && remaining > used && !stop(); i++) {
+        for (int i = 1; i < cands.size() && budget > used && !stop(); i++) {
             int left = cands.size() - i;
             int share = Math.max(options.floor(),
-                    (remaining - used - options.floor() * (left - 1)) / left);
-            share = Math.max(0, Math.min(share, remaining - used));
+                    (budget - used - options.floor() * (left - 1)) / left);
+            share = Math.max(0, Math.min(share, budget - used));
             if (share <= 0) break;
 
             Candidate alt = cands.get(i);
@@ -226,7 +225,7 @@ public final class BookToPgnConverter {
             boolean altTransposed = finishChild(altChild, ply);
             used++;
 
-            if (!altTransposed && altChild != null && !stop()) {
+            if (!altTransposed && !stop()) {
                 used += writeNode(altChild, ply + 1, share);
             }
             sb.append(')');
@@ -235,8 +234,8 @@ public final class BookToPgnConverter {
         }
 
         // ===== СВОЁ ПОДДЕРЕВО =====
-        if (!mainTransposed && mainChild != null && remaining > used && !stop()) {
-            used += writeNode(mainChild, ply + 1, remaining - used);
+        if (!mainTransposed && budget > used && !stop()) {
+            used += writeNode(mainChild, ply + 1, budget - used);
         }
         return used;
     }

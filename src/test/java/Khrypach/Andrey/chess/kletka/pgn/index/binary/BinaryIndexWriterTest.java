@@ -156,7 +156,7 @@ class BinaryIndexWriterTest {
 
     @Test
     void write_shouldHandleAllDeletedEntries() throws IOException {
-        PgnIndex index = createTestPgnIndexWithAllDeleted(3);
+        PgnIndex index = createTestPgnIndexWithAllDeleted();
 
         writer.write(index, outputPath);
 
@@ -489,13 +489,13 @@ class BinaryIndexWriterTest {
         return index;
     }
 
-    private PgnIndex createTestPgnIndexWithAllDeleted(int entryCount) {
+    private PgnIndex createTestPgnIndexWithAllDeleted() {
         PgnIndex index = new PgnIndex();
         index.setVersion(PgnIndex.FORMAT_VERSION);
         index.setFileHash("testhash");
         index.setFileSize(1024);
 
-        for (int i = 0; i < entryCount; i++) {
+        for (int i = 0; i < 3; i++) {
             int id = i + 1;
             GameIndexEntry entry = GameIndexEntry.builder()
                     .id(id)

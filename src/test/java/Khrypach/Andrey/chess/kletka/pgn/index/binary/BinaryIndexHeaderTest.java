@@ -183,9 +183,6 @@ class BinaryIndexHeaderTest {
         dos.writeInt(TEST_ACTIVE_COUNT);
         dos.writeLong(TEST_FILE_SIZE);
         dos.write(TEST_FILE_HASH.getBytes(StandardCharsets.UTF_8));
-        for (int i = TEST_FILE_HASH.length(); i < 8; i++) {
-            dos.writeByte(0);
-        }
         dos.writeLong(TEST_TIMESTAMP);
         dos.writeLong(0);
         dos.flush();
@@ -212,9 +209,6 @@ class BinaryIndexHeaderTest {
         dos.writeInt(TEST_ACTIVE_COUNT);
         dos.writeLong(TEST_FILE_SIZE);
         dos.write(TEST_FILE_HASH.getBytes(StandardCharsets.UTF_8));
-        for (int i = TEST_FILE_HASH.length(); i < 8; i++) {
-            dos.writeByte(0);
-        }
         dos.writeLong(TEST_TIMESTAMP);
         dos.writeLong(0);
         dos.flush();

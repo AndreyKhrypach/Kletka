@@ -22,7 +22,6 @@ package Khrypach.Andrey.chess.kletka.gui.model;
 
 import Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys;
 import Khrypach.Andrey.chess.kletka.gui.languages.LanguageManager;
-import Khrypach.Andrey.chess.kletka.gui.languages.RuLanguage;
 import com.github.bhlangonijr.chesslib.Piece;
 import com.github.bhlangonijr.chesslib.Square;
 import com.github.bhlangonijr.chesslib.move.Move;

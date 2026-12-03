@@ -83,7 +83,7 @@ public class MoveNode extends ParentNode {
         }
         String uci = move.getFrom().toString().toLowerCase() +
                 move.getTo().toString().toLowerCase();
-        if (promotionPiece != null) {
+        if (promotionPiece != null && promotionPiece != Piece.NONE) {
             uci += getPromotionChar(promotionPiece);
         }
         uciCache = uci;

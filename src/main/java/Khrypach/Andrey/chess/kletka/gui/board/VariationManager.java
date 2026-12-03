@@ -37,11 +37,11 @@ import java.util.List;
 /**
  * Менеджер для управления вариантами в дереве партии.
  * Отвечает за создание, перезапись, удаление вариантов и управление главной линией.
- *
+ *</p>
  * Именование вариантов делегируется в VariationNamingService:
  * - renameFromNodeIterative — локальное переименование (после пользовательских действий).
  * - renameAllIterative — полное переименование (после парсинга PGN или makeCurrentVariationMainLine).
- *
+ *</p>
  * Инвариант: в subVariations любого узла continuation ВСЕГДА последний
  * (гарантируется insertBeforeContinuation).
  */
@@ -224,13 +224,23 @@ public class VariationManager {
                     updatedVariation, updatedNode, null);
         }
 
-        log.trace("Fallback: simple add move");
+        // ========== Fallback: сюда попадаем только при currentNode == null ==========
+        // (все ветки с непустым currentNode возвращают снапшот раньше)
+        log.trace("Fallback: simple add move, currentNode == null, variation='{}'",
+                currentVariation.getName());
+
+        ParentNode tail = currentVariation.getLastNode();
+        Board boardBefore = boardReconstructor.reconstruct(currentVariation,
+                (tail != null && !tail.isRoot()) ? tail : null);
+
         MoveNode newNode = new MoveNode(move, piece, isCapture, promotionPiece);
-        Board boardBefore = boardReconstructor.reconstruct(currentVariation, currentNode);
         setAbsolutePlyForNode(newNode, boardBefore);
         currentVariation.addMove(newNode);
+        newNode.setParent((tail != null && !tail.isRoot()) ? tail : rootNode);
+        newNode.setOwningVariation(currentVariation);
+
         return new VariationStateSnapshot(rootNode, rootVariation, mainLine,
-                updatedVariation, updatedNode, false);
+                currentVariation, newNode, false);
     }
 
     private boolean isRootPosition(Variation currentVariation, ParentNode currentNode) {
@@ -634,7 +644,6 @@ public class VariationManager {
     // ============================================================
 
     public VariationStateSnapshot makeCurrentVariationMainLine(Variation selectedVariation) {
-        long t0 = System.currentTimeMillis();
 
         log.trace("makeCurrentVariationMainLine - selectedVariation: {} (id={})",
                 selectedVariation.getName(), selectedVariation.getId());
@@ -829,10 +838,6 @@ public class VariationManager {
             currentVar = parentVar;
         }
 
-        long t1 = System.currentTimeMillis();
-        log.info("[makeCurrentVariationMainLine] main loop: {} ms", t1 - t0);
-
-
         if (updatedMainLine != null) {
             boolean isRootMainLine = false;
             ParentNode parentNodeRef = updatedMainLine.getParentNodeRef();
@@ -890,18 +895,11 @@ public class VariationManager {
 
         log.trace("Processed {} fork(s): {}", processedForks.size(), processedForks);
 
-        long t2 = System.currentTimeMillis();
         // ========== ПОЛНОЕ ПЕРЕИМЕНОВАНИЕ (глобальное изменение) ==========
         namingService.renameAllIterative(rootNode, rootVariation, true);
-        long t3 = System.currentTimeMillis();
-        log.info("[makeCurrentVariationMainLine] renameAllIterative: {} ms", t3 - t2);
+
 
         log.trace("makeCurrentVariationMainLine COMPLETED");
-
-        long t4 = System.currentTimeMillis();
-        ParentNode last = this.mainLine.getLastNode();
-        long t5 = System.currentTimeMillis();
-        log.info("[makeCurrentVariationMainLine] getLastNode: {} ms", t5 - t4);
 
         return new VariationStateSnapshot(rootNode, rootVariation, this.mainLine,
                 this.mainLine, this.mainLine.getLastNode(), true);
@@ -938,30 +936,9 @@ public class VariationManager {
             deleteVariationTree(variationToDelete);
             namingService.renameFromNodeIterative(parentNode, parentVariation);
         }
+
         return new VariationStateSnapshot(rootNode, rootVariation, mainLine,
                 mainLine, mainLine.getLastNode(), true);
-    }
-
-    // ============================================================
-    // ПОЛНОЕ ПЕРЕИМЕНОВАНИЕ (публичный API для PgnParser)
-    // ============================================================
-
-    /**
-     * Пересчитывает имена всех вариантов в дереве.
-     * Делегирует в namingService.renameAllIterative.
-     *
-     * Используется:
-     * - После парсинга PGN (PgnParser.parseMovesWithGuiLogic).
-     * - Если нужен явный полный пересчёт.
-     */
-    public void updateAllVariationNames() {
-        updateAllVariationNames(false);
-    }
-
-    public void updateAllVariationNames(boolean force) {
-        if (rootNode != null && rootVariation != null) {
-            namingService.renameAllIterative(rootNode, rootVariation, force);
-        }
     }
 
     // ============================================================
@@ -1231,7 +1208,7 @@ public class VariationManager {
     /**
      * Вставляет newVar ПЕРЕД continuation в subVariations узла node.
      * Если continuation нет — добавляет в конец.
-     *
+     *</p>
      * Гарантирует инвариант: continuation последний.
      */
     private void insertBeforeContinuation(ParentNode node, Variation newVar) {

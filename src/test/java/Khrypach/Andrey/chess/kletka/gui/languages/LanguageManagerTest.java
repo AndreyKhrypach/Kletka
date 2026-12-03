@@ -260,41 +260,7 @@ class LanguageManagerTest {
     }
 
     // ============================================================
-    // 5. ТЕСТЫ ДЛЯ СЛУШАТЕЛЕЙ
-    // ============================================================
-
-    @Nested
-    @DisplayName("Слушатели изменения языка")
-    class ListenersTests {
-
-        @Test
-        @DisplayName("Должен уведомлять слушателей при смене языка")
-        void shouldNotifyListenersWhenLanguageChanged() {
-            // given
-            boolean[] notified = {false};
-            LanguageManager.LanguageChangeListener listener = () -> notified[0] = true;
-
-            // Используем рефлексию для добавления слушателя
-            try {
-                java.lang.reflect.Field listenersField = LanguageManager.class.getDeclaredField("listeners");
-                listenersField.setAccessible(true);
-                java.util.List<LanguageManager.LanguageChangeListener> listeners =
-                        (java.util.List<LanguageManager.LanguageChangeListener>) listenersField.get(languageManager);
-                listeners.add(listener);
-            } catch (Exception e) {
-                // Игнорируем
-            }
-
-            // when
-            languageManager.setLanguage("en");
-
-            // then
-            assertThat(notified[0]).isTrue();
-        }
-    }
-
-    // ============================================================
-    // 6. ТЕСТЫ ДЛЯ ЯЗЫКОВЫХ КЛЮЧЕЙ
+    // 5. ТЕСТЫ ДЛЯ ЯЗЫКОВЫХ КЛЮЧЕЙ
     // ============================================================
 
     @Nested

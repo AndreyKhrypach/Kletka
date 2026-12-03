@@ -286,8 +286,5 @@ public class MoveAnnotationDialog {
             return annotation != null;
         }
 
-        public boolean hasComment() {
-            return comment != null && !comment.trim().isEmpty();
-        }
     }
 }

@@ -155,10 +155,6 @@ public class AppPreferences {
         return config.getNavigationMode();
     }
 
-    public static String getLastSaveDirectory() {
-        return config.getLastSaveDirectory();
-    }
-
     // ========== ПОСЛЕДНЯЯ ПАПКА ОТКРЫТИЯ ==========
     public static void saveLastOpenDirectory(String path) {
         log.debug("save last open directory {}", path);
@@ -192,8 +188,10 @@ public class AppPreferences {
      * @deprecated Будет использоваться в версии 2.0 (SQLite)
      */
     @Deprecated
+    @SuppressWarnings("unused") // параметр нужен для сигнатуры 2.0, тело — заглушка
     public static void saveDatabasePath(String path) {
         // Пока ничего не делаем
+
     }
 
     /**
@@ -208,8 +206,10 @@ public class AppPreferences {
      * @deprecated Будет использоваться в версии 2.0 (SQLite)
      */
     @Deprecated
+    @SuppressWarnings("unused") // параметр нужен для сигнатуры 2.0, тело — заглушка
     public static void saveLastOpened(String path) {
         // Пока ничего не делаем
+
     }
 
     /**

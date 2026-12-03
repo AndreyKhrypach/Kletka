@@ -28,7 +28,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Consumer;
@@ -116,19 +115,6 @@ public class PgnIndexingFacade {
 
         log.info("Indexing completed: {}", index);
         return index;
-    }
-
-    static String hexPreview(Path path, int n) {
-        try (InputStream is = Files.newInputStream(path)) {
-            byte[] buf = is.readNBytes(n);
-            StringBuilder sb = new StringBuilder();
-            for (byte b : buf) {
-                sb.append(String.format("%02X ", b));
-            }
-            return sb.toString().trim();
-        } catch (IOException e) {
-            return "ERR: " + e.getMessage();
-        }
     }
 
     /**

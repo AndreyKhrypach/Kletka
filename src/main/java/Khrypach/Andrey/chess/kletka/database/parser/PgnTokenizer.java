@@ -139,7 +139,6 @@ public class PgnTokenizer {
         this.tokens = new ArrayList<>();
         this.tokenMatcher = TOKEN_PATTERN.matcher(input);
 
-        int tokenCount = 0;
         int maxIterations = input.length() * 2;
         int iterations = 0;
 
@@ -167,7 +166,6 @@ public class PgnTokenizer {
             PgnToken token = parseNextToken();
             if (token != null) {
                 tokens.add(token);
-                tokenCount++;
             }
         }
 

@@ -339,6 +339,7 @@ public class BookManager {
         log.debug("Book action pushed. Stack size: {}", undoStack.size());
     }
 
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean canUndoBook() {
         return !undoStack.isEmpty() && bookLoaded;
     }

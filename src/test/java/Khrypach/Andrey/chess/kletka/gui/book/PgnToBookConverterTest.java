@@ -395,6 +395,7 @@ class PgnToBookConverterTest {
 
             // Должно быть: 0.90 (building), 1.0 (processing complete)
             assertThat(progresses).isNotEmpty();
+            assertThat(statuses).isNotEmpty();
             assertThat(progresses).contains(0.90);
             assertThat(progresses).contains(1.0);
         }

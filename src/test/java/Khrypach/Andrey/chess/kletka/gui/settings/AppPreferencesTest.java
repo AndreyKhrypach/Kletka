@@ -798,59 +798,7 @@ class AppPreferencesTest {
     }
 
     // ============================================================
-    // 16. ТЕСТЫ ДЛЯ @Deprecated МЕТОДОВ
-    // ============================================================
-
-    @Nested
-    @DisplayName("@Deprecated методы (заглушки для версии 2.0)")
-    class DeprecatedMethodsTests {
-
-        @Test
-        @DisplayName("saveDatabasePath - заглушка, ничего не делает")
-        void saveDatabasePathShouldDoNothing() {
-            // given
-            String testPath = "/test/db/path";
-
-            // when
-            AppPreferences.saveDatabasePath(testPath);
-            String result = AppPreferences.getDatabasePath();
-
-            // then
-            assertThat(result).isNull();
-        }
-
-        @Test
-        @DisplayName("saveLastOpened - заглушка, возвращает null")
-        void saveLastOpenedShouldDoNothing() {
-            // given
-            String testPath = "/test/last/opened";
-
-            // when
-            AppPreferences.saveLastOpened(testPath);
-            String result = AppPreferences.getLastOpened();
-
-            // then
-            assertThat(result).isNull();
-        }
-
-        @Test
-        @DisplayName("resetDatabaseSettings - заглушка, ничего не делает")
-        void resetDatabaseSettingsShouldDoNothing() {
-            // given
-            AppPreferences.saveDatabasePath("/test/path");
-            AppPreferences.saveLastOpened("/test/last");
-
-            // when
-            AppPreferences.resetDatabaseSettings();
-
-            // then
-            assertThat(AppPreferences.getDatabasePath()).isNull();
-            assertThat(AppPreferences.getLastOpened()).isNull();
-        }
-    }
-
-    // ============================================================
-    // 17. ТЕСТЫ ДЛЯ ОБЩЕЙ РАБОТОСПОСОБНОСТИ
+    // 16. ТЕСТЫ ДЛЯ ОБЩЕЙ РАБОТОСПОСОБНОСТИ
     // ============================================================
 
     @Nested

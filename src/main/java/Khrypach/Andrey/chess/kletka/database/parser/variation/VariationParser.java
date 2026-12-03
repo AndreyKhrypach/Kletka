@@ -452,10 +452,7 @@ public class VariationParser {
      */
     private int updateMoveNumber(PgnToken token, int currentMoveNumber) {
         int newNumber = parseMoveNumber(token.value());
-        if (newNumber > currentMoveNumber) {
-            return newNumber;
-        }
-        return currentMoveNumber;
+        return Math.max(newNumber, currentMoveNumber);
     }
 
     /**
@@ -673,7 +670,7 @@ public class VariationParser {
         }
 
         setupVariationNodes(variation, forkNode);
-        assignNameToVariation(variation, forkNode, null);
+        assignNameToVariation(variation, forkNode);
 
     }
 
@@ -701,7 +698,7 @@ public class VariationParser {
 
     }
 
-    private void assignNameToVariation(Variation variation, ParentNode forkNode, ParentNode nodeToInsertBefore) {
+    private void assignNameToVariation(Variation variation, ParentNode forkNode) {
         Variation parentVariation = variation.getParentVariation();
         if (parentVariation == null) {
             parentVariation = currentVariation;
@@ -852,6 +849,7 @@ public class VariationParser {
         if (currentNode instanceof MoveNode moveNode) {
             MoveAnnotation ann = MoveAnnotation.fromSymbol(annotationValue);
             if (ann == null) {
+                assert annotationValue != null;
                 String trimmed = annotationValue.trim();
                 ann = MoveAnnotation.fromSymbol(trimmed);
             }

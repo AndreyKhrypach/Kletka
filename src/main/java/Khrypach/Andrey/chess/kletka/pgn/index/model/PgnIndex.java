@@ -210,19 +210,6 @@ public class PgnIndex implements Serializable {
     }
 
     /**
-     * Получает кэшированный список ID активных партий
-     */
-    public List<Integer> getActiveIds() {
-        if (activeIds == null) {
-            activeIds = entries.stream()
-                    .filter(e -> !e.isDeleted())
-                    .map(GameIndexEntry::getId)
-                    .collect(Collectors.toList());
-        }
-        return activeIds;
-    }
-
-    /**
      * Обновляет кэш активных ID.
      * Вызывать один раз в конце батча или после серии изменений.
      */

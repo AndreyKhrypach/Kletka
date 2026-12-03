@@ -776,7 +776,7 @@ public class PgnFileBrowser {
         searchField = new TextField();
         searchField.setPromptText(lang.get(PGN_BROWSER_SEARCH_PROMPT));
         searchField.setPrefWidth(350);
-        searchField.textProperty().addListener((obs, oldVal, newVal) -> filterGames(newVal));
+        searchField.textProperty().addListener((obs, oldVal, newVal) -> applyFilter());
 
         Label movesLabel = new Label(lang.get(PGN_BROWSER_SEARCH_MOVES_LABEL));
         movesField = new TextField();
@@ -785,8 +785,7 @@ public class PgnFileBrowser {
         // только цифры, максимум 3 знака
         movesField.setTextFormatter(new TextFormatter<>(change ->
                 change.getControlNewText().matches("\\d{0,3}") ? change : null));
-        movesField.textProperty().addListener((obs, oldVal, newVal) ->
-                filterGames(searchField.getText()));
+        movesField.textProperty().addListener((obs, oldVal, newVal) -> applyFilter());
 
         Button clearButton = new Button(lang.get(PGN_BROWSER_SEARCH_CLEAR));
         clearButton.setOnAction(e -> {
@@ -1419,7 +1418,7 @@ public class PgnFileBrowser {
 
         isLoadingMore = true;
 
-        if (needBody.isEmpty() || !(currentIndex instanceof LazyPgnIndex)) {
+        if (needBody.isEmpty() || !(currentIndex instanceof LazyPgnIndex lazyIndex)) {
             tableView.getItems().addAll(page);
             currentPage++;
             isLoadingMore = false;
@@ -1427,24 +1426,23 @@ public class PgnFileBrowser {
             return;
         }
 
-        final LazyPgnIndex lazyIndex = (LazyPgnIndex) currentIndex;
-
         new Thread(() -> {
-            PgnFileEditor editor = new PgnFileEditor(pgnPath, currentIndex);
-            for (GameTableRow row : needBody) {
-                LightGameEntry light = row.getLightEntry();
-                if (light == null) continue;
-                try {
-                    GameIndexEntry fullEntry = lazyIndex.getFullEntry(light.id());
-                    if (fullEntry == null || fullEntry.isDeleted()) continue;
+            try (PgnFileEditor editor = new PgnFileEditor(pgnPath, currentIndex)) {
+                for (GameTableRow row : needBody) {
+                    LightGameEntry light = row.getLightEntry();
+                    if (light == null) continue;
+                    try {
+                        GameIndexEntry fullEntry = lazyIndex.getFullEntry(light.id());
+                        if (fullEntry == null || fullEntry.isDeleted()) continue;
 
-                    String body = ChessSymbols.convertToChessSymbols(editor.readBody(fullEntry));
-                    if (body.length() > 150) body = body.substring(0, 150) + "...";
+                        String body = ChessSymbols.convertToChessSymbols(editor.readBody(fullEntry));
+                        if (body.length() > 150) body = body.substring(0, 150) + "...";
 
-                    row.setBody(body);              // тот же объект, что в allRows/visibleRows
-                    row.setIndexEntry(fullEntry);
-                } catch (Exception e) {
-                    log.trace("Failed to load body for game {}", light.id());
+                        row.setBody(body);              // тот же объект, что в allRows/visibleRows
+                        row.setIndexEntry(fullEntry);
+                    } catch (Exception e) {
+                        log.trace("Failed to load body for game {}", light.id());
+                    }
                 }
             }
 
@@ -1458,9 +1456,8 @@ public class PgnFileBrowser {
     }
 
     private String extractBodyForDisplay(GameIndexEntry fullEntry) {
-        try {
-            if (fullEntry == null) return "";
-            PgnFileEditor editor = new PgnFileEditor(pgnPath, currentIndex);
+        if (fullEntry == null) return "";
+        try (PgnFileEditor editor = new PgnFileEditor(pgnPath, currentIndex)) {
             String bodyPgn = editor.readBody(fullEntry);
             String unicode = ChessSymbols.convertToChessSymbols(bodyPgn);
             if (unicode.length() > 150) {
@@ -1529,9 +1526,6 @@ public class PgnFileBrowser {
     }
 
     // ========== ФИЛЬТРАЦИЯ ==========
-    private void filterGames(String searchText) {
-        applyFilter();
-    }
 
     /** Пересобирает visibleRows по текущим фильтрам и показывает первую страницу. */
     private void applyFilter() {
@@ -1681,8 +1675,10 @@ public class PgnFileBrowser {
                     }
 
                     // Читаем PGN
-                    PgnFileEditor editor = new PgnFileEditor(pgnPath, currentIndex);
-                    String pgnContent = editor.readGame(fullEntry);
+                    String pgnContent;
+                    try (PgnFileEditor editor = new PgnFileEditor(pgnPath, currentIndex)) {
+                        pgnContent = editor.readGame(fullEntry);
+                    }
                     log.debug("loadGame: pgnContent length={}", pgnContent != null ? pgnContent.length() : 0);
 
                     Map<String, String> headers = HeaderParser.scanHeaders(pgnContent);
@@ -1824,8 +1820,10 @@ public class PgnFileBrowser {
         new Thread(() -> {
             try {
                 // 1. Загружаем полное содержимое партии
-                PgnFileEditor editor = new PgnFileEditor(pgnPath, currentIndex);
-                String fullPgn = editor.readGame(selected.getIndexEntry());
+                String fullPgn;
+                try (PgnFileEditor editor = new PgnFileEditor(pgnPath, currentIndex)) {
+                    fullPgn = editor.readGame(selected.getIndexEntry());
+                }
 
                 // 2. Парсим в GameData
                 Map<String, String> headers = HeaderParser.scanHeaders(fullPgn);
@@ -2578,96 +2576,6 @@ public class PgnFileBrowser {
         }
     }
 
-    /**
-     * Асинхронно загружает тела партий для отображаемых строк
-     */
-    private void loadBodiesAsync() {
-        int visibleCount = Math.min(PAGE_SIZE * 2, tableView.getItems().size());
-        if (visibleCount == 0) return;
-
-        // ========== ПРОВЕРЯЕМ, ЧТО ИНДЕКС - ЛЕНИВЫЙ ==========
-        if (!(currentIndex instanceof LazyPgnIndex lazyIndex)) {
-            log.warn("loadBodiesAsync: currentIndex is not LazyPgnIndex, skipping body loading");
-            return;
-        }
-
-        statusLabel.setText(lang.get(PGN_BROWSER_STATUS_LOADING_BODIES));
-        progressIndicator.setVisible(true);
-
-        List<GameTableRow> visibleRows = new ArrayList<>(tableView.getItems().subList(0, visibleCount));
-
-        new Thread(() -> {
-            try {
-                int loaded = 0;
-                //int total = visibleRows.size();
-                int total = lazyIndex.getEntryCount();
-
-                for (GameTableRow row : visibleRows) {
-                    LightGameEntry light = row.getLightEntry();
-                    if (light == null) continue;
-
-                    GameIndexEntry fullEntry = lazyIndex.getFullEntry(light.id());
-                    if (fullEntry != null && !fullEntry.isDeleted()) {
-                        try {
-                            String body;
-                            PgnFileEditor editor = new PgnFileEditor(pgnPath, currentIndex);
-                            String bodyPgn = editor.readBody(fullEntry);
-                            body = ChessSymbols.convertToChessSymbols(bodyPgn);
-                            if (body.length() > 150) {
-                                body = body.substring(0, 150) + "...";
-                            }
-
-                            final String finalBody = body;
-                            final int rowIndex = allRows.indexOf(row);
-
-                            Platform.runLater(() -> {
-                                if (rowIndex >= 0 && rowIndex < allRows.size()) {
-                                    GameTableRow updatedRow = allRows.get(rowIndex);
-                                    updatedRow.setBody(finalBody);
-                                    updatedRow.setIndexEntry(fullEntry);
-
-                                    int tableIndex = tableView.getItems().indexOf(row);
-                                    if (tableIndex >= 0) {
-                                        tableView.getItems().set(tableIndex, updatedRow);
-                                    }
-                                }
-                            });
-
-                            loaded++;
-                            if (loaded % 10 == 0) {
-                                final int progress = loaded;
-                                Platform.runLater(() -> statusLabel.setText(String.format(
-                                        lang.get(PGN_BROWSER_STATUS_LOADING_BODIES_PROGRESS),
-                                        progress, total
-                                )));
-                            }
-                        } catch (Exception e) {
-                            log.trace(" loadedBodyAsync: Failed to load body for game {}", fullEntry.getId());
-                        }
-                    }
-                }
-
-                Platform.runLater(() -> {
-                    progressIndicator.setVisible(false);
-                    statusLabel.setText(String.format(
-                            lang.get(PGN_BROWSER_STATUS_READY_WITH_COUNT),
-                            allRows.size()
-                    ));
-                });
-
-            } catch (Exception e) {
-                log.error("Failed to load bodies", e);
-                Platform.runLater(() -> {
-                    progressIndicator.setVisible(false);
-                    statusLabel.setText(String.format(
-                            lang.get(PGN_BROWSER_STATUS_ERROR),
-                            e.getMessage()
-                    ));
-                });
-            }
-        }).start();
-    }
-
     private void setOperationsEnabled(boolean enabled) {
         if (buttonPanel != null) {
             for (Node node : buttonPanel.getChildren()) {
@@ -2707,17 +2615,6 @@ public class PgnFileBrowser {
             return "";
         }
         return fullPgn.substring(bodyStart);
-    }
-
-    /** Копия GameData с телом из файла (все остальные поля сохраняются). */
-    private GameData withRawBody(GameData g, String rawBody) {
-        return new GameData(
-                g.whitePlayer(), g.blackPlayer(), g.result(),
-                g.whiteElo(), g.blackElo(), g.event(), g.site(), g.round(), g.subround(),
-                g.date(), g.eco(), g.opening(), g.variation(), g.annotator(),
-                g.whiteTeam(), g.blackTeam(), g.source(), g.whiteFideId(), g.blackFideId(),
-                g.timeControl(), g.plyCount(), rawBody, g.fen(), g.isSetUp(),
-                g.positionType(), g.deleted());
     }
 
     public void updateTitle() {
@@ -2853,10 +2750,6 @@ public class PgnFileBrowser {
                 } else {
                     allLight.sort(comparator.reversed());
                 }
-
-//                currentPage = 0;
-//                allLoaded = false;
-//                isLoadingMore = false;
 
                 List<GameTableRow> rows = new ArrayList<>(allLight.size());
                 int id = 0;

@@ -45,6 +45,7 @@ public class MoveParser {
      * Перенесено из PgnParser.convertSanToMove()
      */
     public Move convertSanToMove(String san, Board board) {
+        log.trace("convertSanToMove start");
         if (san == null || board == null) return null;
 
         int end = trimEnd(san);
@@ -61,6 +62,7 @@ public class MoveParser {
                     ? new Move(Square.E1, Square.C1)
                     : new Move(Square.E8, Square.C8);
         }
+        log.trace("convertSanToMove end");
         return resolveSan(san, start, end, board);
     }
 
@@ -135,8 +137,7 @@ public class MoveParser {
         boolean pawnMove = (pieceChar == 0);
 
         List<Move> legalMoves = board.legalMoves();
-        for (int m = 0, n = legalMoves.size(); m < n; m++) {
-            Move mv = legalMoves.get(m);
+        for (Move mv : legalMoves) {
             if (mv.getTo() != to) continue;
 
             Square from = mv.getFrom();
@@ -162,8 +163,7 @@ public class MoveParser {
 
     private Move findAnyMoveTo(Board board, Square to) {
         List<Move> legal = board.legalMoves();
-        for (int i = 0, n = legal.size(); i < n; i++) {
-            Move mv = legal.get(i);
+        for (Move mv : legal) {
             if (mv.getTo() == to) return mv;
         }
         return null;

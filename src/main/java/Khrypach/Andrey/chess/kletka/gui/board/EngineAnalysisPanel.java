@@ -26,7 +26,6 @@ import Khrypach.Andrey.chess.kletka.gui.model.AnalysisInfo;
 import Khrypach.Andrey.chess.kletka.gui.model.MoveAnnotation;
 import com.github.bhlangonijr.chesslib.Board;
 import com.github.bhlangonijr.chesslib.Side;
-import com.github.bhlangonijr.chesslib.Square;
 import com.github.bhlangonijr.chesslib.move.Move;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;

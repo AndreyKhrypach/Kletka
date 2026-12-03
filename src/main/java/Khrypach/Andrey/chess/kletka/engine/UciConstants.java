@@ -34,6 +34,10 @@ public final class UciConstants {
 
     // Команды позиции
     public static final String POSITION = "position";
+    /**
+     * Задействуется в 2.5 при игре с компьютером.
+     */
+    @SuppressWarnings("unused")
     public static final String POSITION_START_POS = "startpos";
     public static final String POSITION_FEN = "fen";
 
@@ -42,11 +46,35 @@ public final class UciConstants {
     public static final String GO_INFINITE = "infinite";
     public static final String GO_DEPTH = "depth";
     public static final String GO_MOVE_TIME = "movetime";
+    /**
+     * Задействуется в 2.5 при игре с компьютером.
+     */
+    @SuppressWarnings("unused")
     public static final String GO_NODES = "nodes";
+    /**
+     * Задействуется в 2.5 при игре с компьютером.
+     */
+    @SuppressWarnings("unused")
     public static final String GO_WTIME = "wtime";
+    /**
+     * Задействуется в 2.5 при игре с компьютером.
+     */
+    @SuppressWarnings("unused")
     public static final String GO_BTIME = "btime";
+    /**
+     * Задействуется в 2.5 при игре с компьютером.
+     */
+    @SuppressWarnings("unused")
     public static final String GO_WINC = "winc";
+    /**
+     * Задействуется в 2.5 при игре с компьютером.
+     */
+    @SuppressWarnings("unused")
     public static final String GO_BINC = "binc";
+    /**
+     * Задействуется в 2.5 при игре с компьютером.
+     */
+    @SuppressWarnings("unused")
     public static final String GO_MOVES_TO_GO = "movestogo";
 
     // Ответы движка

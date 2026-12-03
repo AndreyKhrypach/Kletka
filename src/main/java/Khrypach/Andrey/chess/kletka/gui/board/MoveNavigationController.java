@@ -34,6 +34,7 @@ import com.github.bhlangonijr.chesslib.Board;
 import com.github.bhlangonijr.chesslib.Piece;
 import com.github.bhlangonijr.chesslib.Side;
 import com.github.bhlangonijr.chesslib.move.Move;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -45,13 +46,13 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.util.Duration;
 import lombok.Getter;
 import lombok.Setter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
-import java.util.List;
 import java.util.stream.Collectors;
 
 import static Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys.*;
@@ -67,6 +68,7 @@ public class MoveNavigationController {
     private static final long ENGINE_UPDATE_DELAY_MS = 200;
     private static final long NAV_DEBOUNCE_MS = 300;
     private long lastNavTime = 0;
+    private long lastEngineUpdateTime = 0;
 
     // Корневой узел (начальная позиция)
     @Getter
@@ -161,7 +163,7 @@ public class MoveNavigationController {
         // Инициализируем пустое дерево
         initializeEmptyTree();
 
-        this.pathBuilder = new PathBuilder(rootVariation, mainLine);
+        this.pathBuilder = new PathBuilder();
         this.boardReconstructor = new BoardReconstructor(pathBuilder, initialPosition, startWithBlack);
         this.dialogCoordinator = new DialogCoordinator(boardView, rootNode, rootVariation, mainLine);
         this.variationManager = new VariationManager(rootNode, rootVariation, mainLine, boardReconstructor, namingService);
@@ -205,7 +207,7 @@ public class MoveNavigationController {
             rootVariation.setFirstNode(new RootNode());
         }
 
-        this.pathBuilder = new PathBuilder(rootVariation, mainLine);
+        this.pathBuilder = new PathBuilder();
         this.boardReconstructor = new BoardReconstructor(pathBuilder, initialPosition, startWithBlack);
         this.dialogCoordinator = new DialogCoordinator(boardView, rootNode, rootVariation, mainLine);
 
@@ -448,7 +450,9 @@ public class MoveNavigationController {
         }
 
         Variation mainLineVar = null;
-        assert rootNode.getSubVariations() != null;
+
+        if (rootNode.getSubVariations() == null) return;
+
         for (Variation var : rootNode.getSubVariations()) {
             if (var.isMainLine()) {
                 mainLineVar = var;
@@ -610,7 +614,8 @@ public class MoveNavigationController {
         }
 
         if (variations == null || variations.isEmpty()) {
-            assert node != null;
+            if (node == null) return;
+
             if (node.getNext() != null && !node.getNext().isRoot()) {
                 currentNode = node.getNext();
                 restoreBoardFromCurrentNode();
@@ -639,7 +644,7 @@ public class MoveNavigationController {
             if (target != currentVariation) {
                 switchToVariation(target);
             } else {
-                assert node != null;
+                if (node == null) return;
                 if (node.getNext() != null && !node.getNext().isRoot()) {
                     currentNode = node.getNext();
                     restoreBoardFromCurrentNode();
@@ -675,11 +680,7 @@ public class MoveNavigationController {
 
         // ========== ЕСЛИ ДИАЛОГ УЖЕ ОТКРЫТ — ОТКЛАДЫВАЕМ ==========
         if (VariationChoiceDialog.isAnyDialogOpen()) {
-            Platform.runLater(() -> {
-                Platform.runLater(() -> {
-                    showBranchChoiceDialog(node, variations, nextIsWhite);
-                });
-            });
+            Platform.runLater(() -> Platform.runLater(() -> showBranchChoiceDialog(node, variations, nextIsWhite)));
             return;
         }
 
@@ -1123,7 +1124,8 @@ public class MoveNavigationController {
 
         log.trace("Deleting variation: {}", variationToDelete.getName());
 
-        variationManager.deleteCurrentVariation(variationToDelete);
+        var snapshot = variationManager.deleteCurrentVariation(variationToDelete);
+        log.trace("deleteCurrentVariation → variation='{}'", snapshot.mainLine().getName());
 
         rootVariation = variationManager.getRootVariation();
         rootNode = variationManager.getRootNode();
@@ -1276,31 +1278,30 @@ public class MoveNavigationController {
      * Отправляет текущую позицию в движок
      */
     void sendCurrentPositionToEngine() {
-        if (boardView.getAnalysisPanel() != null &&
-                boardView.getAnalysisPanel().isAnalyzingActive() &&
-                engineManager != null && engineManager.isEngineRunning()) {
-
-            long now = System.currentTimeMillis();
-
-            long lastEngineUpdateTime = 0;
-            if (now - lastEngineUpdateTime < ENGINE_UPDATE_DELAY_MS) {
-                if (!engineUpdateScheduled) {
-                    engineUpdateScheduled = true;
-                    Platform.runLater(() -> {
-                        try {
-                            Thread.sleep(ENGINE_UPDATE_DELAY_MS);
-                        } catch (InterruptedException e) {
-                            Thread.currentThread().interrupt();
-                        }
-                        engineUpdateScheduled = false;
-                        sendCurrentPositionToEngineImmediate();
-                    });
-                }
-                return;
-            }
-
-            sendCurrentPositionToEngineImmediate();
+        if (boardView.getAnalysisPanel() == null
+                || !boardView.getAnalysisPanel().isAnalyzingActive()
+                || engineManager == null
+                || !engineManager.isEngineRunning()) {
+            return;
         }
+
+        long now = System.currentTimeMillis();
+        if (now - lastEngineUpdateTime < ENGINE_UPDATE_DELAY_MS) {
+            if (!engineUpdateScheduled) {
+                engineUpdateScheduled = true;
+                PauseTransition delay = new PauseTransition(Duration.millis(ENGINE_UPDATE_DELAY_MS));
+                delay.setOnFinished(e -> {
+                    engineUpdateScheduled = false;
+                    lastEngineUpdateTime = System.currentTimeMillis();
+                    sendCurrentPositionToEngineImmediate();
+                });
+                delay.play();
+            }
+            return;
+        }
+
+        lastEngineUpdateTime = now;
+        sendCurrentPositionToEngineImmediate();
     }
 
     private void sendCurrentPositionToEngineImmediate() {
@@ -1328,10 +1329,7 @@ public class MoveNavigationController {
      * Проверяет, находится ли навигация в корневой позиции
      */
     private boolean isAtRoot() {
-        if (currentNode == null || currentNode.isRoot()) {
-            return true;
-        }
-        return currentVariation == rootVariation && currentNode != null && currentNode.isRoot();
+        return currentNode == null || currentNode.isRoot();
     }
 
     /**
@@ -1532,6 +1530,7 @@ public class MoveNavigationController {
      * Debounce: не чаще одного раза в NAV_DEBOUNCE_MS.
      * Защита от auto-repeat при зажатой клавише.
      */
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted") // guard-метод: всегда вызывается как !canNavigate()
     private boolean canNavigate() {
         long now = System.currentTimeMillis();
         if (now - lastNavTime < NAV_DEBOUNCE_MS) {
@@ -1705,7 +1704,7 @@ public class MoveNavigationController {
      */
     private void updatePathBuilder() {
         if (pathBuilder != null) {
-            this.pathBuilder = new PathBuilder(rootVariation, mainLine);
+            this.pathBuilder = new PathBuilder();
             this.boardReconstructor = new BoardReconstructor(pathBuilder, initialPosition, startWithBlack);
             this.dialogCoordinator = new DialogCoordinator(boardView, rootNode, rootVariation, mainLine);
 
@@ -1728,10 +1727,7 @@ public class MoveNavigationController {
         this.currentVariation = rootVariation;
         this.currentNode = rootNode;
 
-        this.pathBuilder = new PathBuilder(rootVariation, mainLine);
-        this.boardReconstructor = new BoardReconstructor(pathBuilder, initialPosition, startWithBlack);
-
-        this.pathBuilder = new PathBuilder(rootVariation, mainLine);
+        this.pathBuilder = new PathBuilder();
         this.boardReconstructor = new BoardReconstructor(pathBuilder, initialPosition, startWithBlack);
         this.dialogCoordinator = new DialogCoordinator(boardView, rootNode, rootVariation, mainLine);
         this.variationManager = new VariationManager(rootNode, rootVariation, mainLine,

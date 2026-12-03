@@ -275,15 +275,12 @@ public class PgnParser {
             log.trace("  token[{}] = {}", i, tokens.get(i));
         }
 
-        int moveCount = 0;
-        int skippedMoves = 0;
-
         while (position < tokens.size()) {
             PgnToken token = tokens.get(position);
 
             switch (token.type()) {
                 case MOVE_NUMBER:
-                case MOVE_NUMBER_ELLIPSIS:
+                case MOVE_NUMBER_ELLIPSIS, EOF:
                     position++;
                     break;
 
@@ -293,14 +290,7 @@ public class PgnParser {
                     if (RE_CHECK_MARKS.matcher(moveText).matches()) {
                         ParentNode prevNode = treeBuilder.getCurrentNode();
                         if (prevNode instanceof MoveNode moveNode) {
-                            MoveAnnotation ann = null;
-                            if (moveText.contains(MoveAnnotation.MATE.getSymbol())) {
-                                ann = MoveAnnotation.MATE;
-                            } else if (moveText.contains(MoveAnnotation.DOUBLE_CHECK.getSymbol())) {
-                                ann = MoveAnnotation.DOUBLE_CHECK;
-                            } else if (moveText.contains(MoveAnnotation.CHECK.getSymbol())) {
-                                ann = MoveAnnotation.CHECK;
-                            }
+                            MoveAnnotation ann = getAnnotation(moveText);
                             if (ann != null) {
                                 if (moveNode.getAnnotation() == null) {
                                     moveNode.setAnnotation(ann);
@@ -331,7 +321,6 @@ public class PgnParser {
 
                     try {
                         parseMoveWithGuiLogic(moveText);
-                        moveCount++;
                         variationParser.syncWithParser(
                                 treeBuilder.getCurrentNode(),
                                 treeBuilder.getCurrentBoard(),
@@ -339,7 +328,6 @@ public class PgnParser {
                         );
                     } catch (Exception e) {
                         log.error("[PARSE] Failed to parse move '{}': {}", moveText, e.getMessage());
-                        skippedMoves++;
                     }
 
                     position++;
@@ -402,10 +390,6 @@ public class PgnParser {
                     position++;
                     break;
 
-                case EOF:
-                    position++;
-                    break;
-
                 default:
                     log.warn("Unhandled token type: {}", token.type());
                     position++;
@@ -423,7 +407,6 @@ public class PgnParser {
         VariationManager variationManager = treeBuilder.getVariationManager();
         if (variationManager != null) {
             variationManager.setMainLine(treeBuilder.getMainLine());
-            //variationManager.updateAllVariationNames();
         }
 
         RootNode rootNode = (RootNode) treeBuilder.getRootVariation().getFirstNode();
@@ -440,6 +423,18 @@ public class PgnParser {
         log.debug("PgnExportVisitor result: '{}'", result);
 
         return result;
+    }
+
+    private static MoveAnnotation getAnnotation(String moveText) {
+        MoveAnnotation ann = null;
+        if (moveText.contains(MoveAnnotation.MATE.getSymbol())) {
+            ann = MoveAnnotation.MATE;
+        } else if (moveText.contains(MoveAnnotation.DOUBLE_CHECK.getSymbol())) {
+            ann = MoveAnnotation.DOUBLE_CHECK;
+        } else if (moveText.contains(MoveAnnotation.CHECK.getSymbol())) {
+            ann = MoveAnnotation.CHECK;
+        }
+        return ann;
     }
 
     /**
@@ -481,12 +476,9 @@ public class PgnParser {
 
         try {
             String cleanMoveText = moveText;
-            boolean hasResultStar = false;
             boolean hasCheck = false;
             boolean hasMate = false;
             boolean hasDoubleCheck = false;
-
-            String positionEval;
 
             String[] positionSymbols = {
                     "±", "∓", "∞", "≅", "=", "+=", "=+", "+–", "–+"
@@ -507,7 +499,6 @@ public class PgnParser {
                             withoutSymbol.matches("^[A-Za-z]?[a-h]?[1-8]?[xX]?[a-h][1-8]=?[QRBN]?[+#]{0,2}$") ||
                             withoutSymbol.equals("O-O") || withoutSymbol.equals("O-O-O")) {
                         cleanMoveText = withoutSymbol;
-                        positionEval = symbol;
                         break;
                     }
                 }
@@ -522,17 +513,14 @@ public class PgnParser {
 
             if (moveForSuffixCheck.endsWith("*")) {
                 cleanMoveText = moveForSuffixCheck.substring(0, moveForSuffixCheck.length() - 1);
-                hasResultStar = true;
                 moveForSuffixCheck = cleanMoveText;
             }
             if (moveForSuffixCheck.endsWith(MoveAnnotation.MATE.getSymbol())) {
                 cleanMoveText = moveForSuffixCheck.substring(0, moveForSuffixCheck.length() - 1);
                 hasMate = true;
-                moveForSuffixCheck = cleanMoveText;
             } else if (moveForSuffixCheck.endsWith(MoveAnnotation.DOUBLE_CHECK.getSymbol())) {
                 cleanMoveText = moveForSuffixCheck.substring(0, moveForSuffixCheck.length() - 2);
                 hasDoubleCheck = true;
-                moveForSuffixCheck = cleanMoveText;
             } else if (moveForSuffixCheck.endsWith(MoveAnnotation.CHECK.getSymbol())) {
                 cleanMoveText = moveForSuffixCheck.substring(0, moveForSuffixCheck.length() - 1);
                 hasCheck = true;
@@ -608,6 +596,7 @@ public class PgnParser {
             MoveAnnotation ann = MoveAnnotation.fromSymbol(annotation);
 
             if (ann == null) {
+                assert annotation != null;
                 String trimmed = annotation.trim();
                 ann = MoveAnnotation.fromSymbol(trimmed);
             }
@@ -1088,7 +1077,7 @@ public class PgnParser {
                 tokens.stream()
                         .filter(t -> t.type() == PgnTokenType.MOVE && t.value().length() > 8)
                         .limit(10)
-                        .forEach(t -> log.warn("[PERF] склейка: '{}'", t.value()));
+                        .forEach(t -> log.trace("[PERF] склейка: '{}'", t.value()));
 
             } finally {
                 skipPgnBuild = false;
@@ -1136,24 +1125,6 @@ public class PgnParser {
      */
     public String detectContentType(String pgn) {
         return validator.detectContentType(pgn);
-    }
-
-    // ========== МЕТОДЫ ДЛЯ СОВМЕСТИМОСТИ ==========
-
-    /**
-     * @deprecated Используйте PgnValidator.isPositionPgn()
-     */
-    @Deprecated
-    public boolean isPositionPgnLegacy(String pgn) {
-        return isPositionPgn(pgn);
-    }
-
-    /**
-     * @deprecated Используйте PgnValidator.detectContentType()
-     */
-    @Deprecated
-    public String detectContentTypeLegacy(String pgn) {
-        return detectContentType(pgn);
     }
 
 }

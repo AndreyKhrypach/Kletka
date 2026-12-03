@@ -268,13 +268,6 @@ public class ZobristHasher {
     }
 
     /**
-     * Очищает static-кэш (для утилит, которые всё-таки используют calculate()).
-     */
-    public static void clearCache() {
-        cache.clear();
-    }
-
-    /**
      * Внутреннее вычисление Zobrist хеша без кэширования
      */
     private static long calculateInternal(Board board) {

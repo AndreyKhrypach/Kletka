@@ -124,7 +124,6 @@ public class MainController {
     private NotationView notationView;
 
     private PgnService pgnService;
-    private GameRepository gameRepository;
 
     private IndexingProgressDialog progressDialog;
     @Getter
@@ -227,6 +226,7 @@ public class MainController {
 
     private void initPgnService() {
         Path fallbackPath = Paths.get(DEFAULT_DATABASE_DIR);
+        GameRepository gameRepository;
         try {
             String userHome = System.getProperty("user.home");
             String dbPath = userHome + File.separator + ".chess-kletka" + File.separator + DEFAULT_DATABASE_DIR;
@@ -4037,9 +4037,7 @@ public class MainController {
         }
         if (boardView != null && boardView.getNavController() != null) {
             MoveNavigationController nav = boardView.getNavController();
-            if (nav.getInitialPosition() != null || !nav.isStandardStartingPosition()) {
-                return true;
-            }
+            return nav.getInitialPosition() != null || !nav.isStandardStartingPosition();
         }
         return false;
     }

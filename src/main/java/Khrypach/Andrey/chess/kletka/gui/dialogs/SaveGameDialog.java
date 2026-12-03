@@ -529,21 +529,19 @@ public class SaveGameDialog {
                 }
             }
 
-            if (boardView != null) {
-                MoveNavigationController navController = boardView.getNavController();
-                if (navController != null) {
-                    Variation mainLine = navController.getMainLine();
-                    RootNode rootNode = (RootNode) navController.getRootVariation().getFirstNode();
+            MoveNavigationController navController = boardView.getNavController();
+            if (navController != null) {
+                Variation mainLine = navController.getMainLine();
+                RootNode rootNode = (RootNode) navController.getRootVariation().getFirstNode();
 
-                    if (mainLine != null && !mainLine.isEmpty() && rootNode != null) {
-                        EcoEntry entry = ecoService.findOpeningByPgn(rootNode, mainLine);
-                        if (entry != null) {
-                            ecoField.setText(entry.eco());
-                            openingField.setText(entry.name());
-                            showMessage(String.format(lang.get(SAVE_MSG_OPENING_FOUND), entry.eco(), entry.name()));
-                            log.debug("Opening detected from board: {} - {}", entry.eco(), entry.name());
-                            return;
-                        }
+                if (mainLine != null && !mainLine.isEmpty() && rootNode != null) {
+                    EcoEntry entry = ecoService.findOpeningByPgn(rootNode, mainLine);
+                    if (entry != null) {
+                        ecoField.setText(entry.eco());
+                        openingField.setText(entry.name());
+                        showMessage(String.format(lang.get(SAVE_MSG_OPENING_FOUND), entry.eco(), entry.name()));
+                        log.debug("Opening detected from board: {} - {}", entry.eco(), entry.name());
+                        return;
                     }
                 }
             }

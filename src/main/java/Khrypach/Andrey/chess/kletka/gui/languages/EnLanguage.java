@@ -30,15 +30,9 @@ public class EnLanguage implements Language {
     public EnLanguage() {
         // App title
         strings.put(LanguageKeys.APP_TITLE, "Kletka - Chess Analyzer");
-        strings.put(LanguageKeys.APP_VERSION, "Version: 1.0");
-        strings.put(LanguageKeys.APP_PLATFORM, "Platform: Java 17, OpenJFX");
-        strings.put(LanguageKeys.APP_LIBRARY, "Library: chesslib 1.3.6");
-        strings.put(LanguageKeys.APP_COPYRIGHT, "© 2026 Khrypach Andrey");
 
         // Menus
         strings.put(LanguageKeys.MENU_FILE, "File");
-        strings.put(LanguageKeys.MENU_BOARD, "Board");
-        strings.put(LanguageKeys.MENU_ASSISTANT, "Assistant");
         strings.put(LanguageKeys.MENU_DATABASE, "Database");
         strings.put(LanguageKeys.MENU_HELP, "Help");
 
@@ -47,45 +41,21 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.MENU_FILE_SETUP_POSITION, "Setup Position...");
         strings.put(LanguageKeys.MENU_FILE_OPEN_PGN, "Open PGN...");
         strings.put(LanguageKeys.MENU_FILE_SAVE_PGN, "Save PGN...");
-        strings.put(LanguageKeys.MENU_FILE_EXPORT_IMAGE, "Export as Image");
         strings.put(LanguageKeys.MENU_FILE_EXIT, "Exit");
 
         // ========== FILE FILTERS ==========
         strings.put(LanguageKeys.FILE_FILTER_PGN, "PGN files");
-        strings.put(LanguageKeys.FILE_FILTER_DATABASE_TITLE, "Open Database");
-        strings.put(LanguageKeys.FILE_FILTER_DATABASE, "SQLite databases");
-        strings.put(LanguageKeys.FILE_FILTER_ALL, "All files");
 
         // Board menu
-        strings.put(LanguageKeys.MENU_BOARD_SIZE, "Board Size");
-        strings.put(LanguageKeys.MENU_BOARD_SIZE_SMALL, "Small (40px)");
-        strings.put(LanguageKeys.MENU_BOARD_SIZE_MEDIUM, "Medium (60px)");
-        strings.put(LanguageKeys.MENU_BOARD_SIZE_LARGE, "Large (80px)");
-        strings.put(LanguageKeys.MENU_BOARD_SIZE_XLARGE, "Extra Large (100px)");
-        strings.put(LanguageKeys.MENU_BOARD_SIZE_CUSTOM, "Custom:");
-        strings.put(LanguageKeys.MENU_BOARD_SHOW_COORDS, "Show Coordinates");
-        strings.put(LanguageKeys.MENU_BOARD_FLIP, "Flip Board");
         strings.put(LanguageKeys.MENU_BOARD_THEME, "Board Theme");
         strings.put(LanguageKeys.MENU_BOARD_THEME_WOOD, "Wood");
         strings.put(LanguageKeys.MENU_BOARD_THEME_CLASSIC, "Classic");
         strings.put(LanguageKeys.MENU_BOARD_THEME_GREEN, "Green");
         strings.put(LanguageKeys.MENU_BOARD_THEME_BLUE, "Blue");
 
-        // Assistant menu
-        strings.put(LanguageKeys.MENU_ASSISTANT_ENGINE, "Engine");
-        strings.put(LanguageKeys.MENU_ASSISTANT_ENGINE_STOCKFISH, "Stockfish");
-        strings.put(LanguageKeys.MENU_ASSISTANT_ENGINE_LC0, "Leela Chess Zero");
-        strings.put(LanguageKeys.MENU_ASSISTANT_ENGINE_CUSTOM, "Custom...");
-        strings.put(LanguageKeys.MENU_ASSISTANT_ANALYZE, "Analyze Position");
-        strings.put(LanguageKeys.MENU_ASSISTANT_BEST_MOVE, "Show Best Move");
-        strings.put(LanguageKeys.MENU_ASSISTANT_SHOW_EVAL, "Show Evaluation");
-        strings.put(LanguageKeys.MENU_ASSISTANT_CONFIGURE_ENGINE, "Configure Engine...");
-
         // === Database Menu ===
         strings.put(LanguageKeys.MENU_DATABASE_CONNECT, "Connect to Database");
-        strings.put(LanguageKeys.MENU_DATABASE_OPEN, "Open Local Database...");
         strings.put(LanguageKeys.MENU_DATABASE_SEARCH, "Search Database");
-        strings.put(LanguageKeys.MENU_DATABASE_IMPORT_PGN, "Import PGN to Database");
         strings.put(LanguageKeys.MENU_DATABASE_STATS, "Opening Statistics");
         strings.put(LanguageKeys.MENU_DATABASE_OPEN_LAST, "Open Last Database");
         strings.put(LanguageKeys.MENU_DATABASE_IMPORT, "Import PGN");
@@ -93,12 +63,6 @@ public class EnLanguage implements Language {
 
         // === Database Messages ===
         strings.put(LanguageKeys.DB_NOT_INITIALIZED, "Database not initialized");
-        strings.put(LanguageKeys.DB_CONNECT_SUCCESS, "Database connected");
-        strings.put(LanguageKeys.DB_CONNECT_ERROR, "Database connection error");
-        strings.put(LanguageKeys.DB_OPEN_TITLE, "Open Database");
-        strings.put(LanguageKeys.DB_OPEN_SUCCESS, "Database opened");
-        strings.put(LanguageKeys.DB_OPEN_ERROR, "Database open error");
-        strings.put(LanguageKeys.DB_OPEN_INVALID, "Selected file is not a directory");
         strings.put(LanguageKeys.DB_SEARCH_TITLE, "Search Database");
         strings.put(LanguageKeys.DB_SEARCH_HEADER, "Enter search criteria");
         strings.put(LanguageKeys.DB_SEARCH_BUTTON, "Search");
@@ -116,15 +80,10 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.DB_LOAD_SUCCESS, "Game loaded");
         strings.put(LanguageKeys.DB_LOAD_BUTTON, "Load");
         strings.put(LanguageKeys.DB_STATS_TITLE, "Opening Statistics");
-        strings.put(LanguageKeys.DB_STATS_ERROR, "Error getting statistics");
         strings.put(LanguageKeys.DB_STATS_ECO, "ECO Statistics");
         strings.put(LanguageKeys.DB_STATS_OPENING, "Opening Statistics");
         strings.put(LanguageKeys.DB_INFO_TITLE, "Database Info");
-        strings.put(LanguageKeys.DB_INFO_ERROR, "Error getting database info");
         strings.put(LanguageKeys.DB_INFO_PATH, "Path");
-        strings.put(LanguageKeys.DB_INFO_GAMES, "Games count");
-        strings.put(LanguageKeys.DB_INFO_TYPE, "Storage type");
-        strings.put(LanguageKeys.DB_INFO_VERSION, "Version");
         strings.put(LanguageKeys.DB_LOAD_PGN_FIRST, "Load a PGN file into the program");
         strings.put(LanguageKeys.DB_INDEX_NOT_LOADED , "Index not loaded");
         strings.put(LanguageKeys.DB_STATS_TOTAL  , "Total games");
@@ -136,16 +95,10 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.DB_INFO_GROWTH_RATIO, "Growth ratio");
 
         // === PGN Messages ===
-        strings.put(LanguageKeys.PGN_IMPORT_TITLE, "Import PGN");
-        strings.put(LanguageKeys.PGN_IMPORT_PROGRESS, "Importing PGN...");
-        strings.put(LanguageKeys.PGN_IMPORT_SUCCESS, "Imported %d games from: %s");
         strings.put(LanguageKeys.PGN_IMPORT_ERROR, "PGN import error");
         strings.put(LanguageKeys.PGN_IMPORT_NO_GAMES, "No games found in file");
         strings.put(LanguageKeys.PGN_IMPORT_CLIPBOARD_SUCCESS, "Game imported from clipboard");
         strings.put(LanguageKeys.PGN_CLIPBOARD_EMPTY, "Clipboard is empty");
-        strings.put(LanguageKeys.PGN_LOAD_SUCCESS, "Loaded %d games from: %s");
-        strings.put(LanguageKeys.PGN_LOAD_EMPTY, "No games in file");
-        strings.put(LanguageKeys.PGN_LOAD_ERROR, "PGN load error");
         strings.put(LanguageKeys.PGN_SAVE_SUCCESS, "Game saved to: ");
         strings.put(LanguageKeys.PGN_SAVE_EMPTY, "No moves to save");
         strings.put(LanguageKeys.PGN_SAVE_ERROR, "PGN save error");
@@ -254,8 +207,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.PREFERENCES_SELECT_BOOKS_PATH, "Select folder for opening books");
         strings.put(LanguageKeys.PREFERENCES_LAST_OPEN, "Last open folder");
         strings.put(LanguageKeys.PREFERENCES_SELECT_LAST_OPEN, "Select last open folder");
-        strings.put(LanguageKeys.PREFERENCES_LAST_SAVE, "Last save folder");
-        strings.put(LanguageKeys.PREFERENCES_SELECT_LAST_SAVE, "Select last save folder");
 
         // === View Menu ===
         strings.put(LanguageKeys.MENU_VIEW, "View");
@@ -282,9 +233,7 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.DIALOG_VARIATION_CANCEL, "Cancel (←)");
         strings.put(LanguageKeys.DIALOG_VARIATION_NEW, "✦ NEW VARIATION (%s): %s");
         strings.put(LanguageKeys.DIALOG_VARIATION_REPLACE_MAIN, "✗ Replace Main Line (%d%s %s)");
-        strings.put(LanguageKeys.DIALOG_VARIATION_MAIN_LINE, "▶ MAIN LINE (%s): %s");
         strings.put(LanguageKeys.DIALOG_VARIATION_EXISTING, "Replace Variation (move %d%s %s : %s)");
-        strings.put(LanguageKeys.DIALOG_VARIATION_MAKE_MAIN, "★ MAKE MAIN (%s): %s");
 
         // Notation
         strings.put(LanguageKeys.NOTATION_TITLE, "Game Notation");
@@ -301,17 +250,12 @@ public class EnLanguage implements Language {
                 "PGN copy is not available in Book mode.\n" +
                         "The book contains statistical data, not a tree of variations in PGN format.");
 
-        strings.put(LanguageKeys.NOTATION_NO_PGN_EXPORT_UNICODE,
-                "Unicode PGN copy is not available in Book mode.\n" +
-                        "The book contains statistical data, not a tree of variations in PGN format.");
-
         // Game messages
         strings.put(LanguageKeys.GAME_CHECKMATE, "Checkmate! %s win");
         strings.put(LanguageKeys.GAME_STALEMATE, "Stalemate! Draw");
         strings.put(LanguageKeys.GAME_INSUFFICIENT_MATERIAL, "Insufficient material. Draw");
         strings.put(LanguageKeys.GAME_WHITE, "White");
         strings.put(LanguageKeys.GAME_BLACK, "Black");
-        strings.put(LanguageKeys.GAME_WIN, "%s win");
 
         // Promotion dialog
         strings.put(LanguageKeys.PROMOTION_TITLE, "Promotion");
@@ -330,7 +274,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.SETUP_WHITE, "White:");
         strings.put(LanguageKeys.SETUP_BLACK, "Black:");
         strings.put(LanguageKeys.SETUP_DELETE_MODE, "Delete mode");
-        strings.put(LanguageKeys.SETUP_MOVE_MODE, "Move mode");
         strings.put(LanguageKeys.SETUP_CLEAR_SELECTION, "Clear selection");
         strings.put(LanguageKeys.SETUP_SIDE_TO_MOVE, "Side to move:");
         strings.put(LanguageKeys.SETUP_FEN, "FEN:");
@@ -356,22 +299,15 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.SETUP_FLIP_BOARD, "Flip board");
 
         // Navigation
-        strings.put(LanguageKeys.NAV_FIRST, "⏮");
-        strings.put(LanguageKeys.NAV_PREV, "◀");
-        strings.put(LanguageKeys.NAV_NEXT, "▶");
-        strings.put(LanguageKeys.NAV_LAST, "⏭");
         strings.put(LanguageKeys.NAV_TOOLTIP_FIRST, "First move (↑)");
         strings.put(LanguageKeys.NAV_TOOLTIP_PREV, "Previous (←)");
         strings.put(LanguageKeys.NAV_TOOLTIP_NEXT, "Next (→)");
         strings.put(LanguageKeys.NAV_TOOLTIP_LAST, "Last (↓)");
         strings.put(LanguageKeys.NAVIGATION_MODE, "Navigation Mode");
         strings.put(LanguageKeys.NAVIGATION_MODE_PGN, "PGN");
-        strings.put(LanguageKeys.NAVIGATION_MODE_BOOK, "Book");
         strings.put(LanguageKeys.BOOK_MODE, "♟ Book");
         strings.put(LanguageKeys.BOOK_MODE_DISABLED, "disabled in book mode");
         strings.put(LanguageKeys.BOOK_LOADED, "Book loaded");
-        strings.put(LanguageKeys.BOOK_NO_BOOK, "No book loaded");
-        strings.put(LanguageKeys.BOOK_STATS, "Statistics");
         strings.put(LanguageKeys.BOOK_ENTRIES, "entries");
         strings.put(LanguageKeys.BOOK_LOAD_ERROR, "Failed to load book");
         strings.put(LanguageKeys.BOOK_CLEARED, "Book cleared");
@@ -394,16 +330,12 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.MENU_BOOKS_CLEAR, "Clear Book");
         strings.put(LanguageKeys.MENU_BOOKS_RECENT, "Recent Books");
         strings.put(LanguageKeys.MENU_BOOKS_AVAILABLE, "Available Books");
-        strings.put(LanguageKeys.MENU_BOOKS_EXPORT, "Export to PGN");
         strings.put(LanguageKeys.MENU_BOOKS_INFO, "Book Info");
         strings.put(LanguageKeys.MENU_BOOKS_NO_RECENT, "No recent books");
         strings.put(LanguageKeys.MENU_BOOKS_NO_AVAILABLE, "No available books");
         strings.put(LanguageKeys.MENU_BOOKS_NO_BOOK_LOADED, "No book loaded");
-        strings.put(LanguageKeys.MENU_BOOKS_INFO_TITLE, "Book Information");
         strings.put(LanguageKeys.MENU_BOOKS_INFO_NAME, "Name");
         strings.put(LanguageKeys.MENU_BOOKS_INFO_MOVES, "Main line moves");
-        strings.put(LanguageKeys.MENU_BOOKS_INFO_STATUS, "Status");
-        strings.put(LanguageKeys.MENU_BOOKS_INFO_LOADED, "Loaded");
         strings.put(LanguageKeys.MENU_BOOKS_INFO_SIZE, "Size");
         strings.put(LanguageKeys.MENU_BOOKS_INFO_ENTRIES, "Entries");
         strings.put(LanguageKeys.MENU_BOOKS_INFO_VARIATIONS, "Variations");
@@ -421,10 +353,6 @@ public class EnLanguage implements Language {
         // Notifications
         strings.put(LanguageKeys.NOTIFICATION_INFO, "Information");
         strings.put(LanguageKeys.NOTIFICATION_ERROR, "Error");
-        strings.put(LanguageKeys.NOTIFICATION_DATABASE_CONNECT, "Database connection will be implemented");
-        strings.put(LanguageKeys.NOTIFICATION_SEARCH, "Database search will be implemented");
-        strings.put(LanguageKeys.NOTIFICATION_IMPORT, "PGN import to database will be implemented");
-        strings.put(LanguageKeys.NOTIFICATION_ANALYSIS, "Position analysis will be implemented");
         strings.put(LanguageKeys.NOTIFICATION_WARNING, "Warning");
 
         // ========== MOVE ANNOTATIONS (Chess Informant) ==========
@@ -460,11 +388,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.ANNOTATION_MATE, "mate");
         strings.put(LanguageKeys.ANNOTATION_CHECK, "check");
         strings.put(LanguageKeys.ANNOTATION_DOUBLE_CHECK, "double check");
-
-        // Bishops
-        strings.put(LanguageKeys.ANNOTATION_TWO_BISHOPS, "Two bishops");
-        strings.put(LanguageKeys.ANNOTATION_BISHOP_PAIR_WHITE_BLACK, "Opposite-colored bishops");
-        strings.put(LanguageKeys.ANNOTATION_CENTER_CONTROL, "Center control");
 
         // Annotation dialog
         strings.put(LanguageKeys.ANNOTATION_DIALOG_TITLE, "Move Annotation");
@@ -502,18 +425,14 @@ public class EnLanguage implements Language {
         // ========== ENGINE MESSAGES ==========
         strings.put(LanguageKeys.ENGINE_SEND_POSITION_ERROR, "Failed to send position");
         strings.put(LanguageKeys.ENGINE_TIMEOUT_ERROR, "Engine didn't respond within the time limit");
-        strings.put(LanguageKeys.ENGINE_ANALYSIS_START_ERROR, "Failed to start analysis");
-        strings.put(LanguageKeys.ENGINE_STOP_ERROR, "Failed to stop analysis");
         strings.put(LanguageKeys.ENGINE_INVALID_UCI_MOVE, "Invalid UCI move");
         strings.put(LanguageKeys.ENGINE_CONVERT_UCI_ERROR, "Failed to convert UCI move");
-        strings.put(LanguageKeys.ENGINE_CONVERT_NOTATION_ERROR, "Error converting to chess notation");
         strings.put(LanguageKeys.ENGINE_IMAGE_LOAD_ERROR, "Failed to load image for");
         strings.put(LanguageKeys.ENGINE_ANALYSIS_NOT_ACTIVE, "Analysis is not active. Press Enter to start analysis");
         strings.put(LanguageKeys.ENGINE_TERMINAL_POSITION, "Terminal position, no moves possible");
         strings.put(LanguageKeys.ENGINE_NOT_ANALYZED, "Engine hasn't analyzed the position yet");
         strings.put(LanguageKeys.ENGINE_ILLEGAL_MOVE, "Engine proposed an illegal move");
         strings.put(LanguageKeys.ENGINE_MOVE_ERROR, "Error executing move");
-        strings.put(LanguageKeys.ENGINE_BOOK_MODE_NO_ANALYSIS, "Analysis is disabled in book mode");
         strings.put(LanguageKeys.ENGINE_BOOK_MODE_NO_MOVE, "Engine cannot make moves in book mode");
 
         // ========== ENGINE SETUP DIALOG ==========
@@ -528,8 +447,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_CANCEL, "Cancel");
 
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_FILE_CHOOSER_TITLE, "Select engine executable file");
-        strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_FILE_FILTER_EXECUTABLE, "Executable files");
-        strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_FILE_FILTER_ALL, "All files");
 
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_STATUS_SELECT_FILE, "❌ Please select an engine file first");
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_STATUS_FILE_NOT_EXISTS, "❌ File does not exist");
@@ -586,39 +503,15 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.SAVE_GAME_DONT_SAVE, "Don't save");
         strings.put(LanguageKeys.SAVE_GAME_CANCEL, "Cancel");
 
-        strings.put(LanguageKeys.SAVE_GAME_DIALOG_TITLE, "Save Game");
-        strings.put(LanguageKeys.SAVE_GAME_DIALOG_HEADER, "Enter game information");
-        strings.put(LanguageKeys.SAVE_GAME_DIALOG_SAVE, "Save");
         strings.put(LanguageKeys.BOOK_MODE_NO_SAVE, "Saving is not available in book mode");
 
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_WHITE, "White");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_BLACK, "Black");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_WHITE_ELO, "White rating");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_BLACK_ELO, "Black rating");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_EVENT, "Event");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_SITE, "Site");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_ROUND, "Round");
-
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_WHITE, "White");
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_BLACK, "Black");
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_RATING, "Rating");
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_EVENT, "Event");
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_SITE, "Site");
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_ROUND, "Round");
-
-        strings.put(LanguageKeys.SAVE_GAME_SUCCESS, "Game saved (will be added to DB later)");
-
         strings.put(LanguageKeys.FEATURE_NOT_IMPLEMENTED, "This feature will be implemented in version 2.0");
-        strings.put(LanguageKeys.PGN_LOAD_MESSAGE, "Loading PGN");
-        strings.put(LanguageKeys.PGN_SAVE_MESSAGE, "Saving PGN");
-        strings.put(LanguageKeys.DB_OPEN_MESSAGE, "Opening DB");
 
         // ========== MAIN CONTROLLER MESSAGES ==========
         strings.put(LanguageKeys.MAIN_LOAD_GAME_EMPTY_TREE, "Failed to load game: empty tree");
         strings.put(LanguageKeys.MAIN_LOADED_POSITION, "Position loaded");
         strings.put(LanguageKeys.MAIN_PGN_EMPTY, "PGN is empty");
         strings.put(LanguageKeys.MAIN_CLOSE_BUTTON, "Close");
-        strings.put(LanguageKeys.MAIN_NO_CHANGES, "No changes detected, save not required");
         strings.put(LanguageKeys.MAIN_GAME_SAVED_FILE, "Game saved to file: %s");
         strings.put(LanguageKeys.MAIN_SAVE_GAME_CHOICE_TITLE, "Save Game");
         strings.put(LanguageKeys.MAIN_SAVE_GAME_CHOICE_HEADER, "Choose save location");
@@ -638,8 +531,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.MAIN_POSITION_SOLVE_HINT, " (press → to solve)");
         strings.put(LanguageKeys.MAIN_REFRESHED_MSG, "List refreshed");
         strings.put(LanguageKeys.MAIN_NO_ACTIVE_BROWSER_MSG, "No active browser");
-        strings.put(LanguageKeys.MAIN_UNKNOWN_PATH, "Unknown");
-        strings.put(LanguageKeys.MAIN_POSITION_LOADED, "Position loaded: %s%s");
         strings.put(LanguageKeys.MAIN_GAME_LOADED, "Game loaded: ");
 
         strings.put(LanguageKeys.ABOUT_TITLE, "About Kletka");
@@ -744,8 +635,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.EXPORT_ERROR_GAMES_EMPTY, "Game list is empty");
         strings.put(LanguageKeys.EXPORT_ERROR_FILE_NULL, "File cannot be null");
         strings.put(LanguageKeys.EXPORT_ERROR_EXPORT_FAILED, "Failed to export games to: %s");
-        strings.put(LanguageKeys.EXPORT_ERROR_NO_GAMES, "No games to export");
-        strings.put(LanguageKeys.EXPORT_ERROR_CREATE_DIR, "Failed to create directory: %s");
         strings.put(LanguageKeys.EXPORT_ERROR_GAME_NULL, "Game cannot be null");
 
         // ========== IMPORT ERROR ==========
@@ -768,16 +657,12 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.DONATE_DESCRIPTION, "Thank you for using Kletka!\nYour support helps the project grow.");
         strings.put(LanguageKeys.DONATE_HINT, "💡 Click «Copy» to copy the address to clipboard.");
         strings.put(LanguageKeys.DONATE_CLOSE, "Close");
-        strings.put(LanguageKeys.DONATE_PAYPAL, "📧 PayPal");
         strings.put(LanguageKeys.DONATE_COPY, "📋 Copy");
-        strings.put(LanguageKeys.DONATE_OPEN, "🌐 Open");
         strings.put(LanguageKeys.DONATE_BITCOIN, "₿ Bitcoin");
         strings.put(LanguageKeys.DONATE_QR, "📱 QR code");
         strings.put(LanguageKeys.DONATE_QR_TITLE, "QR code for Bitcoin");
         strings.put(LanguageKeys.DONATE_QR_HINT, "Scan the QR code in your Bitcoin wallet");
-        strings.put(LanguageKeys.DONATE_TOAST_COPIED_EMAIL, "Email copied!");
         strings.put(LanguageKeys.DONATE_TOAST_COPIED_BITCOIN, "Bitcoin address copied!");
-        strings.put(LanguageKeys.DONATE_TOAST_OPEN_BROWSER, "Failed to open browser");
         strings.put(LanguageKeys.DONATE_TOAST_QR_ERROR, "QR code generation error");
 
         // Position setup dialog
@@ -891,7 +776,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.MENU_WINDOWS_CLEAR_CLIPBOARD, "🧹 Clear clipboard");
         strings.put(LanguageKeys.MENU_WINDOWS_CLOSE_ALL, "✕ Close all");
         strings.put(LanguageKeys.MENU_WINDOWS_NO_FILES, "(no open files)");
-        strings.put(LanguageKeys.MENU_WINDOWS_BROWSER_ITEM, "📁 %s (%d games)");
 
         strings.put(LanguageKeys.MENU_FILE_OPEN_BROWSER, "Open PGN Browser");
         strings.put(LanguageKeys.MENU_FILE_REFRESH_BROWSER, "Refresh Browser");
@@ -899,9 +783,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.MENU_VIEW_TOGGLE_NOTATION, "Show/Hide Notation");
 
         strings.put(LanguageKeys.MENU_HELP_DONATE, "☕ Support the project");
-
-        strings.put(LanguageKeys.BROWSER_GAMES_COUNT, "games");
-        strings.put(LanguageKeys.BROWSER_CLIPBOARD_COUNT, "games");
 
         // PGN Browser Manager
         strings.put(LanguageKeys.PGN_BROWSER_LIMIT_REACHED, "Browser limit reached (%d). Close one of the files.");
@@ -912,7 +793,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_DISK_SPACE_CHECK, "Required: ~%.1f MB\nAvailable: %.1f MB\n\nFree up disk space and try again.");
         strings.put(LanguageKeys.PGN_BROWSER_DISK_SPACE_INSUFFICIENT, "❌ Not enough disk space!\n\nPaste interrupted after %d games.\nThe file and index will be automatically restored on next open.\n\nFree up disk space and try again.");
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_INTERRUPTED, "❌ Error while pasting games\n\n%d games were added.\nThe file index will be updated on next open.\n\nReason: %s");
-        strings.put(LanguageKeys.PGN_BROWSER_PASTE_ERROR, "Error pasting games: %s");
 
         // Progress messages
         strings.put(LanguageKeys.PGN_BROWSER_COPY_PREPARING, "Preparing to copy...");
@@ -932,7 +812,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.INDEXING_STATUS_COMPLETE, "Indexing complete!");
 
         // PGN Game Operation
-        strings.put(LanguageKeys.PGN_OP_EDIT_SUCCESS, "Game #%d edited");
         strings.put(LanguageKeys.PGN_OP_DELETE_SUCCESS, "Game #%d deleted");
         strings.put(LanguageKeys.PGN_OP_ADD_SUCCESS, "New game #%d added");
         strings.put(LanguageKeys.PGN_OP_DUPLICATE_SUCCESS, "Game #%d duplicated as #%d");
@@ -959,7 +838,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.INDEXING_DIALOG_GAMES_PROCESSED, "%d games processed");
         strings.put(LanguageKeys.INDEXING_DIALOG_COMPLETE, "Complete!");
         strings.put(LanguageKeys.INDEXING_DIALOG_CANCEL, "Cancel");
-        strings.put(LanguageKeys.INDEXING_DIALOG_ERROR, "❌ %s");
         strings.put(LanguageKeys.INDEXING_DIALOG_PROGRESS_FORMAT, "%d / %d (%.1f%%)");
 
         // ========== PGN BROWSER - TABLE COLUMNS ==========
@@ -970,7 +848,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_YEAR, "Year");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_EVENT, "Event");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_ECO, "ECO");
-        strings.put(LanguageKeys.PGN_BROWSER_COLUMN_OPENING, "Opening");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_BODY, "Game");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_MOVES, "Moves");
 
@@ -987,7 +864,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_SORTED, "Sorted: %d entries");
         strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_LABEL, "Max moves");
         strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_PROMPT, "e.g. 20");
-        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_TOOLTIP, "Show games with at most the given number of moves");
 
         // ========== PGN BROWSER - STATUS ==========
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING, "Loading...");
@@ -1000,21 +876,17 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING_INDEX, "Loading index...");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_PARSING, "Parsing PGN file...");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING_MORE, "Loading games...");
-        strings.put(LanguageKeys.PGN_BROWSER_STATUS_ALL_LOADED, "All games loaded");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADED, "Loaded %d of %d games");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_CHECKING_INDEX, "Checking index...");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING_GAME, "Loading game...");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_READY_WITH_COUNT, "Ready (%d games)");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_ALL_LOADED_WITH_COUNT, "All games loaded (%d)");
 
-        strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING_BODIES , "Loading game bodies...");
-        strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING_BODIES_PROGRESS , "Loaded bodies: {%d} of {%d}");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_GAME_DELETED , "Game deleted");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_GAME_DELETED , "Game ID: {%d}  has been deleted and cannot be loaded");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_LOAD_ERROR , "Error loading game: {%d}");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_COPY_SKIPPED_DELETED , "Skipped deleted games: {%d}");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_COPY_SKIPPED_DELETED_WARNING , "Skipped {%d} deleted games, copied {%d}");
-        strings.put(LanguageKeys.PGN_BROWSER_MSG_NO_GAMES_TO_COPY , "No games to copy (all selected games are deleted)");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_FAILED_TO_LOAD_INDEX , "Failed to load index");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_INVALID_PGN_FORMAT_NO_HEADERS , "Invalid PGN format - missing required headers");
 
@@ -1050,7 +922,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_MSG_COPY_SUCCESS, "Copied %d games from '%s'");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_PASTE_SUCCESS, "Pasted %d games to '%s'");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_DELETE_SUCCESS, "Deleted %d games");
-        strings.put(LanguageKeys.PGN_BROWSER_MSG_DUPLICATE_SUCCESS, "Game duplicated as #%d");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_ERROR_LOADING, "Loading error: %s");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_SELECT_ONE_DUPLICATE, "Select ONE game to duplicate");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_DUPLICATE_ERROR, "Duplicate error: %s");
@@ -1065,6 +936,7 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_GAME_NOT_FOUND_OR_DELETED, "Game not found or deleted: %d");
 
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_PARTIAL, "Games pasted: successful - %d, total - %d, failed - %d");
+        strings.put(LanguageKeys.PGN_BROWSER_DELETE_PARTIAL, "Games deleted: succeeded - %d, total - %d, failed - %d");
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_WRITING, "Pasting games...");
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_READING_PROGRESS, "Reading games for paste: %d, %d");
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_READING, "Reading games from source...");
@@ -1074,18 +946,9 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_DELETING_PROCEED, "Deleting: %d of %d games");
         strings.put(LanguageKeys.PGN_BROWSER_DELETED, "Deleted %d games");
 
-        strings.put(LanguageKeys.PGN_BROWSER_STATUS_NO_GAMES_DELETED, "No games deleted");
-        strings.put(LanguageKeys.PGN_BROWSER_MSG_DELETE_FAILED , "Failed to delete games. They may have already been deleted");
-        strings.put(LanguageKeys.PGN_BROWSER_UPDATING_INDEX , "Updating index...");
-        strings.put(LanguageKeys.PGN_BROWSER_UPDATING_TABLE , "Updating table...");
-        strings.put(LanguageKeys.PGN_BROWSER_MSG_DELETE_SUCCESS_TIME , "Deleted  {%d} games in {%d} seconds");
-
         strings.put(LanguageKeys.PGN_BROWSER_DUPLICATING, "Duplicating game...");
-        strings.put(LanguageKeys.PGN_BROWSER_COPYING, "Copying %d games...");
         strings.put(LanguageKeys.PGN_BROWSER_PASTING, "Pasting %d games...");
         strings.put(LanguageKeys.PGN_BROWSER_PASTED, "Pasted %d games");
-        strings.put(LanguageKeys.PGN_BROWSER_REPACKING, "Repacking...");
-        strings.put(LanguageKeys.PGN_BROWSER_REPACK_COMPLETE, "✅ Repack completed successfully!\nActive games: %d");
         strings.put(LanguageKeys.PGN_BROWSER_START_DELETING, "Starting deletion...");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_OPERATION_FINISHED, "OOperation complete");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_DELETE_ERROR, "Delete error: %s");
@@ -1098,7 +961,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_CONFIRM_PASTE_COUNT, "Games: %d");
         strings.put(LanguageKeys.PGN_BROWSER_CONFIRM_PASTE_FREE_SPACE, "Free disk space: %s MB");
         strings.put(LanguageKeys.PGN_BROWSER_CONFIRM_PASTE_INFO, "Games will be appended to the end of the file.");
-        strings.put(LanguageKeys.PGN_BROWSER_CONFIRM_PASTE_YES, "✅ Paste");
         strings.put(LanguageKeys.PGN_BROWSER_CONFIRM_PASTE_NO, "Cancel");
 
         // ========== PGN BROWSER - CONFIRM REPACK ==========
@@ -1151,16 +1013,12 @@ public class EnLanguage implements Language {
         // Indexing
         strings.put(LanguageKeys.INDEXING_STATUS_SCANNING_FILE, "Indexing: scanning file...");
         strings.put(LanguageKeys.INDEXING_STATUS_CREATING_INDEX, "Indexing: creating index...");
-        strings.put(LanguageKeys.INDEXING_STATUS_PREPARING_FILE, "Preparing file: adding [Deleted] tag");
         strings.put(LanguageKeys.INDEXING_STATUS_SCANNING_GAMES, "Indexing: scanning %d games...");
         strings.put(LanguageKeys.INDEXING_STATUS_PROCESSED, "Indexing: processed %d of %d games");
-        strings.put(LanguageKeys.INDEXING_STATUS_PREPARING_ADD_DELETED, "Preparing file: adding [Deleted]");
 
         // File Preparation
         strings.put(LanguageKeys.PREPARE_STATUS_SCANNING, "Preparing file: scanning...");
         strings.put(LanguageKeys.PREPARE_STATUS_PROCESSED, "Preparing file: processed %d of %d games");
-        strings.put(LanguageKeys.PREPARE_STATUS_BUILDING, "Preparing file: building...");
-        strings.put(LanguageKeys.PREPARE_STATUS_BUILDING_BLOCKS, "Preparing file: building %d of %d blocks");
         strings.put(LanguageKeys.PREPARE_STATUS_SAVING, "Preparing file: saving...");
         strings.put(LanguageKeys.PREPARE_STATUS_COMPLETE, "Preparation complete: %d games, %d garbage blocks");
 
@@ -1192,7 +1050,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.MENU_LANGUAGE_RUSSIAN, "Russian");
         strings.put(LanguageKeys.MENU_LANGUAGE_ENGLISH, "English");
         strings.put(LanguageKeys.MENU_LANGUAGE_CHINESE, "Chinese");
-        strings.put(LanguageKeys.MENU_LANGUAGE_CHANGE, "Change Language");
 
         // ========== LANGUAGE CHANGE DIALOG ==========
         strings.put(LanguageKeys.LANG_CHANGE_TITLE, "Language Saved");
@@ -1230,60 +1087,11 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.SHORTCUTS_CONTENT, shortcutsContent.toString());
 
         // Отдельные ключи
-        strings.put(LanguageKeys.SHORTCUT_FILE, "📁 File");
-        strings.put(LanguageKeys.SHORTCUT_VIEW, "👁️ View");
-        strings.put(LanguageKeys.SHORTCUT_NAVIGATION, "🧭 Navigation");
-        strings.put(LanguageKeys.SHORTCUT_ENGINE, "⚙️ Engine");
-        strings.put(LanguageKeys.SHORTCUT_PGN, "📚 PGN/Browser");
-        strings.put(LanguageKeys.SHORTCUT_DATABASE, "🗄️ Database");
-        strings.put(LanguageKeys.SHORTCUT_WINDOWS, "🪟 Windows");
-
-        strings.put(LanguageKeys.SHORTCUT_NEW_GAME, "Ctrl+N - New Game");
-        strings.put(LanguageKeys.SHORTCUT_OPEN_PGN, "Ctrl+O - Open PGN");
-        strings.put(LanguageKeys.SHORTCUT_SAVE_PGN, "Ctrl+S - Save PGN");
-        strings.put(LanguageKeys.SHORTCUT_EXPORT_CURRENT, "Ctrl+E - Export Current Game");
-        strings.put(LanguageKeys.SHORTCUT_IMPORT_CLIPBOARD, "Ctrl+Shift+V - Import from Clipboard");
-        strings.put(LanguageKeys.SHORTCUT_SETUP_POSITION, "Ctrl+P - Setup Position");
-        strings.put(LanguageKeys.SHORTCUT_EXIT, "Alt+F4 - Exit");
-
-        strings.put(LanguageKeys.SHORTCUT_FLIP_BOARD, "Ctrl+F - Flip Board");
-        strings.put(LanguageKeys.SHORTCUT_COORDINATES, "Ctrl+Shift+C - Show Coordinates");
-        strings.put(LanguageKeys.SHORTCUT_ZOOM_IN, "Ctrl+= - Zoom In");
-        strings.put(LanguageKeys.SHORTCUT_ZOOM_OUT, "Ctrl+- - Zoom Out");
-        strings.put(LanguageKeys.SHORTCUT_ZOOM_RESET, "Ctrl+0 - Reset Zoom");
-        strings.put(LanguageKeys.SHORTCUT_TOGGLE_NOTATION, "H - Toggle Notation");
-
-        strings.put(LanguageKeys.SHORTCUT_NAV_PREV, "← - Previous Move");
-        strings.put(LanguageKeys.SHORTCUT_NAV_NEXT, "→ - Next Move");
-        strings.put(LanguageKeys.SHORTCUT_NAV_FIRST, "↑ - First Move");
-        strings.put(LanguageKeys.SHORTCUT_NAV_LAST, "↓ - Last Move");
-
-        strings.put(LanguageKeys.SHORTCUT_ENGINE_MOVE, "Space - Engine Move");
-        strings.put(LanguageKeys.SHORTCUT_ENGINE_ANALYZE, "Shift+Enter - Toggle Analysis");
-        strings.put(LanguageKeys.SHORTCUT_ENGINE_CONFIGURE, "Ctrl+Shift+E - Configure Engine");
-
-        strings.put(LanguageKeys.SHORTCUT_OPEN_BROWSER, "Ctrl+B - Open PGN Browser");
-        strings.put(LanguageKeys.SHORTCUT_REFRESH_BROWSER, "Ctrl+R - Refresh Browser");
-        strings.put(LanguageKeys.SHORTCUT_NEXT_GAME, "F11 - Next Game");
-        strings.put(LanguageKeys.SHORTCUT_PREV_GAME, "Ctrl+F11 - Previous Game");
-        strings.put(LanguageKeys.SHORTCUT_NEXT_BROWSER, "Ctrl+Tab - Next Browser");
-        strings.put(LanguageKeys.SHORTCUT_PREV_BROWSER, "Ctrl+Shift+Tab - Previous Browser");
         strings.put(LanguageKeys.SHORTCUT_CLOSE_BROWSER, "Ctrl+W - Close Browser");
         strings.put(LanguageKeys.SHORTCUT_MINIMIZE_BROWSER, "Minimize Browser");
         strings.put(LanguageKeys.SHORTCUT_MAXIMIZE_BROWSER, "Maximize Browser");
 
-        strings.put(LanguageKeys.SHORTCUT_CONNECT_DB, "Ctrl+D - Connect to Database");
-        strings.put(LanguageKeys.SHORTCUT_IMPORT_DB, "Ctrl+I - Import to Database");
-        strings.put(LanguageKeys.SHORTCUT_SEARCH_DB, "Ctrl+Shift+F - Search Database");
-
         // ========== HOTKEYS - EDIT ==========
-        strings.put(LanguageKeys.SHORTCUT_EDIT, "Edit");
-        strings.put(LanguageKeys.SHORTCUT_UNDO_MARKER, "Ctrl+Z - Undo Marker");
-        strings.put(LanguageKeys.SHORTCUT_REDO_MARKER, "Ctrl+Y - Redo Marker");
-        strings.put(LanguageKeys.SHORTCUT_PREFERENCES, "Ctrl+Shift+O - Preferences");
-
-        strings.put(LanguageKeys.SHORTCUT_CLOSE_ALL_BROWSERS, "Ctrl+Shift+W - Close All Browsers");
-
         strings.put(LanguageKeys.FAILED_TOKENIZE_PGN, "Failed to tokenize PGN");
         strings.put(LanguageKeys.ERROR_PARSING_MOVE, "Error parsing move: %s");
         strings.put(LanguageKeys.ERROR_PARSING_PGN_TO_TREE, "Error parsing PGN to tree: %s");
@@ -1292,7 +1100,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.WDL_WIN, "W");
         strings.put(LanguageKeys.WDL_DRAW, "D");
         strings.put(LanguageKeys.WDL_LOSS, "L");
-        strings.put(LanguageKeys.WDL_FOR, "for");
 
         //BATCH
         strings.put(LanguageKeys.PGN_BATCH_EXCEPTION_LIMIT, "Too many games for batch delete: %d");
@@ -1305,9 +1112,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.BOOK_CREATE_FILE_FILTER_PGN, "PGN files");
         strings.put(LanguageKeys.BOOK_CREATE_FILE_FILTER_BIN, "Polyglot Book");
         strings.put(LanguageKeys.BOOK_CREATE_SAVE_DIALOG_TITLE, "Save book as");
-        strings.put(LanguageKeys.BOOK_CREATE_DEFAULT_NAME, "book_from_pgn.bin");
-        strings.put(LanguageKeys.BOOK_CREATE_INDEXING_NEEDED, "File is not indexed. Starting indexing…");
-        strings.put(LanguageKeys.BOOK_CREATE_INDEXING_START, "Indexing PGN…");
         strings.put(LanguageKeys.BOOK_CREATE_BUILDING, "Building Polyglot book…");
         strings.put(LanguageKeys.BOOK_CREATE_BUILDING_PROGRESS, "Processed games: %d of %d (%d%%)");
         strings.put(LanguageKeys.BOOK_CREATE_COMPLETE, "Book created: %s (entries: %d, games: %d, skipped: %d)");
@@ -1322,7 +1126,6 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.MEMORY_WARNING_PROCEED, "Continue");
         strings.put(LanguageKeys.MEMORY_WARNING_CANCEL, "Cancel");
 
-        strings.put(LanguageKeys.BOOK_CREATE_STATUS_PROCESSING, "Processing games...");
         strings.put(LanguageKeys.BOOK_CREATE_STATUS_BUILDING,  "Building statistics...");
         strings.put(LanguageKeys.BOOK_CREATE_STATUS_WRITING,   "Writing file...");
         strings.put(LanguageKeys.BOOK_CREATE_STATUS_COMPLETE,  "Book created!");

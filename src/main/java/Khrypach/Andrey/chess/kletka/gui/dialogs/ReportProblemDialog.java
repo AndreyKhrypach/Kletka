@@ -65,7 +65,6 @@ public class ReportProblemDialog {
     private RadioButton performanceRadio;
     private RadioButton uiRadio;
     private RadioButton documentationRadio;
-    private RadioButton otherRadio;
     private TextArea descriptionArea;
     private CheckBox includeSystemInfoCheck;
 
@@ -102,7 +101,7 @@ public class ReportProblemDialog {
         performanceRadio = createTypeRadio(lang.get(LanguageKeys.REPORT_TYPE_PERFORMANCE), false);
         uiRadio = createTypeRadio(lang.get(LanguageKeys.REPORT_TYPE_UI), false);
         documentationRadio = createTypeRadio(lang.get(LanguageKeys.REPORT_TYPE_DOCUMENTATION), false);
-        otherRadio = createTypeRadio(lang.get(LanguageKeys.REPORT_TYPE_OTHER), false);
+        RadioButton otherRadio = createTypeRadio(lang.get(LanguageKeys.REPORT_TYPE_OTHER), false);
 
         VBox typesBox = new VBox(5,
                 bugRadio, featureRadio, performanceRadio,

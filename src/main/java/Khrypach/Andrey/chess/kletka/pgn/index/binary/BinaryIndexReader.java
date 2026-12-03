@@ -72,9 +72,7 @@ public class BinaryIndexReader {
             }
 
             // Reserved 3 байта
-            buffer.get();
-            buffer.get();
-            buffer.get();
+            skip(buffer, 3);
 
             int entryCount = buffer.getInt();
             int activeCount = buffer.getInt();
@@ -86,7 +84,7 @@ public class BinaryIndexReader {
 
             // ЧИТАЕМ timestamp
             long timestamp = buffer.getLong();  // Читаем timestamp (не пропускаем!)
-            buffer.getLong(); // Reserved (пропускаем)
+            skip(buffer, 8);    // Reserved (пропускаем)
 
             // Читаем таблицу смещений
             long[] entryOffsets = new long[entryCount];
@@ -100,7 +98,7 @@ public class BinaryIndexReader {
             List<GameIndexEntry> entries = new ArrayList<>(entryCount);
             for (int i = 0; i < entryCount; i++) {
                 buffer.position((int) (dataStart + entryOffsets[i]));
-                GameIndexEntry entry = readFullEntry(buffer);
+                GameIndexEntry entry = readEntryFromBuffer(buffer);
                 entries.add(entry);
             }
 
@@ -159,9 +157,7 @@ public class BinaryIndexReader {
             throw new IOException("Unsupported version: " + version);
         }
 
-        buffer.get();
-        buffer.get();
-        buffer.get();
+        skip(buffer, 3);   // reserved
 
         int entryCount = buffer.getInt();
         int activeCount = buffer.getInt();
@@ -172,7 +168,7 @@ public class BinaryIndexReader {
         String fileHash = new String(hashBytes, java.nio.charset.StandardCharsets.UTF_8);
 
         long timestamp = buffer.getLong();
-        buffer.getLong();
+        skip(buffer, 8);   // reserved
 
         BinaryIndexHeader header = new BinaryIndexHeader(
                 magic, version, entryCount, activeCount, fileSize, fileHash, timestamp
@@ -205,9 +201,9 @@ public class BinaryIndexReader {
             String result = readString(buffer);
             String year = readString(buffer);
             String event = readString(buffer);
-            String site = readString(buffer);
+            skipString(buffer);
             String opening = readString(buffer);
-            String variation = readString(buffer);
+            skipString(buffer);
             int plyCount = buffer.getInt();
 
             if (log.isTraceEnabled()) {
@@ -256,14 +252,14 @@ public class BinaryIndexReader {
             if (version != BinaryIndexConstants.VERSION) {
                 throw new IOException("Unsupported version: " + version);
             }
-            headerBuf.get(); headerBuf.get(); headerBuf.get();
+            skip(headerBuf, 3);   // reserved
 
             int entryCount = headerBuf.getInt();
-            headerBuf.getInt();
-            headerBuf.getLong();
-            headerBuf.position(headerBuf.position() + 8); // hash
-            headerBuf.getLong(); // timestamp
-            headerBuf.getLong(); // reserved
+            skip(headerBuf, 4);   // activeCount — при потоковом чтении не нужен
+            skip(headerBuf, 8);   // fileSize
+            skip(headerBuf, 8);   // hash
+            skip(headerBuf, 8);   // timestamp
+            skip(headerBuf, 8);   // reserved
 
             if (entryCount <= 0) {
                 log.debug("Empty index, nothing to stream");
@@ -309,7 +305,7 @@ public class BinaryIndexReader {
                 if (!fits) {
                     blockBuf.clear();
                     long remaining = fileSize - entryOffset;
-                    int toRead = (int) Math.min(Math.max((long) BLOCK_SIZE, entryLength), remaining);
+                    int toRead = (int) Math.min(Math.max(BLOCK_SIZE, entryLength), remaining);
 
                     channel.position(entryOffset);
                     int read = 0;
@@ -356,7 +352,7 @@ public class BinaryIndexReader {
             if (version != BinaryIndexConstants.VERSION) {
                 throw new IOException("Unsupported version: " + version);
             }
-            headerBuf.get(); headerBuf.get(); headerBuf.get(); // reserved
+            skip(headerBuf, 3); // reserved
 
             return headerBuf.getInt(); // entryCount
         }
@@ -372,7 +368,10 @@ public class BinaryIndexReader {
         buf.flip();
     }
 
-    /** Читает одну запись из позиционированного буфера. */
+    /**
+     * Порядок полей ДОЛЖЕН совпадать с разбором в {@link #readLazy(Path)}
+     * и с BinaryIndexWriter. При изменении формата — правьте все три места.
+     * Читает одну запись из позиционированного буфера. */
     private GameIndexEntry readEntryFromBuffer(ByteBuffer buffer) {
         int id = buffer.getInt();
         long offset = buffer.getLong();
@@ -402,48 +401,6 @@ public class BinaryIndexReader {
     }
 
     /**
-     * Читает полную запись
-     */
-    private GameIndexEntry readFullEntry(ByteBuffer buffer) {
-        int id = buffer.getInt();
-        long offset = buffer.getLong();
-        int length = buffer.getInt();
-        int version = buffer.getInt();
-        boolean deleted = buffer.get() == 1;
-        int hash = buffer.getInt();
-
-        String white = readString(buffer);
-        String black = readString(buffer);
-        String eco = readString(buffer);
-        String result = readString(buffer);
-        String year = readString(buffer);
-        String event = readString(buffer);
-        String site = readString(buffer);
-        String opening = readString(buffer);
-        String variation = readString(buffer);
-        int plyCount = buffer.getInt();
-
-        return GameIndexEntry.builder()
-                .id(id)
-                .offset(offset)
-                .length(length)
-                .version(version)
-                .deleted(deleted)
-                .hash(hash)
-                .white(white)
-                .black(black)
-                .eco(eco)
-                .result(result)
-                .year(year)
-                .event(event)
-                .site(site)
-                .opening(opening)
-                .variation(variation)
-                .plyCount(plyCount)
-                .build();
-    }
-
-    /**
      * Читает строку из буфера
      */
     private String readString(ByteBuffer buffer) {
@@ -453,5 +410,22 @@ public class BinaryIndexReader {
         byte[] bytes = new byte[length];
         buffer.get(bytes);
         return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** Пропускает n байт без чтения и без аллокаций. */
+    private static void skip(ByteBuffer buffer, int bytes) {
+        buffer.position(buffer.position() + bytes);
+    }
+
+    /**
+     * Пропускает строку в формате индекса (short length + UTF-8 байты).
+     * Для полей, которые есть в файле, но не нужны модели
+     * (site, variation в лёгких записях) — без создания String.
+     */
+    private static void skipString(ByteBuffer buffer) {
+        int length = Short.toUnsignedInt(buffer.getShort());
+        if (length > 0) {
+            buffer.position(buffer.position() + length);
+        }
     }
 }

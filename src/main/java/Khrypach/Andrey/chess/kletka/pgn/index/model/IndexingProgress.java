@@ -49,8 +49,12 @@ public class IndexingProgress {
     }
 
     /**
+     * Готовое сообщение "12 / 340 (3%)".
+     * TODO(2.0): использовать в ProgressDialog вместо ручного String.format
+     * в PgnToBookConverter / PgnCleanOperation.
      * Получает форматированное сообщение о прогрессе
      */
+    @SuppressWarnings("unused")
     public String getProgressMessage() {
         return String.format(lang.get(LanguageKeys.INDEXING_PROGRESS_MESSAGE),
                 processedGames, totalGames, getProgress() * 100);
@@ -66,6 +70,12 @@ public class IndexingProgress {
                 .build();
     }
 
+    /**
+     * финальное состояние прогресса.
+     * TODO(2.0): перевести PgnCleanOperation/PgnToBookConverter на фабрики,
+     * чтобы не дублировать builder() в каждом вызывающем.
+     */
+    @SuppressWarnings("unused")
     public static IndexingProgress complete(int totalGames) {
         return IndexingProgress.builder()
                 .totalGames(totalGames)

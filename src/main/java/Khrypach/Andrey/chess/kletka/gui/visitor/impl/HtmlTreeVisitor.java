@@ -63,9 +63,6 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
     private Variation currentVariation = null;
     private final Stack<Variation> variationStack = new Stack<>();
 
-    @Getter
-    @Setter
-    private boolean firstMainMoveProcessed = false;
     private boolean hasRootVariations = false;
     @Getter
     @Setter
@@ -78,14 +75,15 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
     private int lastMoveNumber = 0;
 
     private boolean isFirstMainLineMove = true;
-    @Getter
-    @Setter
-    private boolean isFirstRootVariation = true;
+
     private boolean wasResumeLine = false;
     private String gameResult;
 
     // счётчики нумерации для режима окна
     private int lastShownNumber = 0;
+
+    @Getter
+    @Setter
     private boolean lastShownWhite = false;
     private boolean windowLineOpen = false;
     private boolean windowAltPrinted = false;
@@ -108,7 +106,6 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
         currentDepth = 0;
         currentIsLast = false;
         hasContent = false;
-        firstMainMoveProcessed = false;
         hasRootVariations = false;
         isInVariation = false;
         isStartOfVariation = false;
@@ -116,7 +113,6 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
         isResumeAfterVariation = false;
         lastMoveNumber = 0;
         isFirstMainLineMove = true;
-        isFirstRootVariation = true;
         wasResumeLine = false;
 
         html.append("<!DOCTYPE html>\n");
@@ -223,7 +219,6 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
     @Override
     public void visitRootVariationsStart(RootNode rootNode, List<Variation> rootVariations) {
         hasRootVariations = !rootVariations.isEmpty();
-        isFirstRootVariation = true;
         if (hasRootVariations) {
             html.append(" ");
         }
@@ -235,7 +230,6 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
 
         html.append("<br>");
 
-        isFirstRootVariation = false;
         wasResumeLine = false;
 
         isInVariation = true;
@@ -295,7 +289,7 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
         log.trace("visitRootVariationMove: moveNumber={}, isWhiteMove={}, isFirstInVariation={}, isStartOfVariation={}, isMainLine={}",
                 moveNumber, isWhiteMove, isFirstInVariation, isStartOfVariation, isMainLine);
 
-        appendMove(moveNode, moveNumber, isWhiteMove, false);
+        appendMove(moveNode, moveNumber, isWhiteMove);
     }
 
     @Override
@@ -394,7 +388,7 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
             isResumeAfterVariation = false;
         }
 
-        appendMove(moveNode, moveNumber, isWhiteMove, false);
+        appendMove(moveNode, moveNumber, isWhiteMove);
     }
 
     @Override
@@ -440,7 +434,7 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
      * на каждом узле пути + forwardCount ходов вперёд по next.
      * Для больших деревьев (книга) — вместо traverse(): ~1500 узлов DOM вместо 510k.
      */
-    public String buildWindow(RootNode rootNode, ParentNode currentNode, int forwardCount) {
+    public void buildWindow(RootNode rootNode, ParentNode currentNode, int forwardCount) {
         visitRootStart(rootNode);
 
         lastShownNumber = 0;
@@ -495,7 +489,6 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
 
         closeWindowLine();
         visitRootEnd(rootNode);
-        return html.toString();
     }
 
     private void closeWindowLine() {
@@ -607,7 +600,7 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
             if (altIsBlack) html.append(" win-alt-black");
             html.append("\">");
             html.append("<span class=\"tl\">")
-                    .append(isLast ? "\u2514\u2500" : "\u251C\u2500")
+                    .append(isLast ? "└─" : "├─")
                     .append("</span>");
 
             if (ply > 0) {
@@ -617,10 +610,10 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
             }
 
             html.append(hasTail
-                    ? "<span class=\"var-toggle\" onclick=\"toggleAlt(this)\">\u25B8</span>"
-                    : "<span class=\"var-toggle var-toggle-leaf\">\u25B8</span>");
+                    ? "<span class=\"var-toggle\" onclick=\"toggleAlt(this)\">▸</span>"
+                    : "<span class=\"var-toggle var-toggle-leaf\">▸</span>");
 
-            html.append("<span class=\"var-mark\">\u22A2</span>");
+            html.append("<span class=\"var-mark\">⊢</span>");
             html.append("<span class=\"var-preview").append(isMain ? " var-main" : "")
                     .append("\" data-move-id=\"")
                     .append(first.getNodeUuid()).append("\">")
@@ -639,7 +632,7 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
                             .append("</span>");
                 }
                 if (m != null && !m.isRoot()) {
-                    html.append(" <span class=\"var-ellipsis\">\u2026</span>");
+                    html.append(" <span class=\"var-ellipsis\">…</span>");
                 }
                 html.append("</span>");
             }
@@ -649,10 +642,10 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
 
         if (rest > 0) {
             int forkPly = forkNode.getAbsolutePly();
-            boolean restIsBlack = forkPly > 0 && forkPly % 2 == 1;
+            boolean restIsBlack = forkPly % 2 == 1;
             html.append("<div class=\"win-alt");
             if (restIsBlack) html.append(" win-alt-black");
-            html.append("\"><span class=\"tl\">\u2514\u2500</span>");
+            html.append("\"><span class=\"tl\">└─</span>");
             html.append("<span class=\"var-count\" data-alts=\"")
                     .append(forkNode.getNodeUuid()).append("\">(+").append(rest).append(")</span></div>");
         }
@@ -673,17 +666,14 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
 
     // ========== ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ ==========
 
-    private void appendMove(MoveNode moveNode, int moveNumber, boolean isWhiteMove, boolean isMainLineParam) {
+    private void appendMove(MoveNode moveNode, int moveNumber, boolean isWhiteMove) {
         if (moveNode == null) return;
 
         boolean isActive = moveNode == activeNode;
         String san = ChessSymbols.convertToChessSymbols(moveNode.getSan());
 
-        boolean isMainLineMove = isMainLineParam;
+        boolean isMainLineMove = currentVariation != null && currentVariation.isMainLine();
 
-        if (!isMainLineMove && currentVariation != null && currentVariation.isMainLine()) {
-            isMainLineMove = true;
-        }
         if (moveNode.getOwningVariation() != null && !moveNode.getOwningVariation().isMainLine()) {
             isMainLineMove = false;
         }

@@ -29,12 +29,12 @@ import java.util.*;
 
 /**
  * Сервис именования вариантов.
- *
+ *</p>
  * Отвечает за:
  * - Генерацию одного имени (generateUniqueName).
  * - Массовое переименование всего дерева (renameAllIterative) — при парсинге PGN.
  * - Локальное переименование поддерева (renameFromNodeIterative) — при пользовательских действиях.
- *
+ *</p>
  * Все обходы — итеративные (BFS), без рекурсии. Это гарантирует:
  * - Отсутствие StackOverflow на глубоких деревьях.
  * - Предсказуемую сложность O(N) по количеству узлов.
@@ -148,20 +148,20 @@ public class VariationNamingService {
 
     /**
      * Итеративно (BFS) пересчитывает имена ВСЕХ вариантов в дереве.
-     *
+     *</p>
      * Используется:
      * - После парсинга PGN (PgnParser.parseMovesWithGuiLogic / parseToGameTree).
      * - При явном запросе полного пересчёта (например, после загрузки из БД).
-     *
+     *</p>
      * НЕ ИСПОЛЬЗУЕТСЯ при пользовательских действиях (там достаточно
      * renameFromNodeIterative — дерево маленькое).
-     *
+     *</p>
      * Особенности:
      * - Без рекурсии (BFS с ArrayDeque).
      * - Не вызывает getMoves() в цикле (прямой проход по next-цепочке).
      * - Использует setNameSilent (без JavaFX property update).
      * - Сложность: O(N), где N — общее количество узлов в дереве.
-     *
+     *</p>
      * @param rootNode      корневой узел дерева
      * @param rootVariation корневой вариант (parent для главной линии)
      */
@@ -253,15 +253,15 @@ public class VariationNamingService {
     /**
      * Итеративно (BFS) пересчитывает имена ВСЕХ под-вариантов узла node
      * и (рекурсивно вглубь) — их дочерних вариантов.
-     *
+     *</p>
      * Используется при пользовательских действиях:
      * - VariationManager.createNewVariation
      * - VariationManager.overwriteInSpecificVariation
      * - VariationManager.deleteCurrentVariation
-     *
+     *</p>
      * Отличается от renameAllIterative тем, что стартует с конкретного
      * узла (а не с rootNode) и пересчитывает только его поддерево.
-     *
+     *</p>
      * @param startNode       узел, с которого начинается переименование (forkNode)
      * @param parentVariation вариант, которому принадлежит startNode (контекст для имён)
      */

@@ -153,7 +153,7 @@ public final class PgnEncodingConverter {
     /**
      * Оценка "правдоподобности" кириллического текста (0..1).
      * Чем выше — тем вероятнее, что это правильная кодировка.
-     *
+     *</p>
      * Логика:
      *  - Считаем только НЕ-ASCII символы (ASCII одинаков во всех кодировках).
      *  - cyrillic   — символы в блоке U+0400..U+04FF (русские буквы).
@@ -185,9 +185,6 @@ public final class PgnEncodingConverter {
             if (c >= 0x0400 && c <= 0x04FF) {
                 // Кириллица (русские буквы, ё, украинские, и т.д.)
                 cyrillic++;
-            } else if ((c >= 0x0041 && c <= 0x005A) || (c >= 0x0061 && c <= 0x007A)) {
-                // Обычная латиница (не должно быть в русском тексте после не-ASCII)
-                latin++;
             } else if (c >= 0x00C0 && c <= 0x00FF) {
                 // Латиница с диакритикой (À, Ð, Ñ, ×, ÷...) —
                 // типичный признак НЕПРАВИЛЬНОЙ кодировки
@@ -224,14 +221,5 @@ public final class PgnEncodingConverter {
         double susRatio = (double) suspicious / nonAscii;
 
         return cyrRatio - latRatio - 2.0 * susRatio;
-    }
-
-    private static boolean containsCyrillic(String text) {
-        return text.codePoints().anyMatch(cp -> cp >= 0x0400 && cp <= 0x04FF);
-    }
-
-    private static boolean hasPgnHeaders(String text) {
-        return text.contains("[Event") || text.contains("[White")
-                || text.contains("[Black") || text.contains("[Result");
     }
 }

@@ -423,7 +423,8 @@ public class NotationView extends VBox {
             if (getTreeNodeCount() > FULL_RENDER_NODE_LIMIT) {
                 htmlVisitor.buildWindow(rootNode, cur, windowForward);
             } else {
-                traverser.traverse(rootNode, mainLine, htmlVisitor);
+                String html = traverser.traverse(rootNode, mainLine, visitor);
+                log.trace("traverse: {} chars", html.length());
             }
             renderedNodes = htmlVisitor.getWindowIndex();
         }
@@ -775,7 +776,7 @@ public class NotationView extends VBox {
         int count = 0;
         while (!stack.isEmpty()) {
             ParentNode n = stack.pop();
-            if (n == null || !visited.add(n)) continue;
+            if (!visited.add(n)) continue;
             count++;
             ParentNode nx = n.getNext();
             if (nx != null && !nx.isRoot()) stack.push(nx);

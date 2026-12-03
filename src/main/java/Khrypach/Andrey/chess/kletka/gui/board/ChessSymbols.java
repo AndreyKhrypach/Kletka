@@ -108,19 +108,4 @@ public class ChessSymbols {
 
         return result.toString();
     }
-
-    /**
-     * Получает Unicode символ фигуры по буквенному обозначению
-     */
-    public static String getSymbolFromLetter(char letter) {
-        return LETTER_TO_SYMBOL.get(letter);
-    }
-
-    /**
-     * Получает Unicode символ фигуры по буквенному обозначению (строка)
-     */
-    public static String getSymbolFromLetter(String letter) {
-        if (letter == null || letter.isEmpty()) return null;
-        return LETTER_TO_SYMBOL.get(letter.charAt(0));
-    }
 }

@@ -822,13 +822,12 @@ public class UciEngineManager {
             Square to = Square.valueOf(toStr);
 
             // ========== ОБРАБОТКА ПРЕВРАЩЕНИЯ ==========
-            Piece promotionPiece = null;
+            Piece promotionPiece;
             if (uciMove.length() >= 5) {
                 char promoChar = Character.toLowerCase(uciMove.charAt(4));
                 Piece pawn = board.getPiece(from);
                 boolean isWhitePawn = pawn == Piece.WHITE_PAWN;
                 promotionPiece = switch (promoChar) {
-                    case 'q' -> isWhitePawn ? Piece.WHITE_QUEEN : Piece.BLACK_QUEEN;
                     case 'r' -> isWhitePawn ? Piece.WHITE_ROOK : Piece.BLACK_ROOK;
                     case 'b' -> isWhitePawn ? Piece.WHITE_BISHOP : Piece.BLACK_BISHOP;
                     case 'n' -> isWhitePawn ? Piece.WHITE_KNIGHT : Piece.BLACK_KNIGHT;

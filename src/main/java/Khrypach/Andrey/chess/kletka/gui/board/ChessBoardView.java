@@ -57,7 +57,6 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
-import javafx.stage.FileChooser;
 import javafx.stage.Popup;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -66,7 +65,6 @@ import lombok.Setter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.File;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.*;
@@ -1839,8 +1837,10 @@ public class ChessBoardView extends Application {
             boolean isCapture = chessBoard.getPiece(move.getTo()) != Piece.NONE;
 
             // ========== ДЛЯ ДВИЖКА ПРЕВРАЩЕНИЕ УЖЕ ЗАКОДИРОВАНО В UCI ==========
-            // Не открываем диалог, берём фигуру из Move
-            Piece promotionPiece = move.getPromotion();
+            // chesslib возвращает Piece.NONE, а не null — нормализуем, иначе
+            // MoveNode.getUciMove() добавит лишний суффикс и ход «не найдётся»
+            Piece promo = move.getPromotion();
+            Piece promotionPiece = (promo == null || promo == Piece.NONE) ? null : promo;
 
             // ========== ОСТАНАВЛИВАЕМ АНАЛИЗ ПЕРЕД ХОДОМ ==========
             navController.getEngineManager().stopAnalysis();

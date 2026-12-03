@@ -43,5 +43,5 @@ public enum NavigationMode {
      * - End: В конец главной линии
      * - Enter: Выбор варианта (как →)
      */
-    BOOK;
+    BOOK
 }

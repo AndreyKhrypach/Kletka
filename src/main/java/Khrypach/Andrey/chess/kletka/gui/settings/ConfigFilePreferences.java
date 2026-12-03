@@ -66,7 +66,6 @@ public class ConfigFilePreferences {
     public static final String KEY_BOARD_THEME = "board.theme";
     public static final String KEY_SAVE_DIRECTORY = "save.directory";
     public static final String KEY_ENGINE_PATH = "engine.path";
-    public static final String KEY_LAST_OPENED_PGN = "last.opened.pgn";
 
     // Значения по умолчанию
     private static final String DEFAULT_LANGUAGE = "ru";
@@ -443,19 +442,6 @@ public class ConfigFilePreferences {
         }
     }
 
-    public String getLastOpenedPgn() {
-        return properties.getProperty(KEY_LAST_OPENED_PGN, null);
-    }
-
-    public void setLastOpenedPgn(String path) {
-        if (path != null && !path.isEmpty()) {
-            properties.setProperty(KEY_LAST_OPENED_PGN, path);
-        } else {
-            properties.remove(KEY_LAST_OPENED_PGN);
-        }
-        saveProperties();
-    }
-
     public Path getBasesDirectory() {
         return getConfigDirectory().resolve("bases");
     }
@@ -534,22 +520,6 @@ public class ConfigFilePreferences {
             properties.remove(KEY_NAVIGATION_MODE);
         }
         saveProperties();
-    }
-
-    public String getLastSaveDirectory() {
-        return properties.getProperty(KEY_LAST_SAVE_DIRECTORY, null);
-    }
-
-    public void setLastSaveDirectory(String path) {
-        if (path != null && !path.isEmpty()) {
-            log.info("Setting last save directory: {}", path);
-            properties.setProperty(KEY_LAST_SAVE_DIRECTORY, path);
-        } else {
-            log.info("Removing last save directory");
-            properties.remove(KEY_LAST_SAVE_DIRECTORY);
-        }
-        saveProperties();
-        log.info("After save, file exists: {}", Files.exists(configPath));
     }
 
     public String getLastOpenDirectory() {

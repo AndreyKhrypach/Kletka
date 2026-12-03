@@ -124,7 +124,7 @@ class LongLongMapTest {
         for (int i = 0; i < n; i++) {
             assertEquals((long) i * 3, map.get(i), "потерян ключ " + i);
         }
-        assertEquals(MISSING, map.get((long) n));
+        assertEquals(MISSING, map.get(n));
     }
 
     @Test

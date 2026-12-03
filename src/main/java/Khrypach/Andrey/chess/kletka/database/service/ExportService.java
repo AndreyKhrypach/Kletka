@@ -44,7 +44,7 @@ public class ExportService {
 
     private final LanguageManager lang = LanguageManager.getInstance();
 
-    private final GameRepository repository;
+    private final GameRepository repository; // need use in release 2.0
     private final PgnFormatter formatter;
 
     public ExportService(GameRepository repository) {
@@ -76,17 +76,6 @@ public class ExportService {
         } catch (IOException e) {
             throw new PgnException(String.format(lang.get(LanguageKeys.EXPORT_ERROR_EXPORT_FAILED), file.getName()), e);
         }
-    }
-
-    /**
-     * Экспортирует все партии из репозитория в файл
-     */
-    public void exportAllToFile(File file) throws PgnException {
-        List<GameData> games = repository.findAll();
-        if (games.isEmpty()) {
-            throw new PgnException(lang.get(LanguageKeys.EXPORT_ERROR_NO_GAMES));
-        }
-        exportToFile(games, file);
     }
 
     /**
@@ -122,34 +111,6 @@ public class ExportService {
         } catch (IOException e) {
             throw new PgnException(String.format(lang.get(LanguageKeys.EXPORT_ERROR_EXPORT_FAILED), file.getName()), e);
         }
-    }
-
-    /**
-     * Экспортирует партии в несколько файлов (по количеству игр в файле)
-     */
-    public void exportToMultipleFiles(List<GameData> games, File directory, int gamesPerFile)
-            throws PgnException {
-        if (games == null || games.isEmpty()) {
-            throw new PgnException(lang.get(LanguageKeys.EXPORT_ERROR_GAMES_EMPTY));
-        }
-
-        if (!directory.exists() && !directory.mkdirs()) {
-            throw new PgnException(String.format(lang.get(LanguageKeys.EXPORT_ERROR_CREATE_DIR), directory.getPath()));
-        }
-
-        int totalFiles = (int) Math.ceil((double) games.size() / gamesPerFile);
-
-        for (int i = 0; i < totalFiles; i++) {
-            int start = i * gamesPerFile;
-            int end = Math.min(start + gamesPerFile, games.size());
-            List<GameData> batch = games.subList(start, end);
-
-            String fileName = String.format("games_%d_of_%d.pgn", i + 1, totalFiles);
-            File file = new File(directory, fileName);
-            exportToFile(batch, file);
-        }
-
-        log.info("Exported {} games to {} files in: {}", games.size(), totalFiles, directory.getPath());
     }
 
     /**
