@@ -857,6 +857,16 @@ public class CustomMenuBarFactory {
         });
         menu.getItems().add(exportTreeItem);
 
+        // ========== СОХРАНИТЬ КНИГУ КАК PGN ==========
+        MenuItem saveBookAsPgnItem = new MenuItem(lang.get(MENU_BOOKS_SAVE_AS_PGN));
+        saveBookAsPgnItem.setOnAction(e -> {
+            if (controller != null) {
+                controller.saveBookAsPgn();
+            }
+            returnFocusToBoard();
+        });
+        menu.getItems().add(saveBookAsPgnItem);
+
         // ========== СОЗДАТЬ КНИГУ ИЗ PGN ==========
         MenuItem createFromPgnItem = new MenuItem(lang.get(MENU_BOOKS_CREATE_FROM_PGN));
         createFromPgnItem.setOnAction(e -> {

@@ -836,6 +836,8 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.SAVE_MSG_OPENING_FOUND, "找到开局: %s - %s");
         strings.put(LanguageKeys.SAVE_MSG_OPENING_NOT_FOUND, "未找到开局");
         strings.put(LanguageKeys.SAVE_MSG_OPENING_ERROR, "检测开局错误: %s");
+        strings.put(LanguageKeys.SAVE_MSG_OPENING_NOT_STANDARD_POSITION,
+                "该局面不是标准初始局面——无法确定开局。");
 
         strings.put(LanguageKeys.SAVE_HELP_TITLE, "帮助");
         strings.put(LanguageKeys.SAVE_HELP_HEADER, "保存对局到PGN");
@@ -955,6 +957,8 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_ECO, "ECO");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_OPENING, "开局");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_BODY, "对局");
+        strings.put(LanguageKeys.PGN_BROWSER_COLUMN_MOVES, "着法");
+
 
         // ========== PGN BROWSER - WINDOW ==========
         strings.put(LanguageKeys.PGN_BROWSER_TITLE, "PGN浏览器 - %s");
@@ -967,6 +971,9 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_SEARCH_CLEAR, "清除");
         strings.put(LanguageKeys.PGN_BROWSER_SORTING, "排序中...");
         strings.put(LanguageKeys.PGN_BROWSER_SORTED, "已排序: %d 条记录");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_LABEL, "步数上限");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_PROMPT, "如 20");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_TOOLTIP, "仅显示不超过指定步数的对局");
 
         // ========== PGN BROWSER - STATUS ==========
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING, "加载中...");
@@ -1349,6 +1356,26 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.BOOK_BUILD_ASSEMBLING,  "正在汇总棋谱库条目...");
         strings.put(LanguageKeys.BOOK_BUILD_WRITING,  "正在写入文件...");
         strings.put(LanguageKeys.BOOK_BUILD_DONE,  "完成");
+
+        strings.put(LanguageKeys.PREFERENCES_GAMES_DIRECTORY, "对局目录");
+        strings.put(LanguageKeys.PREFERENCES_SELECT_GAMES_DIR, "选择保存对局的目录");
+        strings.put(LanguageKeys.PREFERENCES_POSITIONS_DIRECTORY, "局面目录");
+        strings.put(LanguageKeys.PREFERENCES_SELECT_POSITIONS_DIR, "选择保存局面的目录");
+
+        // ======== Конвертация полиглот книги в пгн формат ========
+        strings.put(LanguageKeys.MENU_BOOKS_SAVE_AS_PGN, "将棋谱库另存为 PGN…");
+        strings.put(LanguageKeys.BOOK_PGN_EVENT, "Kletka 棋谱库转 PGN");
+        strings.put(LanguageKeys.BOOK_PGN_SITE, "Kletka");
+        strings.put(LanguageKeys.BOOK_PGN_NO_BOOK, "未加载棋谱库");
+        strings.put(LanguageKeys.BOOK_PGN_CONVERTING, "正在将棋谱库转换为 PGN…");
+        strings.put(LanguageKeys.BOOK_PGN_STARTING, "准备中…");
+        strings.put(LanguageKeys.BOOK_PGN_STATUS, "局面：%d，节点：%d");
+        strings.put(LanguageKeys.BOOK_PGN_COPIED, "已复制到剪贴板");
+        strings.put(LanguageKeys.BOOK_PGN_SAVED, "PGN 已保存：%s");
+        strings.put(LanguageKeys.BOOK_PGN_ERROR, "棋谱库转换错误");
+        strings.put(LanguageKeys.BOOK_PGN_CANCELLED, "转换已取消");
+        strings.put(LanguageKeys.BOOK_PGN_BUSY, "正在转换棋谱库 — 请稍候");
+        strings.put(LanguageKeys.BOOK_PGN_COMMENT_FOR_MOVE, "参见后续局面 ");
     }
 
 

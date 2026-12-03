@@ -23,6 +23,7 @@ import Khrypach.Andrey.chess.kletka.gui.model.ParentNode;
 import Khrypach.Andrey.chess.kletka.gui.model.Variation;
 import Khrypach.Andrey.chess.kletka.gui.settings.AppPreferences;
 import com.github.bhlangonijr.chesslib.Board;
+import com.github.bhlangonijr.chesslib.Side;
 import lombok.Getter;
 import lombok.Setter;
 import org.slf4j.Logger;
@@ -30,12 +31,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.file.*;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Stream;
 
 /**
@@ -78,6 +74,14 @@ public class BookManager {
     // Стек для undo
     private final Deque<BookAction> undoStack = new ArrayDeque<>();
 
+    // ========== КЭШ PGN (конвертация книги) ==========
+    private String cachedPgn;
+    private long cachedPgnKey;
+    private boolean pgnCacheValid;
+    @Setter
+    @Getter
+    private volatile boolean pgnConversionInProgress;
+
     private BookManager() {
         loadRecentBooks();
     }
@@ -96,6 +100,7 @@ public class BookManager {
      * Дерево наполняется лениво через {@link #loadVariationsForNode(ParentNode, Board)}.
      */
     public boolean loadBook(Path bookPath) {
+        invalidatePgnCache();
         if (bookPath == null || !Files.exists(bookPath)) {
             log.warn("Book file not found: {}", bookPath);
             return false;
@@ -143,6 +148,8 @@ public class BookManager {
         log.info("[BOOK] clearBook called. hasUnsavedChanges before: {}",
                 bookEditor.hasUnsavedChanges());
 
+        invalidatePgnCache();
+
         if (currentParser != null) {
             currentParser.close();
             currentParser = null;
@@ -170,6 +177,8 @@ public class BookManager {
      */
     public void saveBook() throws IOException {
         if (!bookEditor.hasUnsavedChanges()) return;
+
+        invalidatePgnCache();
 
         Path bookPath = getCurrentBookPath();
         if (bookPath == null) return;
@@ -272,7 +281,13 @@ public class BookManager {
                 continue;
             }
 
-            int ply = Math.max(1, node.getAbsolutePly() + 1);
+            int ply;
+            if (node.getAbsolutePly() >= 1) {
+                ply = node.getAbsolutePly() + 1;
+            } else {
+                int fullMoves = Math.max(1, board.getMoveCounter());
+                ply = (fullMoves - 1) * 2 + (board.getSideToMove() == Side.WHITE ? 1 : 2);
+            }
             MoveNode moveNode = currentParser.createMoveNode(entry, board, ply);
 
             Variation subVar = new Variation(
@@ -371,6 +386,8 @@ public class BookManager {
      * @return фактический путь
      */
     public Path promoteTemporaryToPermanent(Path targetPath, boolean allowOverwrite) throws IOException {
+        invalidatePgnCache();
+
         if (!temporaryMultiBook || currentBookPath == null) {
             throw new IllegalStateException("Not a temporary multi-book");
         }
@@ -429,7 +446,9 @@ public class BookManager {
         return target;
     }
 
-    /** Backward-compatible: авто-сохранение с авто-переименованием. */
+    /**
+     * Backward-compatible: авто-сохранение с авто-переименованием.
+     */
     public Path promoteTemporaryToPermanent(Path targetPath) throws IOException {
         return promoteTemporaryToPermanent(targetPath, false);
     }
@@ -472,6 +491,7 @@ public class BookManager {
      * Удаляет временную мультикнигу (пользователь отказался сохранять).
      */
     public void discardTemporaryMultiBook() {
+        invalidatePgnCache();
         if (!temporaryMultiBook) return;
 
         Path tempPath = currentBookPath;
@@ -541,6 +561,68 @@ public class BookManager {
 
     public void clearRecent() {
         recentBooks.clear();
+    }
+
+    // ========== КЭШ PGN ==========
+
+    /**
+     * Ключ кэша: состояние файла + состояние несохранённых правок.
+     * totalEntries сам по себе не видит dirtyEntries, поэтому хешируем их содержимое.
+     */
+    public long computePgnCacheKey() {
+        long size = 0L;
+        long mtime = 0L;
+        Path path = currentBookPath;
+        if (path != null && Files.exists(path)) {
+            try {
+                size = Files.size(path);
+                mtime = Files.getLastModifiedTime(path).toMillis();
+            } catch (IOException e) {
+                log.trace("Failed to stat book for cache key: {}", e.getMessage());
+            }
+        }
+
+        long hash = 0xcbf29ce484222325L;
+        hash = mix(hash, totalEntries);
+        hash = mix(hash, size);
+        hash = mix(hash, mtime);
+
+        // TreeSet → независимость от порядка обхода HashMap
+        java.util.TreeSet<Long> dirty = new java.util.TreeSet<>();
+        for (Map.Entry<Long, List<PolyglotEntry>> e : bookEditor.getDirtyEntries().entrySet()) {
+            if (e.getValue() == null) continue;
+            for (PolyglotEntry entry : e.getValue()) {
+                dirty.add(mix(mix(e.getKey(), entry.move()), entry.weight()));
+            }
+        }
+        for (Long d : dirty) {
+            hash = mix(hash, d);
+        }
+        hash = mix(hash, dirty.size());
+        return hash;
+    }
+
+    public String getCachedPgn(long key) {
+        return pgnCacheValid && cachedPgn != null && cachedPgnKey == key ? cachedPgn : null;
+    }
+
+    public void putCachedPgn(long key, String pgn) {
+        this.cachedPgn = pgn;
+        this.cachedPgnKey = key;
+        this.pgnCacheValid = pgn != null;
+    }
+
+    public void invalidatePgnCache() {
+        this.cachedPgn = null;
+        this.cachedPgnKey = 0L;
+        this.pgnCacheValid = false;
+    }
+
+    private static long mix(long seed, long value) {
+        long h = seed ^ value;
+        h *= 0x100000001b3L;
+        h ^= h >>> 29;
+        return h;
     }
 
     public boolean hasUnsavedChanges() {

@@ -216,7 +216,7 @@ public class BinaryIndexReader {
             }
 
             LightGameEntry light = new LightGameEntry(
-                    id, white, black, result, year, event, eco, opening,
+                    id, white, black, result, year, event, eco, opening, plyCount,
                     entryOffsets[i], length, deleted, hash
             );
             lightEntries.add(light);

@@ -129,31 +129,66 @@ public class SaveGameDialog {
     /**
      * Предзаполняет диалог как позицию (для экспорта).
      * Переключает на вкладку "Детали", ставит галочку SetUp, заполняет FEN.
+     * <p>
+     * Дополнительно переносит метаданные из текущей партии:
+     * игроков, рейтинги, турнир, команды, аннотатора, источник, контроль времени.
+     * <p>
+     * НЕ переносит: ECO/Opening/Variation (позиция — не дебют),
+     * Result (позиция — не партия), PlyCount (обнуляется для позиции),
+     * Date (в GameData не отличить реальную дату от LocalDate.now()).
      */
     public void prefillAsPosition(String fen) {
         if (fen == null || fen.isEmpty()) return;
 
-        // ========== STAVIM SETUP + FEN ==========
+        // ========== 1. SETUP + FEN ==========
         setUpCheckBox.setSelected(true);
         fenField.setText(fen);
         fenField.setDisable(false);
         positionTypeCombo.setValue(lang.get(SAVE_TYPE_POSITION));
 
-        // ========== ПЕРЕКЛЮЧАЕМСЯ НА ВКЛАДКУ "ДЕТАЛИ" ==========
+        // ========== 2. ВКЛАДКА "ДЕТАЛИ" + ЗАГОЛОВОК ==========
         if (tabPane != null && tabPane.getTabs().size() > 2) {
             tabPane.getSelectionModel().select(2);
         }
-
-        // ========== МЕНЯЕМ ЗАГОЛОВОК ДИАЛОГА ==========
         if (dialog != null) {
             dialog.setTitle(lang.get(POSITION_EXPORT_DIALOG_TITLE));
             dialog.setHeaderText(lang.get(POSITION_EXPORT_DIALOG_HEADER));
         }
 
-        // ========== ПРЕДЗАПОЛНЯЕМ EVENT, ЕСЛИ ПУСТО ==========
-        if (eventField != null && (eventField.getText() == null || eventField.getText().trim().isEmpty())) {
-            eventField.setText("Kletka Position");
+        // ========== 3. ПЕРЕНОС МЕТАДАННЫХ ИЗ ТЕКУЩЕЙ ПАРТИИ ==========
+        GameData source = notationView != null ? notationView.getCurrentGameData() : null;
+        if (source != null) {
+            // Игроки
+            if (isMeaningful(source.whitePlayer()))    setText(whiteField,     source.whitePlayer());
+            if (isMeaningful(source.blackPlayer()))    setText(blackField,     source.blackPlayer());
+            // Рейтинги
+            if (isMeaningful(source.whiteElo()))       setText(whiteEloField,  source.whiteElo());
+            if (isMeaningful(source.blackElo()))       setText(blackEloField,  source.blackElo());
+            // Турнир
+            if (isMeaningful(source.event()))          setText(eventField,     source.event());
+            if (isMeaningful(source.site()))           setText(siteField,      source.site());
+            if (isMeaningful(source.round()))          setText(roundField,     source.round());
+            if (isMeaningful(source.subround()))       setText(subroundField,  source.subround());
+            // Аннотатор и команды
+            if (isMeaningful(source.annotator()))      setText(annotatorField, source.annotator());
+            if (isMeaningful(source.whiteTeam()))      setText(whiteTeamField,  source.whiteTeam());
+            if (isMeaningful(source.blackTeam()))      setText(blackTeamField,  source.blackTeam());
+            if (isMeaningful(source.source()))         setText(sourceField,     source.source());
+            if (isMeaningful(source.timeControl()))    setText(timeControlField, source.timeControl());
         }
+
+        // ========== 4. FALLBACK EVENT ==========
+        if (!isMeaningful(eventField.getText())) {
+             eventField.setText(lang.get(LOGO_TITLE) + " " + lang.get(SAVE_TYPE_POSITION));
+        }
+    }
+
+    /**
+     * Проверяет, что значение осмысленное (не null, не пусто, не "?").
+     * Нужно, чтобы не подставлять в поля диалога нормализованные "?" из GameData.
+     */
+    private boolean isMeaningful(String value) {
+        return value != null && !value.trim().isEmpty() && !"?".equals(value.trim());
     }
 
     /**
@@ -468,6 +503,13 @@ public class SaveGameDialog {
      */
     private void detectOpening() {
         try {
+            // ========== НЕ ОПРЕДЕЛЯЕМ ДЕБЮТ ДЛЯ НЕСТАНДАРТНЫХ СТАРТОВЫХ ПОЗИЦИЙ ==========
+            MoveNavigationController nav = boardView != null ? boardView.getNavController() : null;
+            if (nav == null || !nav.isStandardStartingPosition()) {
+                showMessage(lang.get(SAVE_MSG_OPENING_NOT_STANDARD_POSITION));
+                return;
+            }
+
             EcoService ecoService = EcoService.getInstance();
             if (!ecoService.isInitialized()) {
                 showMessage(lang.get(SAVE_MSG_ECO_NOT_LOADED));

@@ -134,7 +134,7 @@ public class PgnFileIndexer {
                             // Закрываем предыдущую партию
                             if (inGame && !gameBuffer.isEmpty()) {
                                 GameIndexEntry entry = parseGameBuffer(
-                                        gameBuffer.toString(), ++gameId, gameStartByte);
+                                        gameBuffer.toString(), ++gameId, gameStartByte, lineStartByte);
                                 if (entry != null) { entries.add(entry); processed++; }
                             }
                             gameBuffer.setLength(0);
@@ -176,7 +176,7 @@ public class PgnFileIndexer {
             // Последняя партия
             if (inGame && !gameBuffer.isEmpty()) {
                 GameIndexEntry entry = parseGameBuffer(
-                        gameBuffer.toString(), ++gameId, gameStartByte);
+                        gameBuffer.toString(), ++gameId, gameStartByte, bytesConsumed);
                 if (entry != null) { entries.add(entry); processed++; }
             }
         }
@@ -217,7 +217,7 @@ public class PgnFileIndexer {
         return count;
     }
 
-    private GameIndexEntry parseGameBuffer(String gameContent, int gameId, long byteOffset) {
+    private GameIndexEntry parseGameBuffer(String gameContent, int gameId, long byteOffset, long endByte) {
         try {
             Map<String, String> headers = HeaderOnlyParser.parseHeaders(gameContent);
             boolean deleted = false;
@@ -226,7 +226,7 @@ public class PgnFileIndexer {
 
             String result = headers.getOrDefault("Result", "*");
             int contentHash = HashUtils.hashString(gameContent);
-            int lengthBytes = gameContent.getBytes(StandardCharsets.UTF_8).length;
+            int lengthBytes = (int) (endByte - byteOffset);
 
             return GameIndexEntry.builder()
                     .id(gameId).offset(byteOffset).length(lengthBytes).version(1)

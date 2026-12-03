@@ -58,6 +58,9 @@ import java.util.regex.Pattern;
 public class PgnParser {
 
     private static final Logger log = LoggerFactory.getLogger(PgnParser.class);
+
+    private static final Pattern RE_CHECK_MARKS = Pattern.compile("[#+]+");
+
     private final LanguageManager lang = LanguageManager.getInstance();
 
     // Компоненты
@@ -74,6 +77,7 @@ public class PgnParser {
     private List<PgnToken> tokens;
     private int position;
     private String currentGameResult = "*";
+    private boolean skipPgnBuild = false;
 
     // ========== ПОЛЯ ДЛЯ ПОЗИЦИЙ ==========
     private String currentFen = "";
@@ -218,6 +222,8 @@ public class PgnParser {
                 log.trace("Added missing '*' to PGN");
             }
 
+            String totalPly = resolvePlyCount(headers);
+
             gameData = new GameData(
                     gameData.whitePlayer(),
                     gameData.blackPlayer(),
@@ -239,7 +245,7 @@ public class PgnParser {
                     gameData.whiteFideId(),
                     gameData.blackFideId(),
                     gameData.timeControl(),
-                    String.valueOf(getTotalPly()),
+                    totalPly,
                     movesStr,
                     normalizeFenForParsing(this.currentFen),
                     this.currentSetUp,
@@ -274,25 +280,24 @@ public class PgnParser {
 
         while (position < tokens.size()) {
             PgnToken token = tokens.get(position);
-            log.trace("TOKEN: position={}, type={}, value='{}'", position, token.type(), token.value());
 
             switch (token.type()) {
                 case MOVE_NUMBER:
                 case MOVE_NUMBER_ELLIPSIS:
-                    log.trace("Move number: {}", token.value());
                     position++;
                     break;
 
                 case MOVE:
                     String moveText = token.value();
-                    log.trace("Processing move: '{}'", moveText);
 
-                    if (moveText.matches("[+#]+")) {
+                    if (RE_CHECK_MARKS.matcher(moveText).matches()) {
                         ParentNode prevNode = treeBuilder.getCurrentNode();
                         if (prevNode instanceof MoveNode moveNode) {
                             MoveAnnotation ann = null;
                             if (moveText.contains(MoveAnnotation.MATE.getSymbol())) {
                                 ann = MoveAnnotation.MATE;
+                            } else if (moveText.contains(MoveAnnotation.DOUBLE_CHECK.getSymbol())) {
+                                ann = MoveAnnotation.DOUBLE_CHECK;
                             } else if (moveText.contains(MoveAnnotation.CHECK.getSymbol())) {
                                 ann = MoveAnnotation.CHECK;
                             }
@@ -302,7 +307,6 @@ public class PgnParser {
                                 } else {
                                     moveNode.addAnnotation(ann);
                                 }
-                                log.trace("Added annotation {} to move {}", ann, moveNode.getSan());
                             }
                         }
                         position++;
@@ -311,19 +315,16 @@ public class PgnParser {
 
                     if (moveText.endsWith("*")) {
                         String cleanMove = moveText.substring(0, moveText.length() - 1);
-                        log.trace("Move with '*' suffix: '{}', clean: '{}'", moveText, cleanMove);
 
                         parseMoveWithGuiLogic(cleanMove);
 
                         this.currentGameResult = "*";
-                        log.trace("Set result to '*' from move suffix");
 
                         position++;
                         break;
                     }
 
                     if (moveText.startsWith("=")) {
-                        log.trace("Skipping promotion part token: '{}'", moveText);
                         position++;
                         break;
                     }
@@ -331,22 +332,20 @@ public class PgnParser {
                     try {
                         parseMoveWithGuiLogic(moveText);
                         moveCount++;
+                        variationParser.syncWithParser(
+                                treeBuilder.getCurrentNode(),
+                                treeBuilder.getCurrentBoard(),
+                                treeBuilder.getCurrentVariation()
+                        );
                     } catch (Exception e) {
                         log.error("[PARSE] Failed to parse move '{}': {}", moveText, e.getMessage());
                         skippedMoves++;
                     }
 
-                    variationParser.syncWithParser(
-                            treeBuilder.getCurrentNode(),
-                            treeBuilder.getCurrentBoard(),
-                            treeBuilder.getCurrentVariation()
-                    );
-
                     position++;
                     break;
 
                 case VARIATION_START:
-                    log.trace("VARIATION_START at position {}", position);
 
                     Variation beforeVar = treeBuilder.getCurrentVariation();
                     ParentNode beforeNode = treeBuilder.getCurrentNode();
@@ -368,9 +367,6 @@ public class PgnParser {
                         treeBuilder.setCurrentBoard(beforeBoard);
 
                         variationParser.syncWithParser(beforeNode, beforeBoard, beforeVar);
-
-                        log.trace("After variation, restored to node: {}",
-                                beforeNode != null ? beforeNode.getSan() : "null");
 
                     } catch (PgnParseException e) {
                         log.error("Error parsing variation: {}", e.getMessage(), e);
@@ -402,13 +398,11 @@ public class PgnParser {
                     break;
 
                 case RESULT:
-                    log.trace("Result token: {}", token.value());
                     this.currentGameResult = token.value();
                     position++;
                     break;
 
                 case EOF:
-                    log.trace("EOF reached");
                     position++;
                     break;
 
@@ -421,7 +415,6 @@ public class PgnParser {
             if (position > 0 && position <= tokens.size()) {
                 PgnToken prevToken = tokens.get(position - 1);
                 if (prevToken.type() == PgnTokenType.RESULT) {
-                    log.trace("Detected RESULT token, stopping parse");
                     break;
                 }
             }
@@ -434,6 +427,11 @@ public class PgnParser {
         }
 
         RootNode rootNode = (RootNode) treeBuilder.getRootVariation().getFirstNode();
+
+        if (skipPgnBuild) {
+            return "";
+        }
+
         PgnExportVisitor pgnVisitor = new PgnExportVisitor();
         VariationTreeTraverser traverser = new VariationTreeTraverser();
 
@@ -480,13 +478,13 @@ public class PgnParser {
      * Теперь использует treeBuilder
      */
     private void parseMoveWithGuiLogic(String moveText) throws PgnParseException {
-        log.trace("parseMoveWithGuiLogic: '{}'", moveText);
 
         try {
             String cleanMoveText = moveText;
             boolean hasResultStar = false;
             boolean hasCheck = false;
             boolean hasMate = false;
+            boolean hasDoubleCheck = false;
 
             String positionEval;
 
@@ -506,12 +504,10 @@ public class PgnParser {
                     }
 
                     if (withoutSymbol.isEmpty() ||
-                            withoutSymbol.matches("^[A-Za-z]?[a-h]?[1-8]?[xX]?[a-h][1-8]=?[QRBN]?[+#]?$") ||
+                            withoutSymbol.matches("^[A-Za-z]?[a-h]?[1-8]?[xX]?[a-h][1-8]=?[QRBN]?[+#]{0,2}$") ||
                             withoutSymbol.equals("O-O") || withoutSymbol.equals("O-O-O")) {
                         cleanMoveText = withoutSymbol;
                         positionEval = symbol;
-                        log.trace("Removed position evaluation '{}' from move '{}' (without space)",
-                                positionEval, moveText);
                         break;
                     }
                 }
@@ -533,15 +529,13 @@ public class PgnParser {
                 cleanMoveText = moveForSuffixCheck.substring(0, moveForSuffixCheck.length() - 1);
                 hasMate = true;
                 moveForSuffixCheck = cleanMoveText;
-            }
-            if (moveForSuffixCheck.endsWith(MoveAnnotation.CHECK.getSymbol())) {
+            } else if (moveForSuffixCheck.endsWith(MoveAnnotation.DOUBLE_CHECK.getSymbol())) {
+                cleanMoveText = moveForSuffixCheck.substring(0, moveForSuffixCheck.length() - 2);
+                hasDoubleCheck = true;
+                moveForSuffixCheck = cleanMoveText;
+            } else if (moveForSuffixCheck.endsWith(MoveAnnotation.CHECK.getSymbol())) {
                 cleanMoveText = moveForSuffixCheck.substring(0, moveForSuffixCheck.length() - 1);
                 hasCheck = true;
-            }
-
-            if (hasResultStar || hasCheck || hasMate) {
-                log.trace("Move '{}' cleaned to: '{}' (hasResultStar={}, hasCheck={}, hasMate={})",
-                        moveText, cleanMoveText, hasResultStar, hasCheck, hasMate);
             }
 
             if (cleanMoveText == null || cleanMoveText.trim().isEmpty()) {
@@ -557,7 +551,8 @@ public class PgnParser {
                 return;
             }
 
-            if (!currentBoard.isMoveLegal(move, true)) {
+            boolean moveLegal = currentBoard.isMoveLegal(move, true);
+            if (!moveLegal) {
                 log.error("Move is NOT legal: {} on board {}", cleanMoveText, currentBoard.getFen());
                 return;
             }
@@ -568,11 +563,9 @@ public class PgnParser {
             Piece promotionPiece = null;
             if (move.getPromotion() != null && move.getPromotion() != Piece.NONE) {
                 promotionPiece = move.getPromotion();
-                log.trace("Promotion from Move: {}", promotionPiece);
             } else if (cleanMoveText.contains("=")) {
                 char promotionChar = cleanMoveText.charAt(cleanMoveText.indexOf('=') + 1);
                 promotionPiece = moveParser.charToPiece(promotionChar, currentBoard.getSideToMove());
-                log.trace("Promotion from SAN: {}", promotionPiece);
             }
 
             String fenBefore = currentBoard.getFen();
@@ -581,6 +574,7 @@ public class PgnParser {
 
             String sanWithSuffix = cleanMoveText;
             if (hasCheck) sanWithSuffix += MoveAnnotation.CHECK.getSymbol();
+            if (hasDoubleCheck) sanWithSuffix += MoveAnnotation.DOUBLE_CHECK.getSymbol();
             if (hasMate) sanWithSuffix += MoveAnnotation.MATE.getSymbol();
             moveNode.setSan(sanWithSuffix);
 
@@ -589,13 +583,10 @@ public class PgnParser {
             moveNode.setSavedFenBefore(fenBefore);
 
             currentBoard.doMove(move);
+
             moveNode.setSavedFenAfter(currentBoard.getFen());
-            log.trace("parseMoveWithGuiLogic moveNode san = {}, fenBefore = {}, fenAfter = {}",
-                    moveNode.getSan(), moveNode.getSavedFenBefore(), moveNode.getSavedFenAfter());
 
             treeBuilder.addMoveToTree(moveNode);
-
-            log.trace("Move added: {}, FEN after: {}", cleanMoveText, currentBoard.getFen());
 
         } catch (Exception e) {
             log.error("Error parsing move {}: {}", moveText, e.getMessage(), e);
@@ -609,7 +600,6 @@ public class PgnParser {
     private void parseAnnotation(String annotation) {
         // ========== NAG ($1, $5, $142...) — пока игнорируем ==========
         if (annotation != null && annotation.startsWith("$")) {
-            log.trace("Skipping NAG: {}", annotation);
             return;
         }
 
@@ -623,7 +613,6 @@ public class PgnParser {
             }
 
             if (ann != null) {
-                log.trace("Annotation mapped to: {}", ann);
                 if (moveNode.getAnnotation() == null) {
                     moveNode.setAnnotation(ann);
                 } else {
@@ -641,13 +630,11 @@ public class PgnParser {
      * Парсит комментарий
      */
     private void parseComment(String comment) {
-        log.trace("parseComment: '{}'", comment);
         ParentNode currentNode = treeBuilder.getCurrentNode();
 
         if (currentNode instanceof MoveNode moveNode) {
             if (comment != null && !comment.trim().isEmpty()) {
                 moveNode.setComment(comment.trim());
-                log.trace("Comment set on node: {}", comment);
             }
         }
     }
@@ -689,7 +676,6 @@ public class PgnParser {
         for (int i = 0; i < gameStrings.size(); i++) {
             String gameStr = gameStrings.get(i);
             if (gameStr.trim().isEmpty()) {
-                log.trace("Game {} is empty, skipping", i);
                 continue;
             }
 
@@ -872,7 +858,7 @@ public class PgnParser {
     /**
      * Парсит дату
      */
-    private LocalDate parseDate(String dateStr) {
+    public static LocalDate parseDate(String dateStr) {
         try {
             if (dateStr == null || dateStr.isEmpty()) {
                 return LocalDate.now();
@@ -976,59 +962,6 @@ public class PgnParser {
     }
 
     /**
-     * Получает общее количество полуходов
-     * Теперь считаем по максимальному absolutePly в дереве
-     */
-    private int getTotalPly() {
-        int maxPly;
-
-        RootNode rootNode = (RootNode) treeBuilder.getRootVariation().getFirstNode();
-        if (rootNode == null) return 0;
-
-        maxPly = findMaxPly(rootNode);
-
-        return maxPly;
-    }
-
-    /**
-     * Рекурсивно находит максимальный absolutePly в дереве
-     */
-    private int findMaxPly(ParentNode node) {
-        return findMaxPly(node, new HashSet<>());
-    }
-
-    private int findMaxPly(ParentNode node, Set<ParentNode> visited) {
-        if (node == null) return 0;
-        if (!visited.add(node)) return 0;
-
-        int maxPly = 0;
-        if (!node.isRoot()) {
-            maxPly = Math.max(maxPly, node.getAbsolutePly());
-        }
-
-        ParentNode nodeNext = node.getNext();
-        for (Variation var : node.getSubVariations()) {
-            if (var == null) continue;
-
-            ParentNode varFirst = var.getFirstNode();
-            // Пропускаем oldMainLine: его цепочка достижима через nodeNext
-            if (varFirst != null && !varFirst.isRoot() && varFirst == nodeNext) {
-                continue;
-            }
-
-            for (ParentNode child : var.getMoves()) {
-                maxPly = Math.max(maxPly, findMaxPly(child, visited));
-            }
-        }
-
-        if (nodeNext != null && !nodeNext.isRoot()) {
-            maxPly = Math.max(maxPly, findMaxPly(nodeNext, visited));
-        }
-
-        return maxPly;
-    }
-
-    /**
      * Нормализует FEN перед загрузкой в Board:
      * - fullMoveNumber = 1 (всегда, независимо от исходного значения)
      * - halfMoveClock оставляем как есть (он не влияет на нумерацию)
@@ -1049,6 +982,36 @@ public class PgnParser {
     }
 
     /**
+     * Число полуходов: сначала заголовок [PlyCount] (он есть почти во всех
+     * партиях из баз), иначе — длина главной линии. Варианты не учитываются:
+     * по спецификации PGN PlyCount относится к партии, а не к дереву.
+     * Обход всего дерева не нужен — отсюда удаление findMaxPly.
+     */
+    private String resolvePlyCount(Map<String, String> headers) {
+        String header = headers.get("PlyCount");
+        if (header != null) {
+            String t = header.trim();
+            if (!t.isEmpty() && !"?".equals(t)) {
+                try {
+                    int v = Integer.parseInt(t);
+                    if (v > 0) return String.valueOf(v);
+                } catch (NumberFormatException ignored) {
+                    log.debug("Bad PlyCount header: '{}'", header);
+                }
+            }
+        }
+        return String.valueOf(getMainLinePly());
+    }
+
+    private int getMainLinePly() {
+        Variation main = treeBuilder.getMainLine();
+        if (main == null) return 0;
+        ParentNode last = main.getLastNode();
+        if (last == null || last.isRoot()) return 0;
+        return Math.max(last.getAbsolutePly(), 0);
+    }
+
+    /**
      * Парсит PGN и возвращает GameTree с деревом вариантов
      */
     public GameTree parseToGameTree(String pgn) throws PgnParseException {
@@ -1056,12 +1019,9 @@ public class PgnParser {
             throw new PgnParseException(lang.get(LanguageKeys.IMPORT_ERROR_PGN_EMPTY));
         }
 
-        log.debug("parseToGameTree - Input PGN length: {}", pgn.length());
-        log.trace("parseToGameTree - Input PGN first 500 chars:\n{}",
-                pgn.length() > 500 ? pgn.substring(0, 500) + "..." : pgn);
-
         try {
             tokens = tokenizer.tokenize(pgn);
+
             position = 0;
 
             int[] pos = new int[]{0};
@@ -1121,7 +1081,18 @@ public class PgnParser {
             );
             variationParser.clear();
 
-            parseMovesWithGuiLogic();
+            skipPgnBuild = true;
+            try {
+                parseMovesWithGuiLogic();
+
+                tokens.stream()
+                        .filter(t -> t.type() == PgnTokenType.MOVE && t.value().length() > 8)
+                        .limit(10)
+                        .forEach(t -> log.warn("[PERF] склейка: '{}'", t.value()));
+
+            } finally {
+                skipPgnBuild = false;
+            }
 
             GameTree gameTree = new GameTree(
                     (RootNode) treeBuilder.getRootVariation().getFirstNode(),
@@ -1142,8 +1113,6 @@ public class PgnParser {
             }
             gameTree.setResult(result);
 
-            log.debug("RootNode subVariations count: {}",
-                    treeBuilder.getRootVariation().getFirstNode().getSubVariations().size());
             log.debug("Main line moves: {}", treeBuilder.getMainLine().getMoveCount());
 
             return gameTree;

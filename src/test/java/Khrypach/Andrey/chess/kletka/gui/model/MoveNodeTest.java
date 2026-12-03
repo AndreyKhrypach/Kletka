@@ -788,4 +788,36 @@ class MoveNodeTest {
             assertThat(result).isEqualTo(mainLine);
         }
     }
+
+    // ============================================================
+    // 10. ТЕСТЫ ДЛЯ isWhiteMove()
+    // ============================================================
+
+    @Nested
+    @DisplayName("isWhiteMove() - Определение стороны хода")
+    class IsWhiteMoveTests {
+
+        @Test
+        @DisplayName("Должен возвращать true для белой фигуры и false для черной")
+        void shouldDetermineSideByPiece() {
+            MoveNode whiteMove = new MoveNode(new Move(Square.E2, Square.E4), Piece.WHITE_PAWN, false, null);
+            MoveNode blackMove = new MoveNode(new Move(Square.E7, Square.E5), Piece.BLACK_PAWN, false, null);
+
+            assertThat(whiteMove.isWhiteMove()).isTrue();
+            assertThat(blackMove.isWhiteMove()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Должен определять сторону по чётности absolutePly если фигура не задана")
+        void shouldFallbackToAbsolutePlyWhenPieceMissing() {
+            MoveNode oddPly = new MoveNode(new Move(Square.E2, Square.E4), Piece.NONE, false, null);
+            oddPly.setAbsolutePly(1);
+
+            MoveNode evenPly = new MoveNode(new Move(Square.E7, Square.E5), null, false, null);
+            evenPly.setAbsolutePly(2);
+
+            assertThat(oddPly.isWhiteMove()).isTrue();
+            assertThat(evenPly.isWhiteMove()).isFalse();
+        }
+    }
 }

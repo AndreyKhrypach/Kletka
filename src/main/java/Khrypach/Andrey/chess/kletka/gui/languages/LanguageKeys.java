@@ -904,6 +904,7 @@ public class LanguageKeys {
     public static final String SAVE_MSG_OPENING_FOUND = "save.msg.opening.found";
     public static final String SAVE_MSG_OPENING_NOT_FOUND = "save.msg.opening.not.found";
     public static final String SAVE_MSG_OPENING_ERROR = "save.msg.opening.error";
+    public static final String SAVE_MSG_OPENING_NOT_STANDARD_POSITION = "save.msg.opening.not.standard.position";
 
     // Help dialog
     public static final String SAVE_HELP_TITLE = "save.help.title";
@@ -994,6 +995,7 @@ public class LanguageKeys {
     public static final String PGN_BROWSER_COLUMN_ECO = "pgn.browser.column.eco";
     public static final String PGN_BROWSER_COLUMN_OPENING = "pgn.browser.column.opening";
     public static final String PGN_BROWSER_COLUMN_BODY = "pgn.browser.column.body";
+    public static final String PGN_BROWSER_COLUMN_MOVES = "pgn.browser.column.moves";
 
     // PGN Browser - Window
     public static final String PGN_BROWSER_TITLE = "pgn.browser.title";
@@ -1006,6 +1008,9 @@ public class LanguageKeys {
     public static final String PGN_BROWSER_SEARCH_CLEAR = "pgn.browser.search.clear";
     public static final String PGN_BROWSER_SORTING = "pgn.browser.sorting";
     public static final String PGN_BROWSER_SORTED = "pgn.browser.sorted";
+    public static final String PGN_BROWSER_SEARCH_MOVES_LABEL = "pgn.browser.search.moves.label";
+    public static final String PGN_BROWSER_SEARCH_MOVES_PROMPT = "pgn.browser.search.moves.prompt";
+    public static final String PGN_BROWSER_SEARCH_MOVES_TOOLTIP = "pgn.browser.search.moves.tooltip";
 
     // PGN Browser - Status
     public static final String PGN_BROWSER_STATUS_LOADING = "pgn.browser.status.loading";
@@ -1307,4 +1312,25 @@ public class LanguageKeys {
     public static final String BOOK_BUILD_ASSEMBLING = "multigame.book.build.assembling";
     public static final String BOOK_BUILD_WRITING = "multigame.book.build.writing";
     public static final String BOOK_BUILD_DONE = "multigame.book.build.done";
+
+    // ========== ПАПКИ ПАРТИЙ И ПОЗИЦИЙ ==========
+    public static final String PREFERENCES_GAMES_DIRECTORY = "preferences.games.directory";
+    public static final String PREFERENCES_SELECT_GAMES_DIR = "preferences.select.games.dir";
+    public static final String PREFERENCES_POSITIONS_DIRECTORY = "preferences.positions.directory";
+    public static final String PREFERENCES_SELECT_POSITIONS_DIR = "preferences.select.positions.dir";
+
+    // ======== Конвертация полиглот книги в пгн формат ========
+    public static final String MENU_BOOKS_SAVE_AS_PGN = "menu.books.saveAsPgn";
+    public static final String BOOK_PGN_EVENT = "book.pgn.event";
+    public static final String BOOK_PGN_SITE = "book.pgn.site";
+    public static final String BOOK_PGN_NO_BOOK = "book.pgn.no.book";
+    public static final String BOOK_PGN_CONVERTING = "book.pgn.converting";
+    public static final String BOOK_PGN_STARTING = "book.pgn.starting";
+    public static final String BOOK_PGN_STATUS = "book.pgn.status";
+    public static final String BOOK_PGN_COPIED = "book.pgn.copied";
+    public static final String BOOK_PGN_SAVED = "book.pgn.saved";
+    public static final String BOOK_PGN_ERROR = "book.pgn.error";
+    public static final String BOOK_PGN_CANCELLED = "book.pgn.canceled";
+    public static final String BOOK_PGN_BUSY = "book.pgn.busy";
+    public static final String BOOK_PGN_COMMENT_FOR_MOVE = "book.pgn.comment.for.move";
 }

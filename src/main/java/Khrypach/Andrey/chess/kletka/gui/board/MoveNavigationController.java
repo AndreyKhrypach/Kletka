@@ -152,8 +152,6 @@ public class MoveNavigationController {
     @Setter
     private Runnable onTreeChanged;
 
-
-
     public MoveNavigationController(ChessBoardView boardView, NotationView notationView) {
         this.boardView = boardView;
         this.notationView = notationView;
@@ -230,7 +228,11 @@ public class MoveNavigationController {
         }
 
         notifyPositionChanged();
-        resetOpening();
+        if (isStandardStartingPosition()) {
+            resetOpening();
+        } else {
+            clearOpeningInfo();
+        }
     }
 
     /**
@@ -572,6 +574,13 @@ public class MoveNavigationController {
         }
 
         showBranchChoiceDialog(node, allVariations, nextIsWhite);
+    }
+
+    /** Клик по «(+N)» в окне нотации: показать выбор вариантов развилки. */
+    public void showAlternativesFor(ParentNode node) {
+        if (node == null) return;
+        boolean nextIsWhite = node.isRoot() || (node.getAbsolutePly() % 2 == 0);
+        showBranchChoiceDialog(node, nextIsWhite);
     }
 
     /**
@@ -1178,6 +1187,61 @@ public class MoveNavigationController {
         return board;
     }
 
+    /**
+     * Проверяет, является ли стартовая позиция текущей партии/дерева
+     * стандартной начальной расстановкой шахмат.
+     * <p>
+     * Дебют определяется ТОЛЬКО для стандартной начальной позиции.
+     * Для расставленных позиций, FEN-позиций и PGN с [SetUp "1"]+[FEN]
+     * определение дебюта не имеет смысла.
+     * <p>
+     * Сравниваем позиционную часть FEN (первые 4 поля: позиция, сторона хода,
+     * рокировки, en passant). Счётчики halfmove/fullmove игнорируем — они
+     * не влияют на «стартовость» позиции.
+     */
+    public boolean isStandardStartingPosition() {
+        // Партия с хода чёрных — не стандартный старт
+        if (startWithBlack) {
+            return false;
+        }
+
+        Board start = getStartBoard();
+        if (start == null) {
+            return false;
+        }
+
+        return extractPositionPart(start.getFen())
+                .equals(extractPositionPart(new Board().getFen()));
+    }
+
+    /**
+     * Извлекает позиционную часть FEN (первые 4 поля).
+     */
+    private String extractPositionPart(String fen) {
+        if (fen == null || fen.isEmpty()) {
+            return "";
+        }
+        String[] parts = fen.trim().split("\\s+");
+        if (parts.length < 4) {
+            return fen;
+        }
+        return parts[0] + " " + parts[1] + " " + parts[2] + " " + parts[3];
+    }
+
+    /**
+     * Очищает информацию о дебюте (для нестандартных позиций).
+     * В отличие от resetOpening(), явно вызывается в PGN-режиме,
+     * чтобы гарантировать, что дебют не будет показан.
+     */
+    private void clearOpeningInfo() {
+        currentEco = "";
+        currentOpeningName = "";
+        openingFound = false;
+        if (notationView != null) {
+            notationView.updateOpeningDisplay("", "");
+        }
+    }
+
     private String getPromotionChar(Piece piece) {
         return switch (piece) {
             case WHITE_QUEEN, BLACK_QUEEN -> "q";
@@ -1719,6 +1783,13 @@ public class MoveNavigationController {
      */
     private void updateOpeningAfterNewMove() {
         if (notationView == null || mainLine == null || mainLine.isEmpty()) {
+            return;
+        }
+
+        // ========== НЕ ОПРЕДЕЛЯЕМ ДЕБЮТ ДЛЯ НЕСТАНДАРТНЫХ СТАРТОВЫХ ПОЗИЦИЙ ==========
+        // (расстановка, FEN, PGN с [SetUp "1"]+[FEN] и т.п.)
+        if (!isStandardStartingPosition()) {
+            clearOpeningInfo();
             return;
         }
 

@@ -55,11 +55,11 @@ class LazyPgnIndexTest {
         testLightEntries = List.of(
                 // id, white, black, result, year, event, eco, opening, offset, length, deleted, hash
                 new LightGameEntry(1, "Carlsen", "Nakamura", "1-0", "2024",
-                        "WCC 2024", "B52", "Sicilian", 0, 100, false, 12345),
+                        "WCC 2024", "B52", "Sicilian", 76,0L, 100, false, 12345),
                 new LightGameEntry(2, "Nakamura", "Carlsen", "0-1", "2024",
-                        "WCC 2024", "C67", "Ruy Lopez", 100, 120, false, 12346),
+                        "WCC 2024", "C67", "Ruy Lopez", 60, 100L, 120, false, 12346),
                 new LightGameEntry(3, "Kasparov", "Karpov", "1/2-1/2", "1985",
-                        "Moscow", "E20", "Nimzo-Indian", 220, 90, true, 12347)
+                        "Moscow", "E20", "Nimzo-Indian",40,  220L, 90, true, 12347)
         );
 
         // Создаем бинарный файл

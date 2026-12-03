@@ -155,12 +155,6 @@ public class AppPreferences {
         return config.getNavigationMode();
     }
 
-    // ========== ПОСЛЕДНЯЯ ПАПКА СОХРАНЕНИЯ ==========
-    public static void saveLastSaveDirectory(String path) {
-        log.debug("save last save directory {}", path);
-        config.setLastSaveDirectory(path);
-    }
-
     public static String getLastSaveDirectory() {
         return config.getLastSaveDirectory();
     }
@@ -173,6 +167,25 @@ public class AppPreferences {
 
     public static String getLastOpenDirectory() {
         return config.getLastOpenDirectory();
+    }
+
+    // ========== ДИРЕКТОРИИ ПАРТИЙ И ПОЗИЦИЙ ==========
+    public static void saveGamesDirectory(String path) {
+        log.debug("save games directory {}", path);
+        config.setGamesDirectory(path);
+    }
+
+    public static String getGamesDirectory() {
+        return config.getGamesDirectory();
+    }
+
+    public static void savePositionsDirectory(String path) {
+        log.debug("save positions directory {}", path);
+        config.setPositionsDirectory(path);
+    }
+
+    public static String getPositionsDirectory() {
+        return config.getPositionsDirectory();
     }
 
     /**

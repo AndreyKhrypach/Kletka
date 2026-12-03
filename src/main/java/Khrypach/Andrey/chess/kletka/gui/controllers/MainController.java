@@ -91,6 +91,7 @@ import java.awt.*;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -98,6 +99,7 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import static Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys.*;
 
@@ -148,6 +150,9 @@ public class MainController {
      */
     private boolean isCommentsClearedUnsaved = false;
 
+    /** Инкремент при каждом запросе загрузки партии; защищает от применения устаревшего дерева. */
+    private long gameLoadGeneration = 0;
+
     private javafx.animation.PauseTransition treeChangeDebounce;
 
     public MainController(ChessBoardView boardView, Stage primaryStage) {
@@ -174,6 +179,12 @@ public class MainController {
         });
 
         primaryStage.addEventFilter(WindowEvent.WINDOW_CLOSE_REQUEST, event -> {
+
+            if (BookManager.getInstance().isPgnConversionInProgress()) {
+                event.consume();
+                showNotification(lang.get(LanguageKeys.BOOK_PGN_BUSY));
+                return;
+            }
 
             if (treeChangeDebounce != null && treeChangeDebounce.getStatus() == Animation.Status.RUNNING) {
                 treeChangeDebounce.stop();
@@ -264,6 +275,8 @@ public class MainController {
 
     public void resetGame() {
         log.debug("Resetting game via MainController");
+
+        if (isBookPgnBusy()) return;
 
         forceStopAndClearEngine();
 
@@ -431,6 +444,175 @@ public class MainController {
             log.error("Unexpected error during book export", e);
             showError(lang.get(BOOK_EXPORT_ERROR), e.getMessage());
         }
+    }
+
+    /**
+     * Копирование книги в буфер обмена как PGN.
+     * В книжном режиме — единственный путь получить PGN, т.к. дерево не строится.
+     *
+     * @param unicode true — фигуры шахматными символами
+     */
+    public void copyBookPgnToClipboard(boolean unicode) {
+        BookManager bookManager = BookManager.getInstance();
+        if (!bookManager.isBookLoaded() || bookManager.getCurrentParser() == null) {
+            showNotification(lang.get(LanguageKeys.BOOK_PGN_NO_BOOK));
+            return;
+        }
+
+        runBookPgnTask(pgn -> {
+            String text = unicode ? toUnicodePgn(pgn) : pgn;
+            ClipboardContent content = new ClipboardContent();
+            content.putString(text);
+            Clipboard.getSystemClipboard().setContent(content);
+            showNotification(lang.get(LanguageKeys.BOOK_PGN_COPIED));
+        });
+    }
+
+    /**
+     * Сохранение книги в PGN-файл (пункт меню «Книги → Сохранить книгу как PGN…»).
+     */
+    public void saveBookAsPgn() {
+        BookManager bookManager = BookManager.getInstance();
+        if (!bookManager.isBookLoaded()) {
+            showNotification(lang.get(LanguageKeys.BOOK_PGN_NO_BOOK));
+            return;
+        }
+
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(lang.get(LanguageKeys.MENU_BOOKS_SAVE_AS_PGN));
+        chooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter(lang.get(LanguageKeys.FILE_FILTER_PGN), "*.pgn"));
+
+        Path bookPath = bookManager.getCurrentBookPath();
+        if (bookPath != null) {
+            if (bookPath.getParent() != null) {
+                chooser.setInitialDirectory(bookPath.getParent().toFile());
+            }
+            String base = bookPath.getFileName().toString();
+            int dot = base.lastIndexOf('.');
+            if (dot > 0) base = base.substring(0, dot);
+            chooser.setInitialFileName(base + ".pgn");
+        } else {
+            chooser.setInitialFileName("book.pgn");
+        }
+
+        File target = chooser.showSaveDialog(primaryStage);
+        if (target == null) {
+            return;
+        }
+
+        runBookPgnTask(pgn -> {
+            try {
+                Files.writeString(target.toPath(), pgn, StandardCharsets.UTF_8);
+                showNotification(String.format(
+                        lang.get(LanguageKeys.BOOK_PGN_SAVED), target.getAbsolutePath()));
+            } catch (IOException e) {
+                log.error("Failed to save book as PGN", e);
+                showError(lang.get(LanguageKeys.BOOK_PGN_ERROR), e.getMessage());
+            }
+        });
+    }
+
+    /**
+     * Конвертирует книгу в PGN (или берёт готовый кэш) и отдаёт строку в onReady.
+     * onReady всегда вызывается в FX-потоке; при отмене не вызывается вовсе.
+     */
+    private void runBookPgnTask(Consumer<String> onReady) {
+        BookManager bookManager = BookManager.getInstance();
+
+        long key = bookManager.computePgnCacheKey();
+        String cached = bookManager.getCachedPgn(key);
+        if (cached != null) {
+            onReady.accept(cached);
+            return;
+        }
+
+        if (bookManager.isPgnConversionInProgress()) {
+            showNotification(lang.get(LanguageKeys.BOOK_PGN_BUSY));
+            return;
+        }
+
+        PolyglotBookParser parser = bookManager.getCurrentParser();
+        BookEditor editor = bookManager.getBookEditor();
+        Path bookPath = bookManager.getCurrentBookPath();
+        String bookName = bookPath != null
+                ? bookPath.getFileName().toString()
+                : "book.bin";
+
+        bookManager.setPgnConversionInProgress(true);
+
+        ProgressDialog dialog = new ProgressDialog(
+                lang.get(LanguageKeys.BOOK_PGN_CONVERTING),
+                lang.get(LanguageKeys.BOOK_PGN_STARTING));
+        dialog.show();
+
+        AtomicBoolean cancelled = new AtomicBoolean(false);
+        dialog.setOnCancel(() -> cancelled.set(true));
+
+        new Thread(() -> {
+            try {
+                BookToPgnConverter converter = new BookToPgnConverter(
+                        BookToPgnConverter.Options.defaults(),
+                        new BookToPgnConverter.Listener() {
+                            @Override
+                            public void onProgress(int positions, int nodes) {
+                                Platform.runLater(() -> dialog.updateProgress(
+                                        -1,
+                                        lang.get(LanguageKeys.BOOK_PGN_CONVERTING),
+                                        String.format(lang.get(LanguageKeys.BOOK_PGN_STATUS),
+                                                positions, nodes)));
+                            }
+
+                            @Override
+                            public boolean isCancelled() {
+                                return cancelled.get();
+                            }
+                        });
+
+                BookToPgnConverter.Result result = converter.convert(parser, editor, bookName);
+
+                Platform.runLater(() -> {
+                    dialog.close();
+                    bookManager.setPgnConversionInProgress(false);
+
+                    if (result.cancelled()) {
+                        showNotification(lang.get(LanguageKeys.BOOK_PGN_CANCELLED));
+                        return;
+                    }
+
+                    // Кэшируем только если книга не изменилась за время конвертации
+                    if (bookManager.computePgnCacheKey() == key) {
+                        bookManager.putCachedPgn(key, result.pgn());
+                    }
+                    onReady.accept(result.pgn());
+                });
+
+            } catch (Throwable t) {
+                log.error("Failed to convert book to PGN", t);
+                Platform.runLater(() -> {
+                    dialog.close();
+                    bookManager.setPgnConversionInProgress(false);
+                    showError(lang.get(LanguageKeys.BOOK_PGN_ERROR), t.getMessage());
+                });
+            }
+        }, "book-to-pgn").start();
+    }
+
+    private String toUnicodePgn(String pgn) {
+        String[] parts = pgn.split("\n\n", 2);
+        if (parts.length < 2) {
+            return pgn;
+        }
+        return parts[0] + "\n\n" + ChessSymbols.convertToChessSymbols(parts[1]);
+    }
+
+    /** Блокировка операций с книгой на время конвертации в PGN. */
+    private boolean isBookPgnBusy() {
+        if (BookManager.getInstance().isPgnConversionInProgress()) {
+            showNotification(lang.get(LanguageKeys.BOOK_PGN_BUSY));
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -1152,6 +1334,8 @@ public class MainController {
     }
 
     public void loadPgnFile(File file) {
+        if (isBookPgnBusy()) return;
+
         if (file == null) return;
 
         forceStopAndClearEngine();
@@ -1207,6 +1391,8 @@ public class MainController {
      * при отказе — будет удалена.
      */
     public void loadMultiGameBook(File tempBookFile, Path sourcePgn, int gameCount) {
+        if (isBookPgnBusy()) return;
+
         if (tempBookFile == null || !tempBookFile.exists()) {
             showNotification(lang.get(LanguageKeys.BOOK_LOAD_ERROR));
             return;
@@ -1445,6 +1631,10 @@ public class MainController {
                     isCommentsClearedUnsaved = false;
                     updateLoadedGameHash(gameData);
 
+                    if (notationView != null) {
+                        notationView.runAfterNextRender(this::minimizeActiveBrowser);
+                    }
+
                     showNotification(String.format("%s %s %s", lang.get(LanguageKeys.MAIN_LOADED_POSITION),
                             gameData.getTypeDisplay(), lang.get(LanguageKeys.MAIN_POSITION_SOLVE_HINT)));
                     return;
@@ -1458,46 +1648,91 @@ public class MainController {
                 return;
             }
 
-            PgnParser parser = new PgnParser();
-            GameTree gameTree = parser.parseToGameTree(pgn);
+            final GameData finalData = gameData;
+            final long generation = ++gameLoadGeneration;
 
-            if (gameTree == null || gameTree.isEmpty()) {
-                showNotification(lang.get(LanguageKeys.MAIN_LOAD_GAME_EMPTY_TREE));
-                return;
-            }
-
-            if (navController != null) {
-                navController.loadGameTree(
-                        gameTree.getRootNode(),
-                        gameTree.getMainLine(),
-                        gameTree.getRootVariation(),
-                        gameTree.getInitialBoard()
-                );
-            }
-
-            updateGameHashes(gameData);
-
-            if (notationView != null) {
-                notationView.setGameResult(gameData.result());
-                notationView.updateGameData(gameData);
-                loadedGameHash = HashUtils.calculateContentHash(gameData);
-            }
-
-            boardView.refreshBoard();
-
-            if (notationView != null) {
-                notationView.refreshDisplay();
-            }
-
-            showNotification(lang.get(LanguageKeys.MAIN_GAME_LOADED) +
-                    gameData.whitePlayer() + " vs " + gameData.blackPlayer());
+            new Thread(() -> {
+                GameTree tree;
+                int bodyHash;
+                int fullHash;
+                try {
+                    tree = new PgnParser().parseToGameTree(pgn);
+                    bodyHash = HashUtils.calculateBodyHash(finalData);
+                    fullHash = HashUtils.calculateContentHash(finalData);
+                } catch (Exception ex) {
+                    log.error("Failed to parse PGN tree", ex);
+                    Platform.runLater(() -> showError(lang.get(LanguageKeys.DB_LOAD_ERROR), ex.getMessage()));
+                    return;
+                }
+                final int fBody = bodyHash;
+                final int fFull = fullHash;
+                Platform.runLater(() -> {
+                    if (generation != gameLoadGeneration) {
+                        log.debug("[LOAD] stale tree discarded (gen={}, current={})", generation, gameLoadGeneration);
+                        return;
+                    }
+                    applyLoadedGameTree(finalData, tree, fBody, fFull);
+                });
+            }, "pgn-tree-parse").start();
 
         } catch (Exception e) {
             log.error("Failed to load game from browser", e);
             showError(lang.get(LanguageKeys.DB_LOAD_ERROR), e.getMessage());
         }
+    }
 
-        updateLoadedGameHash(gameData);
+    /**
+     * Применяет готовое дерево к UI. Вызывается только из FX-потока.
+     * Отделено от onGameSelectedFromBrowser, чтобы тяжёлый разбор PGN
+     * (сотни тысяч узлов, секунды) не блокировал JavaFX Application Thread.
+     */
+    private void applyLoadedGameTree(GameData gameData, GameTree gameTree, int bodyHash, int fullHash) {
+        if (gameTree == null || gameTree.isEmpty()) {
+            showNotification(lang.get(LanguageKeys.MAIN_LOAD_GAME_EMPTY_TREE));
+            return;
+        }
+
+        if (notationView != null) {
+            notationView.runAfterNextRender(this::minimizeActiveBrowser);
+        }
+
+        MoveNavigationController navController = boardView.getNavController();
+        if (navController != null) {
+            navController.loadGameTree(
+                    gameTree.getRootNode(),
+                    gameTree.getMainLine(),
+                    gameTree.getRootVariation(),
+                    gameTree.getInitialBoard()
+            );
+        }
+
+        // хеши уже посчитаны в фоновом потоке
+        startBodyHash = bodyHash;
+        loadedFullHash = fullHash;
+        loadedGameHash = fullHash;
+
+        if (notationView != null) {
+            notationView.setGameResult(gameData.result());
+            notationView.updateGameData(gameData);
+        }
+
+        boardView.refreshBoard();
+
+        // модальный Alert держит FX-поток — только для маленьких деревьев
+        if (notationView != null && !notationView.isLargeTree()) {
+            showNotification(lang.get(LanguageKeys.MAIN_GAME_LOADED) +
+                    gameData.whitePlayer() + " vs " + gameData.blackPlayer());
+        }
+    }
+
+    /** Свернуть окно браузера, когда партия уже видна в нотации. */
+    private void minimizeActiveBrowser() {
+        PgnFileBrowser browser = PgnBrowserManager.getInstance().getActiveBrowser();
+        if (browser == null || !browser.isShowing()) return;
+        Stage s = browser.getStage();
+        if (s != null && !s.isIconified()) {
+            s.setIconified(true);
+        }
     }
 
     /**
@@ -1640,6 +1875,8 @@ public class MainController {
         }
         log.debug(">>> savePgnFile called with file: {}", file);
 
+        boolean preliminaryIsPosition = isCurrentContextPosition();
+
         if (file == null) {
             FileChooser fileChooser = new FileChooser();
             fileChooser.setTitle(lang.get(MENU_FILE_SAVE_PGN));
@@ -1647,28 +1884,13 @@ public class MainController {
                     new FileChooser.ExtensionFilter("PGN files", "*.pgn")
             );
 
-            String lastDir = AppPreferences.getLastSaveDirectory();
-            if (lastDir != null && !lastDir.isEmpty()) {
-                File dir = new File(lastDir);
-                if (dir.exists() && dir.isDirectory()) {
-                    fileChooser.setInitialDirectory(dir);
-                }
-            } else {
-                String saveDir = AppPreferences.getSaveDirectory();
-                if (saveDir != null && !saveDir.isEmpty()) {
-                    File dir = new File(saveDir);
-                    if (dir.exists() && dir.isDirectory()) {
-                        fileChooser.setInitialDirectory(dir);
-                    }
-                }
+            File initialDir = getInitialSaveDirectory(preliminaryIsPosition);
+            if (initialDir != null) {
+                fileChooser.setInitialDirectory(initialDir);
             }
 
             file = fileChooser.showSaveDialog(primaryStage);
             if (file == null) return;
-        }
-
-        if (file.getParent() != null) {
-            AppPreferences.saveLastSaveDirectory(file.getParent());
         }
 
         try {
@@ -1685,6 +1907,8 @@ public class MainController {
                 return;
             }
 
+            boolean finalIsPosition = isPositionGameData(gameData);
+
             if (notationView != null) {
                 notationView.updateGameData(gameData);
             }
@@ -1695,22 +1919,20 @@ public class MainController {
                 return;
             }
 
-            //  1. Конвертируем Unicode → ASCII
+            // 1. Конвертируем Unicode → ASCII
             String plainPgn = convertUnicodeToPlain(currentPgn);
 
-            //  2. Обновляем GameData с конвертированным PGN
+            // 2. Обновляем GameData с конвертированным PGN
             GameData updatedGameData = updateGameDataWithPgn(gameData, plainPgn);
 
             Path path = file.toPath();
 
-            //  3. Передаем plainPgn в updateIndexAfterSave
+            // 3. Передаем plainPgn в updateIndexAfterSave
             updateIndexAfterSave(path, updatedGameData, plainPgn);
             updateStateAfterSave(updatedGameData);
 
-            //  4. Сохраняем последнюю директорию
-            if (file.getParent() != null) {
-                AppPreferences.saveLastSaveDirectory(file.getParent());
-            }
+            // 4. Обновляем соответствующую директорию (позиций или партий)
+            updateDirectoryAfterSave(path, finalIsPosition);
 
             String fileName = file.getName();
             showNotification(lang.get(LanguageKeys.PGN_SAVE_SUCCESS) + fileName);
@@ -1825,21 +2047,10 @@ public class MainController {
                 new FileChooser.ExtensionFilter(lang.get(FILE_FILTER_PGN), "*.pgn")
         );
 
-        // Начальная директория
-        String lastDir = AppPreferences.getLastSaveDirectory();
-        if (lastDir != null && !lastDir.isEmpty()) {
-            File dir = new File(lastDir);
-            if (dir.exists() && dir.isDirectory()) {
-                fileChooser.setInitialDirectory(dir);
-            }
-        } else {
-            String saveDir = AppPreferences.getSaveDirectory();
-            if (saveDir != null && !saveDir.isEmpty()) {
-                File dir = new File(saveDir);
-                if (dir.exists() && dir.isDirectory()) {
-                    fileChooser.setInitialDirectory(dir);
-                }
-            }
+        // Начальная директория для позиции
+        File initialDir = getInitialSaveDirectory(true);
+        if (initialDir != null) {
+            fileChooser.setInitialDirectory(initialDir);
         }
 
         // Дефолтное имя файла
@@ -1848,10 +2059,6 @@ public class MainController {
         File file = fileChooser.showSaveDialog(primaryStage);
         if (file == null) {
             return;  // пользователь отменил выбор файла — диалог данных даже не показываем
-        }
-
-        if (file.getParent() != null) {
-            AppPreferences.saveLastSaveDirectory(file.getParent());
         }
 
         // ========== 5. ТЕПЕРЬ ДИАЛОГ С ПРЕДЗАПОЛНЕНИЕМ ==========
@@ -1869,8 +2076,9 @@ public class MainController {
 
         Path pgnPath = file.toPath();
 
-        // ========== 7. ОБНОВЛЯЕМ ИНДЕКС ==========
+        // ========== 7. ОБНОВЛЯЕМ ИНДЕКС И ПАПКУ ПОЗИЦИЙ ==========
         updateIndexAfterSave(pgnPath, gameData, plainPgn);
+        updateDirectoryAfterSave(pgnPath, true);
 
         // ========== 8. УВЕДОМЛЕНИЕ ==========
         showNotification(String.format(lang.get(POSITION_EXPORT_SUCCESS), file.getName()));
@@ -2402,40 +2610,32 @@ public class MainController {
         }
 
         // ========== 1. FILECHOOSER ==========
+        boolean preliminaryIsPosition = isCurrentContextPosition();
+
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle(lang.get(LanguageKeys.MAIN_SAVE_PGN_FILE_TITLE));
         fileChooser.getExtensionFilters().add(
                 new FileChooser.ExtensionFilter("PGN files", "*.pgn")
         );
 
-        PgnBrowserManager manager = PgnBrowserManager.getInstance();
-        PgnFileBrowser activeBrowser = manager.getActiveBrowser();
+        File initialDir = getInitialSaveDirectory(preliminaryIsPosition);
+        if (initialDir != null) {
+            fileChooser.setInitialDirectory(initialDir);
+        }
 
-        String lastDir = AppPreferences.getLastSaveDirectory();
-        if (lastDir != null && !lastDir.isEmpty()) {
-            File dir = new File(lastDir);
-            if (dir.exists() && dir.isDirectory()) {
-                fileChooser.setInitialDirectory(dir);
-            }
-        } else {
+        if (!preliminaryIsPosition) {
+            PgnBrowserManager manager = PgnBrowserManager.getInstance();
+            PgnFileBrowser activeBrowser = manager.getActiveBrowser();
             if (activeBrowser != null && activeBrowser.isShowing()) {
                 Path currentPath = activeBrowser.getPgnPath();
                 if (currentPath != null) {
                     File defaultFile = currentPath.toFile();
                     if (defaultFile.exists()) {
-                        fileChooser.setInitialDirectory(defaultFile.getParentFile());
+                        if (fileChooser.getInitialDirectory() == null && defaultFile.getParentFile() != null) {
+                            fileChooser.setInitialDirectory(defaultFile.getParentFile());
+                        }
                         fileChooser.setInitialFileName(defaultFile.getName());
                     }
-                }
-            }
-        }
-
-        if (fileChooser.getInitialDirectory() == null) {
-            String saveDir = AppPreferences.getSaveDirectory();
-            if (saveDir != null && !saveDir.isEmpty()) {
-                File dir = new File(saveDir);
-                if (dir.exists() && dir.isDirectory()) {
-                    fileChooser.setInitialDirectory(dir);
                 }
             }
         }
@@ -2445,9 +2645,6 @@ public class MainController {
             return false;  // отмена — данные даже не спрашивали
         }
 
-        AppPreferences.saveLastSaveDirectory(selectedFile.getParent());
-        AppPreferences.saveSaveDirectory(selectedFile.getParent());
-
         // ========== 2. ДИАЛОГ ДАННЫХ ==========
         SaveGameDialog dialog = new SaveGameDialog(primaryStage, boardView, notationView);
         GameData gameData = dialog.showAndWait();
@@ -2455,7 +2652,9 @@ public class MainController {
             return false;  // отмена — файл не создаём
         }
 
-        // ========== 3. СОХРАНЕНИЕ (тело старого saveToPgnFile) ==========
+        boolean finalIsPosition = isPositionGameData(gameData);
+
+        // ========== 3. СОХРАНЕНИЕ ==========
         try {
             Path pgnPath = selectedFile.toPath();
 
@@ -2475,6 +2674,7 @@ public class MainController {
 
             updateIndexAfterSave(pgnPath, updatedGameData, plainPgn);
             updateStateAfterSave(updatedGameData);
+            updateDirectoryAfterSave(pgnPath, finalIsPosition);
 
             showNotification(String.format(lang.get(LanguageKeys.MAIN_GAME_SAVED_FILE),
                     selectedFile.getName()));
@@ -2628,6 +2828,13 @@ public class MainController {
 
     public void updateCurrentGameData() {
         if (notationView == null) return;
+        if (notationView.isLargeTree()) {
+            // getCurrentPGN() = traverseForPgn по 220k узлов + 1,5 МБ строки на каждое
+            // изменение дерева. Для книги PGN уже есть в currentGameData (из файла).
+            log.debug("updateCurrentGameData skipped: large tree ({} nodes)",
+                    notationView.getTreeNodeCount());
+            return;
+        }
 
         GameData currentData = notationView.getCurrentGameData();
         if (currentData == null) {
@@ -2988,6 +3195,8 @@ public class MainController {
      * Открывает диалог выбора Polyglot книги
      */
     public void openPolyglotBook() {
+        if (isBookPgnBusy()) return;
+
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle(lang.get(LanguageKeys.MENU_BOOKS_LOAD));
         fileChooser.getExtensionFilters().add(
@@ -3015,6 +3224,8 @@ public class MainController {
      * Загружает Polyglot книгу
      */
     public void loadPolyglotBook(File bookFile) {
+        if (isBookPgnBusy()) return;
+
         if (bookFile == null) {
             return;
         }
@@ -3112,6 +3323,9 @@ public class MainController {
      */
     public void clearBook() {
         log.debug("[MAIN] clearBook called");
+
+        if (isBookPgnBusy()) return;
+
         if (!handleLoadedBookBeforeAction()) return;
 
         clearBookInternal();
@@ -3784,4 +3998,81 @@ public class MainController {
         return warn.showAndWait().orElse(cancelButton) == proceedButton;
     }
 
+    /**
+     * Определяет, относится ли GameData к позиции (а не к обычной партии):
+     * - установлен SetUp или задан FEN
+     * - либо positionType отличается от "game"
+     * - либо в PGN-строке присутствуют теги [FEN ...] или [SetUp "1"]
+     */
+    public static boolean isPositionGameData(GameData gameData) {
+        if (gameData == null) {
+            return false;
+        }
+        if (gameData.isSetUp()) {
+            return true;
+        }
+        String fen = gameData.fen();
+        if (fen != null && !fen.trim().isEmpty() && !"?".equals(fen.trim())) {
+            return true;
+        }
+        String positionType = gameData.positionType();
+        if (positionType != null && !positionType.trim().isEmpty()
+                && !"game".equalsIgnoreCase(positionType.trim())) {
+            return true;
+        }
+        String pgn = gameData.pgn();
+        if (pgn != null && !pgn.isEmpty()) {
+            return pgn.contains("[FEN ") || pgn.contains("[SetUp \"1\"]");
+        }
+        return false;
+    }
+
+    /**
+     * Предварительно определяет, сохраняется ли сейчас позиция (до открытия SaveGameDialog).
+     */
+    public boolean isCurrentContextPosition() {
+        NotationView nv = getNotationView();
+        if (nv != null && isPositionGameData(nv.getCurrentGameData())) {
+            return true;
+        }
+        if (boardView != null && boardView.getNavController() != null) {
+            MoveNavigationController nav = boardView.getNavController();
+            if (nav.getInitialPosition() != null || !nav.isStandardStartingPosition()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Возвращает стартовую директорию для сохранения в зависимости от типа (позиция / партия).
+     */
+    public File getInitialSaveDirectory(boolean isPosition) {
+        String dirPath = isPosition
+                ? AppPreferences.getPositionsDirectory()
+                : AppPreferences.getGamesDirectory();
+
+        if (dirPath != null && !dirPath.isEmpty()) {
+            File dir = new File(dirPath);
+            if (dir.exists() && dir.isDirectory()) {
+                return dir;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Обновляет директорию позиций или партий после успешного сохранения файла.
+     */
+    private void updateDirectoryAfterSave(Path savedFile, boolean isPosition) {
+        if (savedFile == null || savedFile.getParent() == null) {
+            return;
+        }
+        String parentDir = savedFile.getParent().toString();
+        if (isPosition) {
+            AppPreferences.savePositionsDirectory(parentDir);
+        } else {
+            AppPreferences.saveGamesDirectory(parentDir);
+        }
+    }
 }

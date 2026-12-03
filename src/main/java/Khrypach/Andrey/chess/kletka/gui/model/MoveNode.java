@@ -21,6 +21,7 @@
 package Khrypach.Andrey.chess.kletka.gui.model;
 
 import com.github.bhlangonijr.chesslib.Piece;
+import com.github.bhlangonijr.chesslib.Side;
 import com.github.bhlangonijr.chesslib.Square;
 import com.github.bhlangonijr.chesslib.move.Move;
 import lombok.Getter;
@@ -62,6 +63,17 @@ public class MoveNode extends ParentNode {
     @Override
     public boolean isRoot() {
         return false;
+    }
+
+    /**
+     * Проверяет, принадлежит ли ход белым.
+     * Определяет по цвету фигуры; если фигура не задана — по чётности absolutePly.
+     */
+    public boolean isWhiteMove() {
+        if (piece != null && piece != Piece.NONE) {
+            return piece.getPieceSide() == Side.WHITE;
+        }
+        return getAbsolutePly() % 2 == 1;
     }
 
     @Override

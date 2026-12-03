@@ -192,7 +192,9 @@ public class BookHtmlVisitor implements LevelAwareVisitor<String> {
         }
 
         int moveNumber = getMoveNumber(firstNode);
-        String numberDisplay = moveNumber > 0 ? moveNumber + "." : "";
+        String numberDisplay = moveNumber > 0
+                ? moveNumber + (isWhiteMove(firstNode) ? "." : "...")
+                : "";
 
         String moveSan = ChessSymbols.convertToChessSymbols(firstNode.getSan());
 
@@ -375,7 +377,7 @@ public class BookHtmlVisitor implements LevelAwareVisitor<String> {
 
         if (node instanceof MoveNode moveNode) {
             String moveNumber = String.valueOf((moveNode.getAbsolutePly() + 1) / 2);
-            boolean isWhiteMove = (moveNode.getAbsolutePly() % 2 == 1);
+            boolean isWhiteMove = moveNode.isWhiteMove();
             info.append(languageManager.get(LanguageKeys.NAVIGATION_MODE))
                     .append(": ")
                     .append(moveNumber)
@@ -484,6 +486,7 @@ public class BookHtmlVisitor implements LevelAwareVisitor<String> {
                      min-width: 24px;
                      text-align: right;
                      font-weight: normal;
+                     white-space: nowrap;
                  }
                  .variation-move {
                      font-family: 'Segoe UI', 'Arial', sans-serif;
@@ -676,5 +679,12 @@ public class BookHtmlVisitor implements LevelAwareVisitor<String> {
         int ply = node.getAbsolutePly();
         if (ply <= 0) return 0;
         return (ply + 1) / 2;
+    }
+
+    private boolean isWhiteMove(ParentNode node) {
+        if (node instanceof MoveNode moveNode) {
+            return moveNode.isWhiteMove();
+        }
+        return node != null && node.getAbsolutePly() % 2 == 1;
     }
 }

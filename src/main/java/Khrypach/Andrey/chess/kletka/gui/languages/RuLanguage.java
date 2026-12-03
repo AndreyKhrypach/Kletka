@@ -847,6 +847,8 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.SAVE_MSG_OPENING_FOUND, "Найден дебют: %s - %s");
         strings.put(LanguageKeys.SAVE_MSG_OPENING_NOT_FOUND, "Дебют не найден");
         strings.put(LanguageKeys.SAVE_MSG_OPENING_ERROR, "Ошибка определения дебюта: %s");
+        strings.put(LanguageKeys.SAVE_MSG_OPENING_NOT_STANDARD_POSITION,
+                "Позиция не является стандартной начальной — дебют не определяется.");
 
         // Help dialog
         strings.put(LanguageKeys.SAVE_HELP_TITLE, "Помощь");
@@ -973,6 +975,7 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_ECO, "ECO");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_OPENING, "Дебют");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_BODY, "Партия");
+        strings.put(LanguageKeys.PGN_BROWSER_COLUMN_MOVES, "Ходы");
 
         // ========== PGN BROWSER - WINDOW ==========
         strings.put(LanguageKeys.PGN_BROWSER_TITLE, "PGN Браузер - %s");
@@ -985,6 +988,9 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_SEARCH_CLEAR, "Сброс");
         strings.put(LanguageKeys.PGN_BROWSER_SORTING, "Сортировка...");
         strings.put(LanguageKeys.PGN_BROWSER_SORTED, "Отсортировано: %d записей");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_LABEL, "Ходов до");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_PROMPT, "напр. 20");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_TOOLTIP, "Показать партии не длиннее указанного числа ходов");
 
         // ========== PGN BROWSER - STATUS ==========
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING, "Загрузка...");
@@ -1364,6 +1370,26 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.BOOK_BUILD_ASSEMBLING,  "Сборка записей книги...");
         strings.put(LanguageKeys.BOOK_BUILD_WRITING,  "Запись файла...");
         strings.put(LanguageKeys.BOOK_BUILD_DONE,  "Готово");
+
+        strings.put(LanguageKeys.PREFERENCES_GAMES_DIRECTORY, "Папка партий");
+        strings.put(LanguageKeys.PREFERENCES_SELECT_GAMES_DIR, "Выберите папку для сохранения партий");
+        strings.put(LanguageKeys.PREFERENCES_POSITIONS_DIRECTORY, "Папка позиций");
+        strings.put(LanguageKeys.PREFERENCES_SELECT_POSITIONS_DIR, "Выберите папку для сохранения позиций");
+
+        // ======== Конвертация полиглот книги в пгн формат ========
+        strings.put(LanguageKeys.MENU_BOOKS_SAVE_AS_PGN, "Сохранить книгу как PGN…");
+        strings.put(LanguageKeys.BOOK_PGN_EVENT, "Клетка книга в PGN");
+        strings.put(LanguageKeys.BOOK_PGN_SITE, "Клетка");
+        strings.put(LanguageKeys.BOOK_PGN_NO_BOOK, "Книга не загружена");
+        strings.put(LanguageKeys.BOOK_PGN_CONVERTING, "Конвертация книги в PGN…");
+        strings.put(LanguageKeys.BOOK_PGN_STARTING, "Подготовка…");
+        strings.put(LanguageKeys.BOOK_PGN_STATUS, "позиций: %d, узлов: %d");
+        strings.put(LanguageKeys.BOOK_PGN_COPIED, "Скопировано в буфер обмена");
+        strings.put(LanguageKeys.BOOK_PGN_SAVED, "PGN сохранён: %s");
+        strings.put(LanguageKeys.BOOK_PGN_ERROR, "Ошибка конвертации книги");
+        strings.put(LanguageKeys.BOOK_PGN_CANCELLED, "Конвертация отменена");
+        strings.put(LanguageKeys.BOOK_PGN_BUSY, "Идёт конвертация книги в PGN — дождитесь завершения");
+        strings.put(LanguageKeys.BOOK_PGN_COMMENT_FOR_MOVE, "см. позицию после ");
     }
 
     private static StringBuilder createShortcutsContent() {

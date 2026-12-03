@@ -43,21 +43,24 @@ public class JavaScriptBridge {
 
     @SuppressWarnings("unused")
     public void onMoveSelected(String nodeUuid) {
-        log.debug("[JS Bridge] onMoveSelected called with UUID: {}", nodeUuid);
-
         Platform.runLater(() -> {
             if (navController == null) {
                 log.warn("[JS Bridge] navController is null");
                 return;
             }
+            long t0 = System.nanoTime();
 
-            MoveNode targetNode = findNodeByUuid(nodeUuid);
+            // 1. Быстрый путь: узел есть в текущем окне (O(1))
+            ParentNode cached = notationView != null ? notationView.lookupRendered(nodeUuid) : null;
+            MoveNode targetNode = (cached instanceof MoveNode mn) ? mn : findNodeByUuid(nodeUuid);
+
             if (targetNode == null) {
                 log.warn("[JS Bridge] Node not found for UUID: {}", nodeUuid);
                 return;
             }
-
-            log.debug("[JS Bridge] Found node: {} (san: {})", targetNode.getNodeUuid(), targetNode.getSan());
+            if (targetNode == navController.getCurrentNode()) {
+                return;                                  // уже здесь — ничего не делаем
+            }
 
             Variation targetVariation = findVariationForNode(targetNode);
             if (targetVariation == null) {
@@ -72,27 +75,21 @@ public class JavaScriptBridge {
                 return;
             }
 
-            log.debug("[JS Bridge] Navigating to: variation={}, index={}, move={}",
-                    targetVariation.getName(), moveIndex, targetNode.getSan());
+            boolean inPlace = notationView != null && notationView.isRendered(nodeUuid);
 
-            // ========== ВЫПОЛНЯЕМ НАВИГАЦИЮ ==========
             navController.navigateToMoveInVariation(targetVariation, moveIndex);
 
-            // ========== ЯВНО ОБНОВЛЯЕМ НОТАЦИЮ ==========
-            if (notationView != null) {
-                Platform.runLater(() -> {
-                    notationView.refreshFromMainLine();
-                    notationView.updateNotationDisplayWithVisitor();
-                    log.debug("[JS Bridge] Notation refreshed after navigation");
-                });
+            // 2. Ход был на экране — перерисовка не нужна, только подсветка
+            if (inPlace) {
+                notationView.highlightActive(nodeUuid);
             }
 
-            // ========== ОБНОВЛЯЕМ ВЫДЕЛЕНИЕ В BOOK VISITOR ==========
-            // Передаем новый индекс в BookHtmlVisitor через navController
+            log.debug("[CLICK] {} inPlace={} total: {} ms",
+                    targetNode.getSan(), inPlace, (System.nanoTime() - t0) / 1_000_000.0);
+
             if (navController.getNavigationMode() == NavigationMode.BOOK) {
-                int selectedIndex = navController.getSelectedVariationIndex();
-                // JavaScript обновит выделение через DOM
-                log.debug("[JS Bridge] BOOK mode - selected index: {}", selectedIndex);
+                log.debug("[JS Bridge] BOOK mode - selected index: {}",
+                        navController.getSelectedVariationIndex());
             }
         });
     }
@@ -221,6 +218,35 @@ public class JavaScriptBridge {
         return null;
     }
 
+    @SuppressWarnings("unused")
+    public void onShowAlternatives(String nodeUuid) {
+        Platform.runLater(() -> {
+            if (navController == null) return;
+            ParentNode node = findNodeAny(nodeUuid);
+            if (node == null) {
+                log.warn("[JS Bridge] onShowAlternatives: node not found {}", nodeUuid);
+                return;
+            }
+            navController.showAlternativesFor(node);
+        });
+    }
+
+    @SuppressWarnings("unused")
+    public void onLoadMore() {
+        Platform.runLater(() -> {
+            if (notationView != null) notationView.showMoreForward();
+        });
+    }
+
+    /** Узел по uuid, включая корневой (для (+N) на корне). */
+    private ParentNode findNodeAny(String uuid) {
+        if (navController == null) return null;
+        RootNode root = navController.getRootNode();
+        if (root == null) return null;
+        if (root.getNodeUuid().equals(uuid)) return root;
+        return findNodeByUuid(uuid);
+    }
+
     /**
      * Рекурсивный поиск узла в варианте и его подвариантах
      */
@@ -250,40 +276,13 @@ public class JavaScriptBridge {
      * Поиск варианта для узла
      */
     private Variation findVariationForNode(MoveNode node) {
-        if (navController == null) return null;
-
-        RootNode rootNode = navController.getRootNode();
-        if (rootNode == null) return null;
-
-        // Проверяем все варианты в корне
-        for (Variation var : rootNode.getSubVariations()) {
-            if (var.getMoves().contains(node)) {
-                return var;
-            }
-            // Проверяем подварианты
-            Variation found = findVariationRecursive(var, node);
-            if (found != null) return found;
-        }
-
-        return null;
-    }
-
-    /**
-     * Рекурсивный поиск варианта
-     */
-    private Variation findVariationRecursive(Variation variation, MoveNode targetNode) {
-        if (variation == null) return null;
-
-        for (ParentNode node : variation.getMoves()) {
-            if (!node.getSubVariations().isEmpty()) {
-                for (Variation subVar : node.getSubVariations()) {
-                    if (subVar.getMoves().contains(targetNode)) {
-                        return subVar;
-                    }
-                    Variation found = findVariationRecursive(subVar, targetNode);
-                    if (found != null) return found;
-                }
-            }
+        if (node == null) return null;
+        Variation owner = node.getOwningVariation();
+        if (owner != null) return owner;
+        ParentNode p = node.getParent();
+        while (p != null && !p.isRoot()) {
+            if (p.getOwningVariation() != null) return p.getOwningVariation();
+            p = p.getParent();
         }
         return null;
     }

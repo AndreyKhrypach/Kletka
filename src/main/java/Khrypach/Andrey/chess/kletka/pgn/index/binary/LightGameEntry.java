@@ -27,10 +27,10 @@ import Khrypach.Andrey.chess.kletka.pgn.index.model.GameIndexEntry;
  * @param length Длина для загрузки полной записи
  */
 public record LightGameEntry(int id, String white, String black, String result, String year, String event, String eco,
-                             String opening, long offset, int length, boolean deleted, int hash) {
+                             String opening, int plyCount, long offset, int length, boolean deleted, int hash) {
 
     public LightGameEntry(int id, String white, String black, String result,
-                          String year, String event, String eco, String opening,
+                          String year, String event, String eco, String opening, int plyCount,
                           long offset, int length, boolean deleted, int hash) {
         this.id = id;
         this.white = white != null ? white : "";
@@ -40,6 +40,7 @@ public record LightGameEntry(int id, String white, String black, String result, 
         this.event = event != null ? event : "";
         this.eco = eco != null ? eco : "";
         this.opening = opening != null ? opening : "";
+        this.plyCount = Math.max(0, plyCount);
         this.offset = offset;
         this.length = length;
         this.deleted = deleted;
@@ -47,8 +48,12 @@ public record LightGameEntry(int id, String white, String black, String result, 
     }
 
     /**
-     * Создаёт лёгкую запись из полной
+     * Количество полных ходов (из полуходов plyCount)
      */
+    public int moveCount() {
+        return (plyCount + 1) / 2;
+    }
+
     public static LightGameEntry fromFull(GameIndexEntry entry) {
         return new LightGameEntry(
                 entry.getId(),
@@ -59,6 +64,7 @@ public record LightGameEntry(int id, String white, String black, String result, 
                 entry.getEvent(),
                 entry.getEco(),
                 entry.getOpening(),
+                entry.getPlyCount(),
                 entry.getOffset(),
                 entry.getLength(),
                 entry.isDeleted(),

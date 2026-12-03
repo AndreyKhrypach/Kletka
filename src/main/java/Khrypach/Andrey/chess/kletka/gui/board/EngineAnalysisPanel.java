@@ -700,10 +700,7 @@ public class EngineAnalysisPanel extends VBox {
                 pvTextFlow.getChildren().add(new Text(" "));
 
                 try {
-                    Move move = new Move(
-                            Square.valueOf(uciMove.substring(0, 2).toUpperCase()),
-                            Square.valueOf(uciMove.substring(2, 4).toUpperCase())
-                    );
+                    Move move = engineManager.convertUciToMove(uciMove, tempBoard);
                     tempBoard.doMove(move);
                 } catch (Exception e) {
                     log.trace("Error applying move in PV display: {}", uciMove);

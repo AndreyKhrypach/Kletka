@@ -438,6 +438,19 @@ public class VariationTreeTraverser {
             }
 
             if (alreadyVisitedInVariation != null && alreadyVisitedInVariation.contains(node)) {
+                // Узел уже напечатан как next предыдущего — печатать нельзя,
+                // но его СОБСТВЕННЫЕ альтернативы ещё не выведены.
+                ParentNode nextOfNode = moveNode.getNext();
+                for (Variation subVar : moveNode.getSubVariations()) {
+                    if (subVar == null || subVar.isMainLine() || subVar.isEmpty()) continue;
+                    ParentNode firstNode = subVar.getFirstNode();
+                    if (firstNode == null || firstNode.isRoot()) continue;
+                    if (nextOfNode != null && !nextOfNode.isRoot()
+                            && firstNode.getUciMove().equals(nextOfNode.getUciMove())) {
+                        continue;   // continuation — уже выведен как next
+                    }
+                    traverseVariation(subVar, depth + 1, moveNode, visitor);
+                }
                 continue;
             }
 

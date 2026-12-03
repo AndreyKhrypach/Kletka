@@ -847,6 +847,8 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.SAVE_MSG_OPENING_FOUND, "Opening found: %s - %s");
         strings.put(LanguageKeys.SAVE_MSG_OPENING_NOT_FOUND, "Opening not found");
         strings.put(LanguageKeys.SAVE_MSG_OPENING_ERROR, "Error detecting opening: %s");
+        strings.put(LanguageKeys.SAVE_MSG_OPENING_NOT_STANDARD_POSITION,
+                "The position is not the standard starting position — opening cannot be determined.");
 
         // Help dialog
         strings.put(LanguageKeys.SAVE_HELP_TITLE, "Help");
@@ -970,6 +972,7 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_ECO, "ECO");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_OPENING, "Opening");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_BODY, "Game");
+        strings.put(LanguageKeys.PGN_BROWSER_COLUMN_MOVES, "Moves");
 
         // ========== PGN BROWSER - WINDOW ==========
         strings.put(LanguageKeys.PGN_BROWSER_TITLE, "PGN Browser - %s");
@@ -982,6 +985,9 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_SEARCH_CLEAR, "Clear");
         strings.put(LanguageKeys.PGN_BROWSER_SORTING, "Sorting...");
         strings.put(LanguageKeys.PGN_BROWSER_SORTED, "Sorted: %d entries");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_LABEL, "Max moves");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_PROMPT, "e.g. 20");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_TOOLTIP, "Show games with at most the given number of moves");
 
         // ========== PGN BROWSER - STATUS ==========
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING, "Loading...");
@@ -1365,6 +1371,26 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.BOOK_BUILD_ASSEMBLING,  "Assembling book entries...");
         strings.put(LanguageKeys.BOOK_BUILD_WRITING,  "Writing file...");
         strings.put(LanguageKeys.BOOK_BUILD_DONE,  "Done");
+
+        strings.put(LanguageKeys.PREFERENCES_GAMES_DIRECTORY, "Games directory");
+        strings.put(LanguageKeys.PREFERENCES_SELECT_GAMES_DIR, "Select directory for saving games");
+        strings.put(LanguageKeys.PREFERENCES_POSITIONS_DIRECTORY, "Positions directory");
+        strings.put(LanguageKeys.PREFERENCES_SELECT_POSITIONS_DIR, "Select directory for saving positions");
+
+        // ======== Конвертация полиглот книги в пгн формат ========
+        strings.put(LanguageKeys.MENU_BOOKS_SAVE_AS_PGN, "Save book as PGN…");
+        strings.put(LanguageKeys.BOOK_PGN_EVENT, "Kletka book to PGN");
+        strings.put(LanguageKeys.BOOK_PGN_SITE, "Kletka");
+        strings.put(LanguageKeys.BOOK_PGN_NO_BOOK, "No book loaded");
+        strings.put(LanguageKeys.BOOK_PGN_CONVERTING, "Converting book to PGN…");
+        strings.put(LanguageKeys.BOOK_PGN_STARTING, "Preparing…");
+        strings.put(LanguageKeys.BOOK_PGN_STATUS, "positions: %d, nodes: %d");
+        strings.put(LanguageKeys.BOOK_PGN_COPIED, "Copied to clipboard");
+        strings.put(LanguageKeys.BOOK_PGN_SAVED, "PGN saved: %s");
+        strings.put(LanguageKeys.BOOK_PGN_ERROR, "Book conversion error");
+        strings.put(LanguageKeys.BOOK_PGN_CANCELLED, "Conversion cancelled");
+        strings.put(LanguageKeys.BOOK_PGN_BUSY, "Book conversion is running — please wait");
+        strings.put(LanguageKeys.BOOK_PGN_COMMENT_FOR_MOVE, "see position after ");
     }
 
     private static StringBuilder createShortcutsContent() {

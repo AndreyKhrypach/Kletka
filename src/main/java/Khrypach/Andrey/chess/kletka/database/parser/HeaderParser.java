@@ -92,4 +92,42 @@ public class HeaderParser {
 
         return headers;
     }
+
+    /**
+     * Разбор заголовков без токенизации: идём по строкам, пока они начинаются с '['.
+     * Нужен для путей, где PgnTokenizer на мегабайтном тексте недопустим
+     * (PgnFileBrowser.loadGame / editSelectedGame).
+     */
+    public static Map<String, String> scanHeaders(String pgn) {
+        Map<String, String> headers = new HashMap<>();
+        if (pgn == null || pgn.isEmpty()) return headers;
+
+        int pos = 0, n = pgn.length();
+        while (pos < n) {
+            int lineEnd = pgn.indexOf('\n', pos);
+            if (lineEnd < 0) lineEnd = n;
+
+            int s = pos;
+            while (s < lineEnd) {
+                char c = pgn.charAt(s);
+                if (c == ' ' || c == '\t' || c == '\r') s++;
+                else break;
+            }
+            if (s >= lineEnd || pgn.charAt(s) != '[') break;
+
+            int close = pgn.indexOf(']', s);
+            if (close < 0 || close > lineEnd) break;
+
+            int q1 = pgn.indexOf('"', s);
+            if (q1 > 0 && q1 < close) {
+                int q2 = pgn.indexOf('"', q1 + 1);
+                if (q2 > q1 && q2 <= close) {
+                    String key = pgn.substring(s + 1, q1).trim();
+                    headers.put(key, pgn.substring(q1 + 1, q2));
+                }
+            }
+            pos = lineEnd + 1;
+        }
+        return headers;
+    }
 }

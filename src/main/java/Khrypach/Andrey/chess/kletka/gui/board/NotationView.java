@@ -22,6 +22,7 @@ package Khrypach.Andrey.chess.kletka.gui.board;
 
 import Khrypach.Andrey.chess.kletka.database.model.GameData;
 import Khrypach.Andrey.chess.kletka.gui.book.BookManager;
+import Khrypach.Andrey.chess.kletka.gui.controllers.MainController;
 import Khrypach.Andrey.chess.kletka.gui.dialogs.MoveAnnotationDialog;
 import Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys;
 import Khrypach.Andrey.chess.kletka.gui.languages.LanguageManager;
@@ -49,7 +50,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
-import java.util.Objects;
+import java.util.*;
 
 import static Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys.*;
 
@@ -57,6 +58,10 @@ public class NotationView extends VBox {
 
     private static final int MIN_FONT_SIZE = 11;
     private static final int MAX_FONT_SIZE = 18;
+    private static final int FULL_RENDER_NODE_LIMIT = 5000;
+    private static final int WINDOW_FORWARD_DEFAULT = 20;
+    private static final int WINDOW_FORWARD_STEP = 20;
+    private static final double SCROLL_MARGIN_RATIO = 0.2;
 
     private static final Logger log = LoggerFactory.getLogger(NotationView.class);
     private final LanguageManager lang = LanguageManager.getInstance();
@@ -94,6 +99,15 @@ public class NotationView extends VBox {
     private static final String EYE_CLOSED = "🚫👁️";
 
     private final VBox notationContentContainer;
+
+    private boolean renderScheduled = false;
+    private int windowForward = WINDOW_FORWARD_DEFAULT;
+    private ParentNode windowAnchor = null;
+    private Map<String, ParentNode> renderedNodes = Map.of();
+    private RootNode countedRoot = null;
+    private int countedNodeCount = 0;
+    private Runnable pendingAfterRender;
+    private boolean renderPending = false;
 
     public NotationView() {
         setSpacing(10);
@@ -142,25 +156,10 @@ public class NotationView extends VBox {
         webEngine.setJavaScriptEnabled(true);
         webEngine.setUserAgent("Kletka Chess Client");
 
-        jsBridge = new JavaScriptBridge(null, this);
-
-        webEngine.getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
-            if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
-                try {
-                    JSObject window = (JSObject) webEngine.executeScript("window");
-                    window.setMember("javaBridge", jsBridge);
-                    log.debug("JavaScript bridge registered");
-                } catch (Exception e) {
-                    log.error("Failed to register JS bridge", e);
-                }
-            }
-        });
-
         scrollPane = new ScrollPane(webView);
         scrollPane.setFitToWidth(true);
         scrollPane.setFitToHeight(false);
         scrollPane.setPrefHeight(400);
-        scrollPane.setStyle("-fx-background: white; -fx-border-color: #8b5a2b;");
         scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         scrollPane.setPadding(Insets.EMPTY);
@@ -172,10 +171,28 @@ public class NotationView extends VBox {
         );
 
         webView.setOnScroll(event -> {
-            double deltaY = event.getDeltaY();
-            double newVvalue = scrollPane.getVvalue() - deltaY / 1000.0;
-            scrollPane.setVvalue(Math.max(0, Math.min(1, newVvalue)));
+            double range = webView.getHeight() - scrollPane.getViewportBounds().getHeight();
+            if (range > 1) {
+                double v = scrollPane.getVvalue() - event.getDeltaY() / range;
+                scrollPane.setVvalue(Math.max(0, Math.min(1, v)));
+            }
             event.consume();
+        });
+
+        jsBridge = new JavaScriptBridge(null, this);
+
+        webEngine.getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
+            if (newState == javafx.concurrent.Worker.State.SUCCEEDED && renderPending) {
+                renderPending = false;
+                installBridge();
+                applyDocHeight();
+                scrollToActiveMove();
+                Runnable after = pendingAfterRender;
+                pendingAfterRender = null;
+                if (after != null) {
+                    Platform.runLater(after);
+                }
+            }
         });
 
         notationContentContainer.getChildren().add(scrollPane);
@@ -187,18 +204,20 @@ public class NotationView extends VBox {
     public void setNavController(MoveNavigationController navController) {
         this.navController = navController;
         this.jsBridge = new JavaScriptBridge(navController, this);
-
         Platform.runLater(() -> {
             if (webEngine.getLoadWorker().getState() == javafx.concurrent.Worker.State.SUCCEEDED) {
-                try {
-                    JSObject window = (JSObject) webEngine.executeScript("window");
-                    window.setMember("javaBridge", jsBridge);
-                    log.debug("JavaScript bridge updated");
-                } catch (Exception e) {
-                    log.error("Failed to update JS bridge", e);
-                }
+                installBridge();
             }
         });
+    }
+
+    private void installBridge() {
+        try {
+            JSObject window = (JSObject) webEngine.executeScript("window");
+            window.setMember("javaBridge", jsBridge);
+        } catch (Exception e) {
+            log.error("Failed to register JS bridge", e);
+        }
     }
 
     private void handleRightClick(double screenX, double screenY) {
@@ -319,122 +338,186 @@ public class NotationView extends VBox {
         updateNotationDisplayWithVisitor();
     }
 
+    /**
+     * Сколько бы раз ни попросили — отрисуем один раз, в ближайшем тике FX.
+     */
     public void updateNotationDisplayWithVisitor() {
+        if (renderScheduled) return;
+        renderScheduled = true;
         Platform.runLater(() -> {
-            if (navController == null) {
-                log.warn("navController is null");
-                return;
-            }
-
-            // ========== ОБНОВЛЯЕМ ЗАГОЛОВОК С ДЕБЮТОМ ==========
-            updateOpeningDisplay(navController.getCurrentEco(),
-                    navController.getCurrentOpeningName());
-
-            Variation mainLine = navController.getMainLine();
-            RootNode rootNode = (RootNode) navController.getRootVariation().getFirstNode();
-
-            if (rootNode == null || mainLine == null) {
-                webEngine.loadContent("<html><body style='font-family: monospace; padding: 20px; color: #888;'>" +
-                        lang.get(NOTATION_NO_MOVES) + "</body></html>");
-                return;
-            }
-
-            MoveNode activeNode = null;
-            ParentNode currentNode = navController.getCurrentNode();
-            if (currentNode instanceof MoveNode) {
-                activeNode = (MoveNode) currentNode;
-            }
-
-            // ========== ВЫБИРАЕМ ВИЗИТЕР В ЗАВИСИМОСТИ ОТ РЕЖИМА ==========
-            VariationTreeTraverser traverser = new VariationTreeTraverser();
-            VariationTreeVisitor<String> visitor;
-
-            if (navController.getNavigationMode() == NavigationMode.BOOK) {
-                // Режим книги - используем BookHtmlVisitor
-                BookHtmlVisitor bookVisitor = new BookHtmlVisitor(currentMoveFontSize);
-
-                bookVisitor.setSelectedIndex(navController.getSelectedVariationIndex());
-
-                // Передаем текущую позицию в traverser для подсветки
-                traverser.setCurrentPosition(
-                        navController.getCurrentVariation(),
-                        navController.getCurrentNode()
-                );
-
-                // Добавляем информацию о книге
-                BookManager bookManager = BookManager.getInstance();
-                if (bookManager.isBookLoaded() && bookManager.getCurrentBookPath() != null) {
-                    String bookName = bookManager.getCurrentBookPath().getFileName().toString();
-                    int totalEntries = bookManager.getTotalEntries();
-                    bookVisitor.visitBookInfo(bookName, totalEntries, "");
-                }
-
-                visitor = bookVisitor;
-                // Обходим дерево в режиме BOOK
-                traverser.traverseBook(rootNode, visitor);
-
-            } else {
-                // Режим PGN - используем HtmlTreeVisitor
-                HtmlTreeVisitor htmlVisitor = new HtmlTreeVisitor(activeNode, currentMoveFontSize);
-                htmlVisitor.setGameResult(gameResult);
-                visitor = htmlVisitor;
-
-                // Обходим дерево в режиме PGN
-                traverser.traverse(rootNode, mainLine, visitor);
-            }
-
-            String html = visitor.getResult();
-            if (html == null || html.isEmpty()) {
-                webEngine.loadContent("<html><body style='font-family: monospace; padding: 20px; color: #888;'>" +
-                        lang.get(NOTATION_NO_DATA) + "</body></html>");
-                return;
-            }
-
-            webEngine.loadContent(html);
-            log.trace("HTML loaded, length: {}", html.length());
-
-            // Регистрируем JavaScript bridge после загрузки
-            webEngine.getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
-                if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
-                    try {
-                        JSObject window = (JSObject) webEngine.executeScript("window");
-                        window.setMember("javaBridge", jsBridge);
-                        log.trace("JavaScript bridge re-registered");
-                    } catch (Exception e) {
-                        log.error("Failed to re-register JS bridge", e);
-                    }
-                    scrollToActiveMove();
-                }
-            });
-
-            if (webEngine.getLoadWorker().getState() == javafx.concurrent.Worker.State.SUCCEEDED) {
-                try {
-                    JSObject window = (JSObject) webEngine.executeScript("window");
-                    window.setMember("javaBridge", jsBridge);
-                    log.trace("JavaScript bridge registered (already loaded)");
-                } catch (Exception e) {
-                    log.error("Failed to register JS bridge", e);
-                }
-                scrollToActiveMove();
-            }
+            renderScheduled = false;
+            renderNow();
         });
     }
 
-    private void scrollToActiveMove() {
-        if (webEngine == null) return;
+    private void renderNow() {
+        if (navController == null) {
+            log.warn("navController is null");
+            return;
+        }
 
+        // ========== ОБНОВЛЯЕМ ЗАГОЛОВОК С ДЕБЮТОМ ==========
+        updateOpeningDisplay(navController.getCurrentEco(),
+                navController.getCurrentOpeningName());
+
+        Variation mainLine = navController.getMainLine();
+        RootNode rootNode = (RootNode) navController.getRootVariation().getFirstNode();
+
+        if (rootNode == null || mainLine == null) {
+            renderedNodes = Map.of();
+            renderPending = true;
+            webEngine.loadContent("<html><body style='font-family: monospace; padding: 20px; color: #888;'>" +
+                    lang.get(NOTATION_NO_MOVES) + "</body></html>");
+            return;
+        }
+
+        MoveNode activeNode = null;
+        ParentNode currentNode = navController.getCurrentNode();
+        if (currentNode instanceof MoveNode) {
+            activeNode = (MoveNode) currentNode;
+        }
+
+        // ========== ВЫБИРАЕМ ВИЗИТЕР В ЗАВИСИМОСТИ ОТ РЕЖИМА ==========
+        VariationTreeTraverser traverser = new VariationTreeTraverser();
+        VariationTreeVisitor<String> visitor;
+
+        long tBuild = System.nanoTime();
+
+        if (navController.getNavigationMode() == NavigationMode.BOOK) {
+            // Режим книги - используем BookHtmlVisitor
+            BookHtmlVisitor bookVisitor = new BookHtmlVisitor(currentMoveFontSize);
+
+            bookVisitor.setSelectedIndex(navController.getSelectedVariationIndex());
+
+            // Передаем текущую позицию в traverser для подсветки
+            traverser.setCurrentPosition(
+                    navController.getCurrentVariation(),
+                    navController.getCurrentNode()
+            );
+
+            // Добавляем информацию о книге
+            BookManager bookManager = BookManager.getInstance();
+            if (bookManager.isBookLoaded() && bookManager.getCurrentBookPath() != null) {
+                String bookName = bookManager.getCurrentBookPath().getFileName().toString();
+                int totalEntries = bookManager.getTotalEntries();
+                bookVisitor.visitBookInfo(bookName, totalEntries, "");
+            }
+
+            renderedNodes = Map.of();
+
+            visitor = bookVisitor;
+            // Обходим дерево в режиме BOOK
+            traverser.traverseBook(rootNode, visitor);
+
+        } else {
+            HtmlTreeVisitor htmlVisitor = new HtmlTreeVisitor(activeNode, currentMoveFontSize);
+            htmlVisitor.setGameResult(gameResult);
+            visitor = htmlVisitor;
+
+            ParentNode cur = navController.getCurrentNode();
+            if (cur != windowAnchor) {
+                windowAnchor = cur;
+                windowForward = WINDOW_FORWARD_DEFAULT;
+            }
+
+            if (getTreeNodeCount() > FULL_RENDER_NODE_LIMIT) {
+                htmlVisitor.buildWindow(rootNode, cur, windowForward);
+            } else {
+                traverser.traverse(rootNode, mainLine, htmlVisitor);
+            }
+            renderedNodes = htmlVisitor.getWindowIndex();
+        }
+
+        String html = visitor.getResult();
+
+        if (html == null || html.isEmpty()) {
+            renderedNodes = Map.of();
+            renderPending = true;
+            webEngine.loadContent("<html><body style='font-family: monospace; padding: 20px; color: #888;'>" +
+                    lang.get(NOTATION_NO_DATA) + "</body></html>");
+            return;
+        }
+
+        webEngine.loadContent(html);
+        renderPending = true;
+        log.debug("[DRAW] mode={} htmlChars={} build: {} ms",
+                navController.getNavigationMode(), html.length(), ms(tBuild));
+    }
+
+    private void scrollToActiveMove() {
+        if (webEngine == null || scrollPane == null) return;
+        if (webEngine.getLoadWorker().getState() != javafx.concurrent.Worker.State.SUCCEEDED) return;
+
+        double frac;
+        try {
+            String raw = String.valueOf(webEngine.executeScript(
+                    "(function(){var a=document.querySelector('.move.active');if(!a)return '';" +
+                            "var r=a.getBoundingClientRect();" +
+                            "var doc=Math.max(document.body.scrollHeight,document.documentElement.scrollHeight);" +
+                            "return String((r.top+window.scrollY)/doc);})()"));
+            if (raw == null || raw.isEmpty() || "null".equals(raw)) return;
+            frac = Double.parseDouble(raw.trim());
+        } catch (Exception e) {
+            log.trace("scroll query failed: {}", e.getMessage());
+            return;
+        }
+
+        double vp = scrollPane.getViewportBounds().getHeight();
+        double content = webView.getHeight();
+        if (vp <= 0 || content <= vp + 1) return;
+
+        double pageRatio = vp / content;                       // видимая доля документа
+        double margin = SCROLL_MARGIN_RATIO * pageRatio;       // зазор 20 % вьюпорта
+        double visibleTop = scrollPane.getVvalue() * (1 - pageRatio);
+
+        boolean visible = frac >= visibleTop + margin
+                && frac <= visibleTop + pageRatio - margin;
+        if (visible) return;
+
+        double denom = 1 - pageRatio;
+        if (denom <= 0.01) return;
+        double v = (frac - margin) / denom;
+        scrollPane.setVvalue(Math.max(0, Math.min(1, v)));
+    }
+
+    /**
+     * Одноразовое действие после ближайшей успешной отрисовки HTML
+     * (DOM построен, мост установлен, скролл выполнен).
+     * Регистрировать ДО вызова updateGameData/refreshDisplay.
+     */
+    public void runAfterNextRender(Runnable action) {
+        this.pendingAfterRender = action;
+    }
+
+    /**
+     * Узел по uuid, если он сейчас есть в отрисованном HTML. O(1).
+     */
+    public ParentNode lookupRendered(String uuid) {
+        return renderedNodes.get(uuid);
+    }
+
+    public boolean isRendered(String uuid) {
+        return renderedNodes.containsKey(uuid);
+    }
+
+    /**
+     * Переставить подсветку без пересборки HTML (ход уже на экране).
+     */
+    public void highlightActive(String uuid) {
+        if (webEngine == null || uuid == null) return;
+        if (webEngine.getLoadWorker().getState() != javafx.concurrent.Worker.State.SUCCEEDED) return;
         try {
             webEngine.executeScript(
-                    "try { " +
-                            "    var active = document.querySelector('.move.active'); " +
-                            "    if (active) { " +
-                            "        active.scrollIntoView({ block: 'center', behavior: 'smooth' }); " +
-                            "    } " +
-                            "} catch(e) { }"
-            );
+                    "(function(){" +
+                            "var all=document.querySelectorAll('.move.active');" +
+                            "for(var i=0;i<all.length;i++)all[i].classList.remove('active');" +
+                            "var a=document.querySelector('[data-move-id=\"" + uuid + "\"]');" +
+                            "if(a){a.classList.add('active');}" +
+                            "})()");
         } catch (Exception e) {
-            log.trace("Scroll to active move failed: {}", e.getMessage());
+            log.trace("highlightActive failed: {}", e.getMessage());
         }
+        scrollToActiveMove();
     }
 
     public ContextMenu createContextMenu(Variation variation, MoveNode node) {
@@ -673,6 +756,48 @@ public class NotationView extends VBox {
         return mainLine == null || mainLine.isEmpty();
     }
 
+    /**
+     * true, если дерево слишком большое для полного HTML-рендера.
+     */
+    public boolean isLargeTree() {
+        return getTreeNodeCount() > FULL_RENDER_NODE_LIMIT;
+    }
+
+    public int getTreeNodeCount() {
+        if (navController == null || navController.getRootVariation() == null) return 0;
+        if (!(navController.getRootVariation().getFirstNode() instanceof RootNode root)) return 0;
+
+        if (root == countedRoot) return countedNodeCount;
+
+        Set<ParentNode> visited = new HashSet<>();
+        ArrayDeque<ParentNode> stack = new ArrayDeque<>();
+        stack.push(root);
+        int count = 0;
+        while (!stack.isEmpty()) {
+            ParentNode n = stack.pop();
+            if (n == null || !visited.add(n)) continue;
+            count++;
+            ParentNode nx = n.getNext();
+            if (nx != null && !nx.isRoot()) stack.push(nx);
+            for (Variation v : n.getSubVariations()) {
+                if (v == null) continue;
+                ParentNode f = v.getFirstNode();
+                if (f != null && !f.isRoot()) stack.push(f);
+            }
+        }
+        countedRoot = root;
+        countedNodeCount = count;
+        return count;
+    }
+
+    /**
+     * «▼ ещё N»: показать больше ходов вперёд.
+     */
+    public void showMoreForward() {
+        windowForward += WINDOW_FORWARD_STEP;
+        updateNotationDisplayWithVisitor();
+    }
+
     public void refreshFromMainLine() {
         log.trace("refreshFromMainLine called");
         updateNotationDisplayWithVisitor();
@@ -842,13 +967,10 @@ public class NotationView extends VBox {
     }
 
     private void copyPgnToClipboard() {
-        // ========== ПРОВЕРКА РЕЖИМА ==========
-        if (navController != null && navController.getNavigationMode() == NavigationMode.BOOK) {
-            showNotification(lang.get(LanguageKeys.NOTATION_NO_PGN_EXPORT));
+        if (copyBookPgnFromBook(false)) {
             return;
         }
 
-        // Обычная логика для PGN режима
         String pgn = getCurrentPGN();
         ClipboardContent content = new ClipboardContent();
         content.putString(pgn);
@@ -857,16 +979,12 @@ public class NotationView extends VBox {
     }
 
     private void copyPgnUnicodeToClipboard() {
-        // ========== ПРОВЕРКА РЕЖИМА ==========
-        if (navController != null && navController.getNavigationMode() == NavigationMode.BOOK) {
-            showNotification(lang.get(LanguageKeys.NOTATION_NO_PGN_EXPORT_UNICODE));
+        if (copyBookPgnFromBook(true)) {
             return;
         }
 
-        // Обычная логика для PGN режима
         log.trace("copyPgnUnicodeToClipboard called");
         String pgn = getCurrentPGN();
-        log.trace("PGN length: {}", pgn.length());
         String[] parts = pgn.split("\n\n", 2);
         String headers = parts[0];
         String body = parts.length > 1 ? parts[1] : "";
@@ -878,6 +996,28 @@ public class NotationView extends VBox {
         content.putString(unicodePgn);
         Clipboard.getSystemClipboard().setContent(content);
         showNotification(lang.get(NOTATION_PGN_UNICODE_COPIED));
+    }
+
+    /**
+     * В книжном режиме PGN строится конвертацией книги (дерева там нет).
+     *
+     * @return true если режим книги и обработка делегирована
+     */
+    private boolean copyBookPgnFromBook(boolean unicode) {
+        if (navController == null || navController.getNavigationMode() != NavigationMode.BOOK) {
+            return false;
+        }
+
+        ChessBoardView boardView = navController.getBoardView();
+        MainController mainController = boardView != null ? boardView.getMainController() : null;
+
+        if (mainController == null) {
+            showNotification(lang.get(LanguageKeys.NOTATION_NO_PGN_EXPORT));
+            return true;
+        }
+
+        mainController.copyBookPgnToClipboard(unicode);
+        return true;
     }
 
     private void showNotification(String message) {
@@ -948,4 +1088,23 @@ public class NotationView extends VBox {
         }
     }
 
+    private static double ms(long fromNanos) {
+        return (System.nanoTime() - fromNanos) / 1_000_000.0;
+    }
+
+    private void applyDocHeight() {
+        try {
+            Object dh = webEngine.executeScript(
+                    "Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)");
+            double docH = ((Number) dh).doubleValue();
+            if (docH > 0) {
+                double vp = Math.max(scrollPane.getViewportBounds().getHeight(), 100);
+                webView.setPrefHeight(Math.max(docH, vp) + 8);
+            }
+        } catch (Exception e) {
+            log.trace("prefHeight measure failed: {}", e.getMessage());
+        }
+        scrollPane.applyCss();
+        scrollPane.layout();          // ← без этого content bounds остаётся старым
+    }
 }

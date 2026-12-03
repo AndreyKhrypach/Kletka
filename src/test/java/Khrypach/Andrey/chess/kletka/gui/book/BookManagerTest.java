@@ -473,4 +473,24 @@ class BookManagerTest {
         PolyglotBookParser parser = bookManager.getCurrentParser();
         assertTrue(parser.getTotalEntries() > 0, "Парсер должен содержать записи");
     }
+
+    @Test
+    void loadVariationsForNode_ShouldSetEvenPlyForBlackToMoveBoard() {
+        bookManager.loadBook(testBookPath);
+        GameTree tree = bookManager.getCurrentBookTree();
+        RootNode root = tree.getRootNode();
+
+        Board afterE4 = new Board();
+        afterE4.doMove(new Move(Square.E2, Square.E4));
+
+        bookManager.loadVariationsForNode(root, afterE4);
+
+        assertFalse(root.getSubVariations().isEmpty(), "Для позиции после 1. e4 должны быть ходы в книге");
+        for (Variation var : root.getSubVariations()) {
+            ParentNode first = var.getFirstNode();
+            assertNotNull(first);
+            assertEquals(2, first.getAbsolutePly(),
+                    "Ответ черных на 1. e4 должен иметь absolutePly = 2");
+        }
+    }
 }

@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("RootNode - Корневой узел дерева вариантов")
 class RootNodeTest {
@@ -427,11 +428,16 @@ class RootNodeTest {
     class GettersTests {
 
         @Test
-        @DisplayName("Должен возвращать nodeUuid")
         void shouldReturnNodeUuid() {
-            // then
-            assertThat(rootNode.getNodeUuid()).isNotNull();
-            assertThat(rootNode.getNodeUuid()).hasSize(36); // UUID формат
+            RootNode a = new RootNode();
+            RootNode b = new RootNode();
+
+            assertNotNull(a.getNodeUuid());
+            assertTrue(a.getNodeUuid().matches("[0-9a-f]{16}"),
+                    "uuid должен быть 16 hex-символов: " + a.getNodeUuid());
+            assertNotEquals(a.getNodeUuid(), b.getNodeUuid(), "uuid должен быть уникальным");
+            // substring(0,8) используется в toString() всех узлов
+            assertEquals(8, a.getNodeUuid().substring(0, 8).length());
         }
 
         @Test
