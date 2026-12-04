@@ -31,6 +31,14 @@ See [CHANGELOG.md](CHANGELOG.md) for a detailed history of changes.
 - 🚀 **Multi-game loading into a Polyglot book** — select games in the PGN browser, press Enter — the book is created and loaded instantly (up to 10,000 games)
 - 🧹 **Mass comment removal in PGN** — streaming processing of large files (~1 GB in ~2.5 minutes) without loading into memory
 - ⚙️ **Dynamic JVM memory allocation** — the app automatically adapts to available RAM (4/8/16/32 GB)
+- 🌳 **Export Polyglot book to variation tree** — convert a `.bin` book into a fully navigable PGN tree (tested on 220,000+ nodes)
+- 📊 **Moves column in the PGN browser** — the table now shows `ECO` then `Moves` instead of the opening-name column
+- 🔎 **Filter games by move count** — new `Moves` field in the game filter
+- 🗂️ **Separate folders for positions and games** — configurable in Settings; save dialogs open in the right folder
+- 🏷️ **Position export keeps metadata** — players, event, date and result headers are written into the extracted PGN (Ctrl+Shift+E)
+- 🧭 **Rebuild variation tree** — right-click context menu on the notation
+- ♟️ **Pawn promotion shown by the engine** during analysis
+- 🈶 **CJK fonts note** — Chinese UI needs Noto CJK (see *File Encodings & Fonts*)
 - 🔍 Position analysis with **Stockfish** (UCI engine)
 - 🎨 Customizable board themes
 - 📋 **Copy position** as FEN + ASCII diagram (Ctrl+Shift+P)
@@ -89,6 +97,7 @@ Kletka allows you to add moves directly to the loaded book:
 - Press **Alt+Z** — undo the last added move
 - Use **Books → Save Book** (Ctrl+Shift+S) — apply changes to the `.bin` file
 - Use **Books → Clear Book** (Ctrl+Shift+C) — unload the book
+- In **BOOK** mode a Black move is rendered with an ellipsis: `1… e5`, not `1. e5`.
 
 ### Export game tree to Polyglot book:
 
@@ -126,6 +135,39 @@ When the book is created, **threefold repetition** is checked: the game is trunc
 
 If a book was already loaded and has unsaved changes, a **Save / Don't Save / Cancel** dialog will appear (for a temporary book the prompt is always shown).
 
+### Export Polyglot book to variation tree:
+
+A **Polyglot book must already be loaded** in the app. Kletka does not ask for a `.bin` file in this dialog — it converts the book that is currently open.
+
+1. Load a book: **Books → Load Book** and select a `.bin` file
+2. Go to **Books → Save book as PGN…**
+3. Choose the target folder and file name
+
+The conversion runs in a background thread and shows a progress indicator. When it finishes, Kletka only reports that the file has been saved — that's it. **The PGN file is not opened automatically:** the app stays in BOOK mode with the same book loaded until you open the saved file yourself (**File → Open**). The resulting `.pgn` opens as a regular variation tree in notation mode.
+
+Conversion details: branching width 10, cap 60 plies per line, node budget 200,000 per root variation, transposition detection. A 220,000-node book is converted into a normal tree, and a `bin → pgn → bin` round-trip keeps all data.
+
+### Copy PGN buttons:
+
+Under the notation there are two buttons that copy the whole variation tree as PGN text, so it can be quickly forwarded, sent to someone, or pasted into a document:
+
+- **Copy PGN** — plain-text PGN (pieces as letters: `Nf3`, `Qxd5`)
+- **Copy PGN (Unicode)** — the same PGN with Unicode chess symbols instead of letters (`♘f3`, `♕xd5`), for cases where figurine notation looks better in the destination text
+
+Both buttons work with any opened tree — an analysed game as well as a tree you just saved from a Polyglot book.
+
+#### Notation for large trees
+
+- Above **5,000 nodes** the notation switches to a lazy (“windowed”) mode: the path from the root to the current move is printed, plus a preview of the alternatives at every node of that path.
+- **▼ more 20** extends the window forward; games up to 5,000 nodes are rendered entirely as before.
+- Variation list with tree indents (`├─` / `└─`) and a vertical guide line to the parent move; `▸` expands the tail of a variation (up to 8 moves), a click on a move navigates, `(+N)` opens a variation picker.
+- The main line stays bold even when an alternative root branch is selected.
+- The notation auto-scrolls to the active move with a 20% viewport margin.
+- **Right-click the notation → Rebuild variation tree** to regenerate the tree from the current PGN.
+- Deep nesting: the variation window shows one level at a time — deeper branches are reached by navigation.
+
+**Limitation:** for trees above 5,000 nodes the PGN is not rebuilt from the tree on every change. Annotations made in such a tree are written out only on an explicit **Save**. In BOOK mode annotations are disabled.
+
 ### System Requirements for Books
 
 For opening book functionality, Kletka requires:
@@ -141,12 +183,34 @@ For opening book functionality, Kletka requires:
 
 **Note:** If you're running Kletka from the command line, use:
 ```bash
-java --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.base/sun.misc=ALL-UNNAMED -jar Kletka.jar
+java --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.base/sun.misc=ALL-UNNAMED -jar Kletka-1.9.0.jar
 ```
 
 These arguments are required for fast Polyglot book operations using memory-mapped files.
 
-**Memory:** Kletka uses dynamic JVM memory allocation (`-XX:MaxRAMPercentage=70.0`) and automatically adapts to available RAM. When creating a Polyglot book from large PGN files, a low-memory warning may appear — estimated from the number of games in the file.
+**Memory:** Kletka uses dynamic JVM memory allocation — `-XX:MaxRAMPercentage=70.0` and `-XX:InitialRAMPercentage=20.0` instead of a fixed `-Xmx`. The app adapts to the available RAM automatically, nothing needs to be tuned. When creating a Polyglot book from large PGN files, a low-memory warning may appear — estimated from the number of games in the file.
+
+**Requirements:** for databases above 500,000 games we recommend **≥ 8 GB RAM**.
+
+**Tested configuration (1.9.0):** 16 GB RAM on Windows and Debian Linux. On machines with less memory the app still uses dynamic heap sizing (`MaxRAMPercentage=70`), but such configurations were not part of the release testing matrix — with large PGN files you may see low-memory warnings or slower performance.
+
+### Technical details: Memory-Mapped Files
+
+Kletka uses **memory-mapped files** (`MappedByteBuffer`) for lightning-fast Polyglot book operations, even on an HDD.
+
+**Important:** a mapped byte buffer is **not released** by the JVM garbage collector while a reference to it exists. So that you can **delete, move, or replace** a book file while Kletka is running, the app explicitly calls:
+
+```
+sun.misc.Unsafe.invokeCleaner(mappedByteBuffer);
+```
+
+This immediately releases the OS-level file lock.
+
+What this means for you:
+
+✅ You can safely delete and move a .bin file after unloading the book
+✅ You can replace the book file with a new one
+✅ No "file is used by another process" errors on Windows
 
 ### Linux: Wayland Focus Fix
 
@@ -283,6 +347,53 @@ Will be fixed when we migrate to JDK 25 + JavaFX 25 (planned in future releases)
 
 ---
 
+## ⚙️ Settings & Configuration File Locations
+
+### Folders for positions and games
+
+**Settings** contains two separate target folders:
+
+- **Positions folder** — the default folder for *Save position to PGN* (Ctrl+Shift+E)
+- **Games folder** — the default folder for saving and exporting games
+
+Save dialogs open in the folder matching the content type, so positions and games no longer mix in the same directory.
+
+### Config file location
+
+| OS | Path | Case |
+|---|---|---|
+| Windows | `%APPDATA%\Kletka\config.properties` | `Kletka` |
+| Linux | `~/.config/kletka/config.properties` | `kletka`, lowercase |
+| macOS | `~/Library/Application Support/Kletka/config.properties` | `Kletka` |
+
+On Linux the directory is created with a lowercase letter — this matches the code and is intentional (renaming it would make existing users lose their settings).
+
+### Language switching
+
+The UI language is applied **after an application restart**. Runtime (dynamic) language switching was removed intentionally; changing the language in Settings then relaunching Kletka is the supported flow.
+
+### Opening detection
+
+The opening (ECO) is **not** detected for a loaded position or a manually set-up position: there is no start-position check, so arbitrary positions are never labelled with an opening name.
+
+## 🔤 File Encodings & Fonts
+
+### PGN encoding
+
+- PGN files are read as **UTF-8**.
+- For files produced by ChessBase (Windows-1251) there is **automatic encoding detection**, fixed in **1.8.1**.
+- Symptom of a problem: `???` or mojibake instead of Cyrillic text. If it still happens — please attach a small fragment of the file and state your OS in the bug report.
+
+### CJK fonts
+
+The Chinese UI requires CJK fonts. On Debian/Ubuntu without them you will see “boxes” instead of glyphs:
+
+```bash
+sudo apt install fonts-dejavu-core fonts-noto-cjk
+```
+### Locale
+On Linux make sure the locale is UTF-8 (LANG=ru_RU.UTF-8, en_US.UTF-8 or zh_CN.UTF-8). A non-UTF-8 locale may break text rendering.
+
 ## 📦 Installation
 
 ### Windows
@@ -291,20 +402,26 @@ Download `Kletka.exe` from the [Releases](https://github.com/AndreyKhrypach/Klet
 ### macOS
 Download `Kletka.dmg` from the [Releases](https://github.com/AndreyKhrypach/Kletka/releases)  page, open it, and drag `Kletka.app` to the `Applications` folder.
 
-- **Apple Silicon (M1/M2/M3... MacBook Air/Pro):** `Kletka-1.8.0-air.dmg`
-- **Intel (x86_64):** `Kletka-1.8.0-intel.dmg`
+- **Apple Silicon (M1/M2/M3... MacBook Air/Pro):** `Kletka-1.9.0-air.dmg`
+- **Intel (x86_64):** `Kletka-1.9.0-intel.dmg`
 
 ⚠️ Important for macOS: Before installing a new version, delete the old "Kletka" from Applications. Due to how macOS handles app bundles, installing over an existing copy may cause issues with settings or file associations.
 
+**Unsigned application / “Kletka is damaged or can’t be opened”:** the build is not notarized, so macOS blocks it on first launch. Allow it once in **System Settings → Privacy & Security → Open Anyway**, or remove the quarantine flag manually:
+
+```bash
+xattr -d com.apple.quarantine /Applications/Kletka.app
+```
+
 ### Linux (Debian/Ubuntu)
-Download `Kletka.deb` from the [Releases](https://github.com/AndreyKhrypach/Kletka/releases)  page
+Download `kletka.deb` from the [Releases](https://github.com/AndreyKhrypach/Kletka/releases)  page
 
 ```bash
 sudo dpkg -i kletka*.deb
 ```
 
 ### Linux (Fedora / RHEL / Rocky / Alma / openSUSE)
-Download `Kletka.rpm` from the [Releases](https://github.com/AndreyKhrypach/Kletka/releases)  page
+Download `kletka.rpm` from the [Releases](https://github.com/AndreyKhrypach/Kletka/releases)  page
 
 ```bash
 sudo dnf install kletka*.rpm
@@ -394,6 +511,15 @@ brew install stockfish
 Then in Kletka, go to **Engine → Configure Engine** and select the `stockfish` binary.
 
 ---
+
+## 🧑‍💻 For Developers
+
+- **`BookToPgnConverter`** — streaming Polyglot→PGN converter: width 10, cap 60 plies, node budget 200,000 per root variation, transposition detection. `bin → pgn → bin` round-trip is lossless.
+- **`LongLongMap`** — compact open-addressing hash table `long → long`, replaces `HashMap<Long, Long>` in hot paths.
+- **Code cleanup:** 140 compiler warnings → 7 (the remaining ones are intentional); unused language keys removed.
+- **Language switching** is applied on restart — dynamic switching was removed deliberately.
+- **Settings stubs for SQLite** are marked as groundwork for 2.0.
+- **Notation pipeline:** `PgnFileBrowser.loadGame` / `editSelectedGame` no longer call `PgnParser.parse()` (headers are read by a line scan); the tree is built once in `parseToGameTree`. `plyCount` comes from the `[PlyCount]` header, falling back to the main-line length. `nodeUuid` is generated by an `AtomicLong` counter (16 hex chars) instead of `UUID.randomUUID()`. `MoveParser` uses manual SAN parsing (no `Pattern.compile` / `replaceAll` per move) and avoids eager `board.getFen()` in `log.trace` arguments. `HashUtils` runs on the parsing thread; diagnostic timings moved to `debug`.
 
 ## 📄 License
 

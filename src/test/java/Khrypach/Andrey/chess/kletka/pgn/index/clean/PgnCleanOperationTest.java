@@ -42,7 +42,7 @@ class PgnCleanOperationTest {
     private Path targetPgn;
 
     @BeforeEach
-    void setUp() throws IOException {
+    void setUp() {
         sourcePgn = tempDir.resolve("source.pgn");
         targetPgn = tempDir.resolve("source_NoComments.pgn");
     }

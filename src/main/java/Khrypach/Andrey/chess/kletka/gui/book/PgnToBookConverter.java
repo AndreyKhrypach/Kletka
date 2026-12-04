@@ -510,7 +510,7 @@ public final class PgnToBookConverter {
             Square kingTo = isCastleK
                     ? (board.getSideToMove() == Side.WHITE ? Square.G1 : Square.G8)
                     : (board.getSideToMove() == Side.WHITE ? Square.C1 : Square.C8);
-            return findLegal(board, kingFrom, kingTo, Piece.NONE);
+            return findLegal(board, kingFrom, kingTo);
         }
 
         // Разбираем SAN
@@ -593,10 +593,10 @@ public final class PgnToBookConverter {
         return null;
     }
 
-    private static Move findLegal(Board board, Square from, Square to, Piece promo) {
+    private static Move findLegal(Board board, Square from, Square to) {
         for (Move m : board.legalMoves()) {
             if (m.getFrom() == from && m.getTo() == to) {
-                if (isPromoMatch(m.getPromotion(), promo)) return m;
+                if (isPromoMatch(m.getPromotion(), Piece.NONE)) return m;
             }
         }
         return null;

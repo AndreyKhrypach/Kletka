@@ -52,9 +52,6 @@ public class PgnCleanOperation {
             int removedSuffixes,
             long elapsedMs
     ) {
-        public int totalRemoved() {
-            return removedComments + removedNags + removedSuffixes;
-        }
     }
 
     /**
@@ -90,7 +87,6 @@ public class PgnCleanOperation {
 
         // ========== СЧЁТЧИКИ ==========
         int[] counters = new int[4]; // [processed, comments, nags, suffixes]
-        int[] total = new int[1];    // [totalGames] — заполним после чтения заголовка
         long[] lastProgressMs = {0};
 
         // ========== ПРОГРЕСС: НАЧАЛО ==========
@@ -111,10 +107,8 @@ public class PgnCleanOperation {
                 try {
                     // ========== ОТМЕНА ==========
                     if (cancelled != null && cancelled.get()) {
-                        throw new CancellationException();
+                        throw new PgnCleanCancelledException();
                     }
-
-                    total[0]++;
 
                     // ========== ЧТЕНИЕ ПАРТИИ ==========
                     byte[] buf = new byte[entry.getLength()];
@@ -136,7 +130,7 @@ public class PgnCleanOperation {
                     counters[2] += r.removedNags();
                     counters[3] += r.removedSuffixes();
 
-                    // ========== ПРОГРЕСС (раз в 500 мс) ==========
+                    // ========== ПРОГРЕСС (не чаще раза в 250 мс) ==========
                     if (progress != null) {
                         long now = System.currentTimeMillis();
                         if (now - lastProgressMs[0] >= 250) {
@@ -156,7 +150,7 @@ public class PgnCleanOperation {
                 }
             });
 
-        } catch (CancellationException e) {
+        } catch (PgnCleanCancelledException e) {
             log.info("Clean operation cancelled by user");
             Files.deleteIfExists(tmpPath);
             throw new IOException(lang.get(CLEAN_PGN_STATUS_CANCELLED));
@@ -199,5 +193,5 @@ public class PgnCleanOperation {
         );
     }
 
-    private static class CancellationException extends RuntimeException {}
+    private static class PgnCleanCancelledException extends RuntimeException {}
 }

@@ -85,7 +85,7 @@ public class PgnGameOperation {
         String pgnContent = editor.readGame(oldEntry);
         log.trace("Original content length: {} bytes", pgnContent.length());
 
-        String updatedPgnContent = replaceDeletedTag(pgnContent, true);
+        String updatedPgnContent = replaceDeletedTag(pgnContent);
         log.trace("Updated content length: {} bytes", updatedPgnContent.length());
 
         boolean replaced = editor.replaceGameInPlace(oldEntry, updatedPgnContent);
@@ -118,10 +118,16 @@ public class PgnGameOperation {
     }
 
     /**
-     * Заменяет тег [Deleted] в PGN-строке
+     * Заменяет тег [Deleted] в PGN-строке (маркирует партию как удалённую).
+     * <p>
+     * ВАЖНО: значение {@code " true"} (с ведущим пробелом) — не опечатка.
+     * {@code " true"} и {@code "false"} занимают одинаковые 5 символов,
+     * поэтому замена {@code [Deleted "false"] → [Deleted " true"]} не меняет
+     * длину партии и проходит через {@code replaceGameInPlace} без сдвига
+     * офсетов в .klt-индексе.
      */
-    private String replaceDeletedTag(String pgnContent, boolean deleted) {
-        String newValue = deleted ? " true" : "false";
+    private String replaceDeletedTag(String pgnContent) {
+        String newValue = " true";
         String newTag = "[Deleted \"" + newValue + "\"]";
 
         int deletedIndex = pgnContent.indexOf("[Deleted");

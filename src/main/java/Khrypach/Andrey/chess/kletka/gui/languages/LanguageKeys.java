@@ -26,15 +26,9 @@ package Khrypach.Andrey.chess.kletka.gui.languages;
 public class LanguageKeys {
     // Названия приложения и версии
     public static final String APP_TITLE = "app.title";
-    public static final String APP_VERSION = "app.version";
-    public static final String APP_PLATFORM = "app.platform";
-    public static final String APP_LIBRARY = "app.library";
-    public static final String APP_COPYRIGHT = "app.copyright";
 
     // Меню
     public static final String MENU_FILE = "menu.file";
-    public static final String MENU_BOARD = "menu.board";
-    public static final String MENU_ASSISTANT = "menu.assistant";
     public static final String MENU_DATABASE = "menu.database";
     public static final String MENU_HELP = "menu.help";
     public static final String MENU_LANGUAGE = "menu.language";
@@ -44,7 +38,6 @@ public class LanguageKeys {
     public static final String MENU_FILE_SETUP_POSITION = "menu.file.setupPosition";
     public static final String MENU_FILE_OPEN_PGN = "menu.file.openPgn";
     public static final String MENU_FILE_SAVE_PGN = "menu.file.savePgn";
-    public static final String MENU_FILE_EXPORT_IMAGE = "menu.file.exportImage";
     public static final String MENU_FILE_EXIT = "menu.file.exit";
     public static final String MENU_FILE_OPEN_BROWSER = "menu.file.open.browser";
     public static final String MENU_FILE_REFRESH_BROWSER = "menu.file.refresh.browser";
@@ -56,62 +49,27 @@ public class LanguageKeys {
     public static final String MENU_WINDOWS_CLEAR_CLIPBOARD = "menu.windows.clear.clipboard";
     public static final String MENU_WINDOWS_CLOSE_ALL = "menu.windows.close.all";
     public static final String MENU_WINDOWS_NO_FILES = "menu.windows.no.files";
-    public static final String MENU_WINDOWS_BROWSER_ITEM = "menu.windows.browser.item";
-
-    // Browser display
-    public static final String BROWSER_GAMES_COUNT = "browser.games.count";
-    public static final String BROWSER_CLIPBOARD_COUNT = "browser.clipboard.count";
 
     // ========== FILE FILTERS ==========
     public static final String FILE_FILTER_PGN = "file.filter.pgn";
-    public static final String FILE_FILTER_DATABASE_TITLE = "file.filter.database.title";
-    public static final String FILE_FILTER_DATABASE = "file.filter.database";
-    public static final String FILE_FILTER_ALL = "file.filter.all";
 
     // Пункты меню Board
-    public static final String MENU_BOARD_SIZE = "menu.board.size";
-    public static final String MENU_BOARD_SIZE_SMALL = "menu.board.size.small";
-    public static final String MENU_BOARD_SIZE_MEDIUM = "menu.board.size.medium";
-    public static final String MENU_BOARD_SIZE_LARGE = "menu.board.size.large";
-    public static final String MENU_BOARD_SIZE_XLARGE = "menu.board.size.xlarge";
-    public static final String MENU_BOARD_SIZE_CUSTOM = "menu.board.size.custom";
-    public static final String MENU_BOARD_SHOW_COORDS = "menu.board.showCoordinates";
-    public static final String MENU_BOARD_FLIP = "menu.board.flip";
     public static final String MENU_BOARD_THEME = "menu.board.theme";
     public static final String MENU_BOARD_THEME_WOOD = "menu.board.theme.wood";
     public static final String MENU_BOARD_THEME_CLASSIC = "menu.board.theme.classic";
     public static final String MENU_BOARD_THEME_GREEN = "menu.board.theme.green";
     public static final String MENU_BOARD_THEME_BLUE = "menu.board.theme.blue";
 
-    // Пункты меню Assistant
-    public static final String MENU_ASSISTANT_ENGINE = "menu.assistant.engine";
-    public static final String MENU_ASSISTANT_ENGINE_STOCKFISH = "menu.assistant.engine.stockfish";
-    public static final String MENU_ASSISTANT_ENGINE_LC0 = "menu.assistant.engine.lc0";
-    public static final String MENU_ASSISTANT_ENGINE_CUSTOM = "menu.assistant.engine.custom";
-    public static final String MENU_ASSISTANT_ANALYZE = "menu.assistant.analyze";
-    public static final String MENU_ASSISTANT_BEST_MOVE = "menu.assistant.bestMove";
-    public static final String MENU_ASSISTANT_SHOW_EVAL = "menu.assistant.showEval";
-    public static final String MENU_ASSISTANT_CONFIGURE_ENGINE = "menu.assistant.configureEngine";
-
     // === Меню База данных ===
     public static final String MENU_DATABASE_CONNECT = "menu.database.connect";
-    public static final String MENU_DATABASE_OPEN = "menu.database.open";
     public static final String MENU_DATABASE_SEARCH = "menu.database.search";
-    public static final String MENU_DATABASE_IMPORT_PGN = "menu.database.importPgn";
     public static final String MENU_DATABASE_STATS = "menu.database.stats";
     public static final String MENU_DATABASE_OPEN_LAST = "menu.database.open.last";
     public static final String MENU_DATABASE_IMPORT = "menu.database.import";
     public static final String MENU_DATABASE_INFO = "menu.database.info";
-    public static final String SHORTCUT_SEARCH_DB = "shortcut.search.db";
 
     // === Сообщения базы данных ===
     public static final String DB_NOT_INITIALIZED = "db.not.initialized";
-    public static final String DB_CONNECT_SUCCESS = "db.connect.success";
-    public static final String DB_CONNECT_ERROR = "db.connect.error";
-    public static final String DB_OPEN_TITLE = "db.open.title";
-    public static final String DB_OPEN_SUCCESS = "db.open.success";
-    public static final String DB_OPEN_ERROR = "db.open.error";
-    public static final String DB_OPEN_INVALID = "db.open.invalid";
     public static final String DB_SEARCH_TITLE = "db.search.title";
     public static final String DB_SEARCH_HEADER = "db.search.header";
     public static final String DB_SEARCH_BUTTON = "db.search.button";
@@ -129,15 +87,10 @@ public class LanguageKeys {
     public static final String DB_LOAD_SUCCESS = "db.load.success";
     public static final String DB_LOAD_BUTTON = "db.load.button";
     public static final String DB_STATS_TITLE = "db.stats.title";
-    public static final String DB_STATS_ERROR = "db.stats.error";
     public static final String DB_STATS_ECO = "db.stats.eco";
     public static final String DB_STATS_OPENING = "db.stats.opening";
     public static final String DB_INFO_TITLE = "db.info.title";
-    public static final String DB_INFO_ERROR = "db.info.error";
     public static final String DB_INFO_PATH = "db.info.path";
-    public static final String DB_INFO_GAMES = "db.info.games";
-    public static final String DB_INFO_TYPE = "db.info.type";
-    public static final String DB_INFO_VERSION = "db.info.version";
     public static final String DB_LOAD_PGN_FIRST = "db.load.pgn.first";
     public static final String DB_INDEX_NOT_LOADED = "db.index.not.loaded";
     public static final String DB_STATS_TOTAL = "db.stats.total";
@@ -149,16 +102,10 @@ public class LanguageKeys {
     public static final String DB_INFO_GROWTH_RATIO = "db.info.growth.ratio";
 
     // === PGN сообщения ===
-    public static final String PGN_IMPORT_TITLE = "pgn.import.title";
-    public static final String PGN_IMPORT_PROGRESS = "pgn.import.progress";
-    public static final String PGN_IMPORT_SUCCESS = "pgn.import.success";
     public static final String PGN_IMPORT_ERROR = "pgn.import.error";
     public static final String PGN_IMPORT_NO_GAMES = "pgn.import.no.games";
     public static final String PGN_IMPORT_CLIPBOARD_SUCCESS = "pgn.import.clipboard.success";
     public static final String PGN_CLIPBOARD_EMPTY = "pgn.clipboard.empty";
-    public static final String PGN_LOAD_SUCCESS = "pgn.load.success";
-    public static final String PGN_LOAD_EMPTY = "pgn.load.empty";
-    public static final String PGN_LOAD_ERROR = "pgn.load.error";
     public static final String PGN_SAVE_SUCCESS = "pgn.save.success";
     public static final String PGN_SAVE_EMPTY = "pgn.save.empty";
     public static final String PGN_SAVE_ERROR = "pgn.save.error";
@@ -217,8 +164,6 @@ public class LanguageKeys {
     public static final String PREFERENCES_SELECT_BOOKS_PATH = "preferences.select.books.path";
     public static final String PREFERENCES_LAST_OPEN = "preferences.last.open";
     public static final String PREFERENCES_SELECT_LAST_OPEN = "preferences.select.last.open";
-    public static final String PREFERENCES_LAST_SAVE = "preferences.last.save";
-    public static final String PREFERENCES_SELECT_LAST_SAVE = "preferences.select.last.save";
 
     // === Меню Вид ===
     public static final String MENU_VIEW = "menu.view";
@@ -297,7 +242,6 @@ public class LanguageKeys {
     public static final String MENU_LANGUAGE_RUSSIAN = "menu.language.russian";
     public static final String MENU_LANGUAGE_ENGLISH = "menu.language.english";
     public static final String MENU_LANGUAGE_CHINESE = "menu.language.chinese";
-    public static final String MENU_LANGUAGE_CHANGE = "menu.language.change";
     // Language change dialog
     public static final String LANG_CHANGE_TITLE = "lang.change.title";
     public static final String LANG_CHANGE_HEADER = "lang.change.header";
@@ -311,9 +255,7 @@ public class LanguageKeys {
     public static final String DIALOG_VARIATION_CANCEL = "dialog.variation.cancel";
     public static final String DIALOG_VARIATION_NEW = "dialog.variation.new";
     public static final String DIALOG_VARIATION_REPLACE_MAIN = "dialog.variation.replaceMain";
-    public static final String DIALOG_VARIATION_MAIN_LINE = "dialog.variation.mainLine";
     public static final String DIALOG_VARIATION_EXISTING = "dialog.variation.existing";
-    public static final String DIALOG_VARIATION_MAKE_MAIN = "dialog.variation.makeMain";
 
     // Нотация
     public static final String NOTATION_TITLE = "notation.title";
@@ -328,7 +270,6 @@ public class LanguageKeys {
     public static final String NOTATION_NO_MOVES = "notation.no.moves";
     public static final String NOTATION_NO_DATA = "notation.no.data";
     public static final String NOTATION_NO_PGN_EXPORT = "notation.no.pgn.export";
-    public static final String NOTATION_NO_PGN_EXPORT_UNICODE = "notation.no.pgn.export.unicode";
 
     // Игровые сообщения
     public static final String GAME_CHECKMATE = "game.checkmate";
@@ -336,7 +277,6 @@ public class LanguageKeys {
     public static final String GAME_INSUFFICIENT_MATERIAL = "game.insufficientMaterial";
     public static final String GAME_WHITE = "game.white";
     public static final String GAME_BLACK = "game.black";
-    public static final String GAME_WIN = "game.win";
 
     // Диалог превращения пешки
     public static final String PROMOTION_TITLE = "promotion.title";
@@ -350,7 +290,6 @@ public class LanguageKeys {
     public static final String SETUP_WHITE = "setup.white";
     public static final String SETUP_BLACK = "setup.black";
     public static final String SETUP_DELETE_MODE = "setup.deleteMode";
-    public static final String SETUP_MOVE_MODE = "setup.moveMode";
     public static final String SETUP_CLEAR_SELECTION = "setup.clearSelection";
     public static final String SETUP_SIDE_TO_MOVE = "setup.sideToMove";
     public static final String SETUP_FEN = "setup.fen";
@@ -376,25 +315,18 @@ public class LanguageKeys {
     public static final String SETUP_FLIP_BOARD = "setup.flip.board";
 
     // Навигация
-    public static final String NAV_FIRST = "nav.first";
-    public static final String NAV_PREV = "nav.prev";
-    public static final String NAV_NEXT = "nav.next";
-    public static final String NAV_LAST = "nav.last";
     public static final String NAV_TOOLTIP_FIRST = "nav.tooltip.first";
     public static final String NAV_TOOLTIP_PREV = "nav.tooltip.prev";
     public static final String NAV_TOOLTIP_NEXT = "nav.tooltip.next";
     public static final String NAV_TOOLTIP_LAST = "nav.tooltip.last";
     public static final String NAVIGATION_MODE = "navigation.mode";
     public static final String NAVIGATION_MODE_PGN = "navigation.mode.pgn";
-    public static final String NAVIGATION_MODE_BOOK = "navigation.mode.book";
 
     // ========== КНИГИ ==========
     public static final String BOOK_MODE = "book.mode";
     public static final String BOOK_MODE_DISABLED = "book.mode.disabled";
 
     public static final String BOOK_LOADED = "book.loaded";
-    public static final String BOOK_NO_BOOK = "book.no.book";
-    public static final String BOOK_STATS = "book.stats";
     public static final String BOOK_ENTRIES = "book.entries";
     public static final String BOOK_LOAD_ERROR = "book.load.error";
     public static final String BOOK_CLEARED = "book.cleared";
@@ -417,16 +349,12 @@ public class LanguageKeys {
     public static final String MENU_BOOKS_CLEAR = "menu.books.clear";
     public static final String MENU_BOOKS_RECENT = "menu.books.recent";
     public static final String MENU_BOOKS_AVAILABLE = "menu.books.available";
-    public static final String MENU_BOOKS_EXPORT = "menu.books.export";
     public static final String MENU_BOOKS_INFO = "menu.books.info";
     public static final String MENU_BOOKS_NO_RECENT = "menu.books.no.recent";
     public static final String MENU_BOOKS_NO_AVAILABLE = "menu.books.no.available";
     public static final String MENU_BOOKS_NO_BOOK_LOADED = "menu.books.no.book.loaded";
-    public static final String MENU_BOOKS_INFO_TITLE = "menu.books.info.title";
     public static final String MENU_BOOKS_INFO_NAME = "menu.books.info.name";
     public static final String MENU_BOOKS_INFO_MOVES = "menu.books.info.moves";
-    public static final String MENU_BOOKS_INFO_STATUS = "menu.books.info.status";
-    public static final String MENU_BOOKS_INFO_LOADED = "menu.books.info.loaded";
     public static final String MENU_BOOKS_INFO_SIZE = "menu.books.info.size";
     public static final String MENU_BOOKS_INFO_ENTRIES = "menu.books.info.entries";
     public static final String MENU_BOOKS_INFO_VARIATIONS = "menu.books.info.variations";
@@ -445,86 +373,30 @@ public class LanguageKeys {
     // Статус и уведомления
     public static final String NOTIFICATION_INFO = "notification.info";
     public static final String NOTIFICATION_ERROR = "notification.error";
-    public static final String NOTIFICATION_DATABASE_CONNECT = "notification.database.connect";
-    public static final String NOTIFICATION_SEARCH = "notification.search";
-    public static final String NOTIFICATION_IMPORT = "notification.import";
-    public static final String NOTIFICATION_ANALYSIS = "notification.analysis";
     public static final String NOTIFICATION_WARNING = "notification.warning";
 
     // Короткие клавиши
     public static final String SHORTCUTS_TITLE = "shortcuts.title";
     public static final String SHORTCUTS_CONTENT = "shortcuts.content";
 
-    // В раздел с горячими клавишами (Shortcuts)
-
-    public static final String SHORTCUT_FILE = "shortcut.file";
-    public static final String SHORTCUT_VIEW = "shortcut.view";
-    public static final String SHORTCUT_NAVIGATION = "shortcut.navigation";
-    public static final String SHORTCUT_ENGINE = "shortcut.engine";
-    public static final String SHORTCUT_PGN = "shortcut.pgn";
-    public static final String SHORTCUT_DATABASE = "shortcut.database";
-    public static final String SHORTCUT_WINDOWS = "shortcut.windows";
-
     // Отдельные хоткеи
-    public static final String SHORTCUT_NEW_GAME = "shortcut.new.game";
-    public static final String SHORTCUT_OPEN_PGN = "shortcut.open.pgn";
-    public static final String SHORTCUT_SAVE_PGN = "shortcut.save.pgn";
-    public static final String SHORTCUT_EXPORT_CURRENT = "shortcut.export.current";
-    public static final String SHORTCUT_IMPORT_CLIPBOARD = "shortcut.import.clipboard";
-    public static final String SHORTCUT_SETUP_POSITION = "shortcut.setup.position";
-    public static final String SHORTCUT_EXIT = "shortcut.exit";
-
-    public static final String SHORTCUT_FLIP_BOARD = "shortcut.flip.board";
-    public static final String SHORTCUT_COORDINATES = "shortcut.coordinates";
-    public static final String SHORTCUT_ZOOM_IN = "shortcut.zoom.in";
-    public static final String SHORTCUT_ZOOM_OUT = "shortcut.zoom.out";
-    public static final String SHORTCUT_ZOOM_RESET = "shortcut.zoom.reset";
-    public static final String SHORTCUT_TOGGLE_NOTATION = "shortcut.toggle.notation";
-
-    public static final String SHORTCUT_NAV_PREV = "shortcut.nav.prev";
-    public static final String SHORTCUT_NAV_NEXT = "shortcut.nav.next";
-    public static final String SHORTCUT_NAV_FIRST = "shortcut.nav.first";
-    public static final String SHORTCUT_NAV_LAST = "shortcut.nav.last";
-
-    public static final String SHORTCUT_ENGINE_MOVE = "shortcut.engine.move";
-    public static final String SHORTCUT_ENGINE_ANALYZE = "shortcut.engine.analyze";
-    public static final String SHORTCUT_ENGINE_CONFIGURE = "shortcut.engine.configure";
-
-    public static final String SHORTCUT_OPEN_BROWSER = "shortcut.open.browser";
-    public static final String SHORTCUT_REFRESH_BROWSER = "shortcut.refresh.browser";
-    public static final String SHORTCUT_NEXT_GAME = "shortcut.next.game";
-    public static final String SHORTCUT_PREV_GAME = "shortcut.prev.game";
-    public static final String SHORTCUT_NEXT_BROWSER = "shortcut.next.browser";
-    public static final String SHORTCUT_PREV_BROWSER = "shortcut.prev.browser";
     public static final String SHORTCUT_CLOSE_BROWSER = "shortcut.close.browser";
-    public static final String SHORTCUT_CLOSE_ALL_BROWSERS = "shortcut.close.all.browsers";
     public static final String SHORTCUT_MINIMIZE_BROWSER = "shortcut.minimize.browser";
     public static final String SHORTCUT_MAXIMIZE_BROWSER = "shortcut.maximize.browser";
 
-    public static final String SHORTCUT_CONNECT_DB = "shortcut.connect.db";
-    public static final String SHORTCUT_IMPORT_DB = "shortcut.import.db";
 
-    // ========== ГОРЯЧИЕ КЛАВИШИ - ПРАВКА ==========
-    public static final String SHORTCUT_EDIT = "shortcut.edit";
-    public static final String SHORTCUT_UNDO_MARKER = "shortcut.undo.marker";
-    public static final String SHORTCUT_REDO_MARKER = "shortcut.redo.marker";
-    public static final String SHORTCUT_PREFERENCES = "shortcut.preferences";
 
     // ========== ENGINE MESSAGES ==========
     public static final String ENGINE_SEND_POSITION_ERROR = "engine.sendPositionError";
     public static final String ENGINE_TIMEOUT_ERROR = "engine.timeoutError";
-    public static final String ENGINE_ANALYSIS_START_ERROR = "engine.analysisStartError";
-    public static final String ENGINE_STOP_ERROR = "engine.stopError";
     public static final String ENGINE_INVALID_UCI_MOVE = "engine.invalidUciMove";
     public static final String ENGINE_CONVERT_UCI_ERROR = "engine.convertUciError";
-    public static final String ENGINE_CONVERT_NOTATION_ERROR = "engine.convertNotationError";
     public static final String ENGINE_IMAGE_LOAD_ERROR = "engine.imageLoadError";
     public static final String ENGINE_ANALYSIS_NOT_ACTIVE = "engine.analysisNotActive";
     public static final String ENGINE_TERMINAL_POSITION = "engine.terminalPosition";
     public static final String ENGINE_NOT_ANALYZED = "engine.notAnalyzed";
     public static final String ENGINE_ILLEGAL_MOVE = "engine.illegalMove";
     public static final String ENGINE_MOVE_ERROR = "engine.moveError";
-    public static final String ENGINE_BOOK_MODE_NO_ANALYSIS = "engine.bookMode.NoAnalysis";
     public static final String ENGINE_BOOK_MODE_NO_MOVE = "engine.bookMode.NoMove";
 
     // ========== ENGINE SETUP DIALOG ==========
@@ -539,8 +411,6 @@ public class LanguageKeys {
     public static final String ENGINE_SETUP_DIALOG_CANCEL = "engine.setup.dialog.cancel";
 
     public static final String ENGINE_SETUP_DIALOG_FILE_CHOOSER_TITLE = "engine.setup.dialog.fileChooser.title";
-    public static final String ENGINE_SETUP_DIALOG_FILE_FILTER_EXECUTABLE = "engine.setup.dialog.fileFilter.executable";
-    public static final String ENGINE_SETUP_DIALOG_FILE_FILTER_ALL = "engine.setup.dialog.fileFilter.all";
 
     public static final String ENGINE_SETUP_DIALOG_STATUS_SELECT_FILE = "engine.setup.dialog.status.selectFile";
     public static final String ENGINE_SETUP_DIALOG_STATUS_FILE_NOT_EXISTS = "engine.setup.dialog.status.fileNotExists";
@@ -594,11 +464,6 @@ public class LanguageKeys {
     public static final String ANNOTATION_MATE = "annotation.mate";
     public static final String ANNOTATION_CHECK = "annotation.check";
     public static final String ANNOTATION_DOUBLE_CHECK = "annotation.double_check";
-
-    // Слоны
-    public static final String ANNOTATION_TWO_BISHOPS = "annotation.twoBishops";
-    public static final String ANNOTATION_BISHOP_PAIR_WHITE_BLACK = "annotation.bishopPairWhiteBlack";
-    public static final String ANNOTATION_CENTER_CONTROL = "annotation.centerControl";
 
     // Диалог аннотаций
     public static final String ANNOTATION_DIALOG_TITLE = "annotation.dialog.title";
@@ -669,39 +534,15 @@ public class LanguageKeys {
     public static final String SAVE_GAME_DONT_SAVE = "main.saveGame.dontSave";
     public static final String SAVE_GAME_CANCEL = "main.saveGame.cancel";
 
-    public static final String SAVE_GAME_DIALOG_TITLE = "main.saveGame.dialog.title";
-    public static final String SAVE_GAME_DIALOG_HEADER = "main.saveGame.dialog.header";
-    public static final String SAVE_GAME_DIALOG_SAVE = "main.saveGame.dialog.save";
     public static final String BOOK_MODE_NO_SAVE = "main.saveGame.dialog.book.mode.no.save";
 
-    public static final String SAVE_GAME_PROMPT_WHITE = "main.saveGame.prompt.white";
-    public static final String SAVE_GAME_PROMPT_BLACK = "main.saveGame.prompt.black";
-    public static final String SAVE_GAME_PROMPT_WHITE_ELO = "main.saveGame.prompt.whiteElo";
-    public static final String SAVE_GAME_PROMPT_BLACK_ELO = "main.saveGame.prompt.blackElo";
-    public static final String SAVE_GAME_PROMPT_EVENT = "main.saveGame.prompt.event";
-    public static final String SAVE_GAME_PROMPT_SITE = "main.saveGame.prompt.site";
-    public static final String SAVE_GAME_PROMPT_ROUND = "main.saveGame.prompt.round";
-
-    public static final String SAVE_GAME_LABEL_WHITE = "main.saveGame.label.white";
-    public static final String SAVE_GAME_LABEL_BLACK = "main.saveGame.label.black";
-    public static final String SAVE_GAME_LABEL_RATING = "main.saveGame.label.rating";
-    public static final String SAVE_GAME_LABEL_EVENT = "main.saveGame.label.event";
-    public static final String SAVE_GAME_LABEL_SITE = "main.saveGame.label.site";
-    public static final String SAVE_GAME_LABEL_ROUND = "main.saveGame.label.round";
-
-    public static final String SAVE_GAME_SUCCESS = "main.saveGame.success";
-
     public static final String FEATURE_NOT_IMPLEMENTED = "main.feature.notImplemented";
-    public static final String PGN_LOAD_MESSAGE = "main.pgn.load";
-    public static final String PGN_SAVE_MESSAGE = "main.pgn.save";
-    public static final String DB_OPEN_MESSAGE = "main.db.open";
 
     // MainController messages
     public static final String MAIN_LOAD_GAME_EMPTY_TREE = "main.load.game.empty.tree";
     public static final String MAIN_LOADED_POSITION = "main.loaded.position";
     public static final String MAIN_PGN_EMPTY = "main.pgn.empty";
     public static final String MAIN_CLOSE_BUTTON = "main.close.button";
-    public static final String MAIN_NO_CHANGES = "main.no.changes";
     public static final String MAIN_GAME_SAVED_FILE = "main.game.saved.file";
     public static final String MAIN_SAVE_GAME_CHOICE_TITLE = "main.save.game.choice.title";
     public static final String MAIN_SAVE_GAME_CHOICE_HEADER = "main.save.game.choice.header";
@@ -721,8 +562,6 @@ public class LanguageKeys {
     public static final String MAIN_POSITION_SOLVE_HINT = "main.position.solve.hint";
     public static final String MAIN_REFRESHED_MSG = "main.refreshed.msg";
     public static final String MAIN_NO_ACTIVE_BROWSER_MSG = "main.no.active.browser.msg";
-    public static final String MAIN_UNKNOWN_PATH = "main.unknown.path";
-    public static final String MAIN_POSITION_LOADED = "main.position.loaded";
     public static final String MAIN_GAME_LOADED = "main.game.loaded";
 
     public static final String ABOUT_TITLE = "main.about.title";
@@ -800,8 +639,6 @@ public class LanguageKeys {
     public static final String EXPORT_ERROR_GAMES_EMPTY = "export.error.games.empty";
     public static final String EXPORT_ERROR_FILE_NULL = "export.error.file.null";
     public static final String EXPORT_ERROR_EXPORT_FAILED = "export.error.export.failed";
-    public static final String EXPORT_ERROR_NO_GAMES = "export.error.no.games";
-    public static final String EXPORT_ERROR_CREATE_DIR = "export.error.create.dir";
     public static final String EXPORT_ERROR_GAME_NULL = "export.error.game.null";
 
     // Import service errors
@@ -824,16 +661,12 @@ public class LanguageKeys {
     public static final String DONATE_DESCRIPTION = "donate.description";
     public static final String DONATE_HINT = "donate.hint";
     public static final String DONATE_CLOSE = "donate.close";
-    public static final String DONATE_PAYPAL = "donate.paypal";
     public static final String DONATE_COPY = "donate.copy";
-    public static final String DONATE_OPEN = "donate.open";
     public static final String DONATE_BITCOIN = "donate.bitcoin";
     public static final String DONATE_QR = "donate.qr";
     public static final String DONATE_QR_TITLE = "donate.qr.title";
     public static final String DONATE_QR_HINT = "donate.qr.hint";
-    public static final String DONATE_TOAST_COPIED_EMAIL = "donate.toast.copied.email";
     public static final String DONATE_TOAST_COPIED_BITCOIN = "donate.toast.copied.bitcoin";
-    public static final String DONATE_TOAST_OPEN_BROWSER = "donate.toast.open.browser";
     public static final String DONATE_TOAST_QR_ERROR = "donate.toast.qr.error";
 
     // Position setup dialog
@@ -904,6 +737,7 @@ public class LanguageKeys {
     public static final String SAVE_MSG_OPENING_FOUND = "save.msg.opening.found";
     public static final String SAVE_MSG_OPENING_NOT_FOUND = "save.msg.opening.not.found";
     public static final String SAVE_MSG_OPENING_ERROR = "save.msg.opening.error";
+    public static final String SAVE_MSG_OPENING_NOT_STANDARD_POSITION = "save.msg.opening.not.standard.position";
 
     // Help dialog
     public static final String SAVE_HELP_TITLE = "save.help.title";
@@ -930,7 +764,6 @@ public class LanguageKeys {
     public static final String PGN_BROWSER_DISK_SPACE_CHECK = "pgn.browser.disk.space.check";
     public static final String PGN_BROWSER_DISK_SPACE_INSUFFICIENT = "pgn.browser.disk.space.insufficient";
     public static final String PGN_BROWSER_PASTE_INTERRUPTED = "pgn.browser.paste.interrupted";
-    public static final String PGN_BROWSER_PASTE_ERROR = "pgn.browser.paste.error";
 
     // Progress messages
     public static final String PGN_BROWSER_COPY_PREPARING = "pgn.browser.copy.preparing";
@@ -944,6 +777,7 @@ public class LanguageKeys {
     public static final String PGN_BROWSER_PASTE_COMPLETE = "pgn.browser.paste.complete";
     public static final String PGN_BROWSER_PASTE_TARGET = "pgn.browser.paste.target";
     public static final String PGN_BROWSER_PASTE_PARTIAL = "pgn.browser.paste.partial";
+    public static final String PGN_BROWSER_DELETE_PARTIAL = "pgn.browser.delete.partial";
     public static final String PGN_BROWSER_PASTE_WRITING =  "pgn.browser.paste.writing";
     public static final String PGN_BROWSER_PASTE_READING_PROGRESS =  "pgn.browser.paste.reading.progress";
     public static final String PGN_BROWSER_PASTE_READING =  "pgn.browser.paste.reading";
@@ -954,7 +788,6 @@ public class LanguageKeys {
     public static final String INDEXING_STATUS_COMPLETE = "indexing.status.complete";
 
     // PGN Game Operation
-    public static final String PGN_OP_EDIT_SUCCESS = "pgn.op.edit.success";
     public static final String PGN_OP_DELETE_SUCCESS = "pgn.op.delete.success";
     public static final String PGN_OP_ADD_SUCCESS = "pgn.op.add.success";
     public static final String PGN_OP_DUPLICATE_SUCCESS = "pgn.op.duplicate.success";
@@ -981,7 +814,6 @@ public class LanguageKeys {
     public static final String INDEXING_DIALOG_GAMES_PROCESSED = "indexing.dialog.games.processed";
     public static final String INDEXING_DIALOG_COMPLETE = "indexing.dialog.complete";
     public static final String INDEXING_DIALOG_CANCEL = "indexing.dialog.cancel";
-    public static final String INDEXING_DIALOG_ERROR = "indexing.dialog.error";
     public static final String INDEXING_DIALOG_PROGRESS_FORMAT = "indexing.dialog.progress.format";
 
     // PGN File Browser - Table Columns
@@ -992,8 +824,8 @@ public class LanguageKeys {
     public static final String PGN_BROWSER_COLUMN_YEAR = "pgn.browser.column.year";
     public static final String PGN_BROWSER_COLUMN_EVENT = "pgn.browser.column.event";
     public static final String PGN_BROWSER_COLUMN_ECO = "pgn.browser.column.eco";
-    public static final String PGN_BROWSER_COLUMN_OPENING = "pgn.browser.column.opening";
     public static final String PGN_BROWSER_COLUMN_BODY = "pgn.browser.column.body";
+    public static final String PGN_BROWSER_COLUMN_MOVES = "pgn.browser.column.moves";
 
     // PGN Browser - Window
     public static final String PGN_BROWSER_TITLE = "pgn.browser.title";
@@ -1006,6 +838,8 @@ public class LanguageKeys {
     public static final String PGN_BROWSER_SEARCH_CLEAR = "pgn.browser.search.clear";
     public static final String PGN_BROWSER_SORTING = "pgn.browser.sorting";
     public static final String PGN_BROWSER_SORTED = "pgn.browser.sorted";
+    public static final String PGN_BROWSER_SEARCH_MOVES_LABEL = "pgn.browser.search.moves.label";
+    public static final String PGN_BROWSER_SEARCH_MOVES_PROMPT = "pgn.browser.search.moves.prompt";
 
     // PGN Browser - Status
     public static final String PGN_BROWSER_STATUS_LOADING = "pgn.browser.status.loading";
@@ -1018,20 +852,16 @@ public class LanguageKeys {
     public static final String PGN_BROWSER_STATUS_LOADING_INDEX = "pgn.browser.status.loading.index";
     public static final String PGN_BROWSER_STATUS_PARSING = "pgn.browser.status.parsing";
     public static final String PGN_BROWSER_STATUS_LOADING_MORE = "pgn.browser.status.loading.more";
-    public static final String PGN_BROWSER_STATUS_ALL_LOADED = "pgn.browser.status.all.loaded";
     public static final String PGN_BROWSER_STATUS_LOADED = "pgn.browser.status.loaded";
     public static final String PGN_BROWSER_STATUS_CHECKING_INDEX = "pgn.browser.status.checking.index";
     public static final String PGN_BROWSER_STATUS_LOADING_GAME =  "pgn.browser.status.loading.game";
     public static final String PGN_BROWSER_STATUS_READY_WITH_COUNT = "pgn.browser.status.ready_with_count";
     public static final String PGN_BROWSER_STATUS_ALL_LOADED_WITH_COUNT = "pgn.browser.status.all.loaded_with_count";
-    public static final String PGN_BROWSER_STATUS_LOADING_BODIES = "pgn.browser.status.loading.bodies";
-    public static final String PGN_BROWSER_STATUS_LOADING_BODIES_PROGRESS = "pgn.browser.status.loading.bodies.progress";
     public static final String PGN_BROWSER_STATUS_GAME_DELETED = "pgn.browser.status.game.deleted";
     public static final String PGN_BROWSER_MSG_GAME_DELETED = "gn.browser.msg.game.deleted";
     public static final String PGN_BROWSER_MSG_LOAD_ERROR = "pgn.browser.msg.load.error";
     public static final String PGN_BROWSER_MSG_COPY_SKIPPED_DELETED = "pgn.browser.msg.copy.skipped.deleted";
     public static final String PGN_BROWSER_MSG_COPY_SKIPPED_DELETED_WARNING = "pgn.browser.msg.copy.skipped.deleted.warning";
-    public static final String PGN_BROWSER_MSG_NO_GAMES_TO_COPY = "pgn.browser.msg.no.games.to.copy";
     public static final String PGN_BROWSER_MSG_FAILED_TO_LOAD_INDEX = "pgn.browser.msg.failed.to.load.index";
     public static final String PGN_BROWSER_MSG_INVALID_PGN_FORMAT_NO_HEADERS = "pgn.browser.msg.invalid.pgn.format.no.headers";
 
@@ -1067,7 +897,6 @@ public class LanguageKeys {
     public static final String PGN_BROWSER_MSG_COPY_SUCCESS = "pgn.browser.msg.copy.success";
     public static final String PGN_BROWSER_MSG_PASTE_SUCCESS =  "pgn.browser.msg.paste.success";
     public static final String PGN_BROWSER_MSG_DELETE_SUCCESS = "pgn.browser.msg.delete.success";
-    public static final String PGN_BROWSER_MSG_DUPLICATE_SUCCESS = "pgn.browser.msg.duplicate.success";
     public static final String PGN_BROWSER_STATUS_ERROR_LOADING =  "pgn.browser.status.error.loading";
     public static final String PGN_BROWSER_STATUS_OPERATION_FINISHED =  "pgn.browser.status.operation.finished";
     public static final String PGN_BROWSER_MSG_DELETE_ERROR =  "pgn.browser.msg.delete.error";
@@ -1088,18 +917,9 @@ public class LanguageKeys {
     public static final String PGN_BROWSER_DELETING_PROCEED = "pgn.browser.deleting.poe";
     public static final String PGN_BROWSER_DELETED = "pgn.browser.deleted";
 
-    public static final String PGN_BROWSER_STATUS_NO_GAMES_DELETED = "pgn.browser.status.no.games.deleted";
-    public static final String PGN_BROWSER_MSG_DELETE_FAILED  = "pgn.browser.msg.delete.failed";
-    public static final String PGN_BROWSER_UPDATING_INDEX  = "pgn.browser.updating.index";
-    public static final String PGN_BROWSER_UPDATING_TABLE  = "pgn.browser.updating.table";
-    public static final String PGN_BROWSER_MSG_DELETE_SUCCESS_TIME  = "pgn.browser.msg.delete.success.time";
-
     public static final String PGN_BROWSER_DUPLICATING = "pgn.browser.duplicating";
-    public static final String PGN_BROWSER_COPYING = "pgn.browser.copying";
     public static final String PGN_BROWSER_PASTING = "pgn.browser.pasting";
     public static final String PGN_BROWSER_PASTED = "pgn.browser.pasted";
-    public static final String PGN_BROWSER_REPACKING = "pgn.browser.repacking";
-    public static final String PGN_BROWSER_REPACK_COMPLETE = "pgn.browser.repack.complete";
     public static final String PGN_BROWSER_START_DELETING = "pgn.browser.start.deleting";
 
     // PGN Browser - Confirm
@@ -1110,7 +930,6 @@ public class LanguageKeys {
     public static final String PGN_BROWSER_CONFIRM_PASTE_COUNT = "pgn.browser.confirm.paste.count";
     public static final String PGN_BROWSER_CONFIRM_PASTE_FREE_SPACE = "pgn.browser.confirm.paste.free.space";
     public static final String PGN_BROWSER_CONFIRM_PASTE_INFO = "pgn.browser.confirm.paste.info";
-    public static final String PGN_BROWSER_CONFIRM_PASTE_YES = "pgn.browser.confirm.paste.yes";
     public static final String PGN_BROWSER_CONFIRM_PASTE_NO = "pgn.browser.confirm.paste.no";
     public static final String PGN_BROWSER_CONFIRM_REPACK_TITLE = "pgn.browser.confirm.repack.title";
     public static final String PGN_BROWSER_CONFIRM_REPACK_HEADER = "pgn.browser.confirm.repack.header";
@@ -1161,16 +980,12 @@ public class LanguageKeys {
     // Indexing
     public static final String INDEXING_STATUS_SCANNING_FILE = "indexing.status.scanning.file";
     public static final String INDEXING_STATUS_CREATING_INDEX = "indexing.status.creating.index";
-    public static final String INDEXING_STATUS_PREPARING_FILE = "indexing.status.preparing.file";
     public static final String INDEXING_STATUS_SCANNING_GAMES = "indexing.status.scanning.games";
     public static final String INDEXING_STATUS_PROCESSED = "indexing.status.processed";
-    public static final String INDEXING_STATUS_PREPARING_ADD_DELETED = "indexing.status.preparing.add.deleted";
 
     // File Preparation
     public static final String PREPARE_STATUS_SCANNING = "prepare.status.scanning";
     public static final String PREPARE_STATUS_PROCESSED = "prepare.status.processed";
-    public static final String PREPARE_STATUS_BUILDING = "prepare.status.building";
-    public static final String PREPARE_STATUS_BUILDING_BLOCKS = "prepare.status.building.blocks";
     public static final String PREPARE_STATUS_SAVING = "prepare.status.saving";
     public static final String PREPARE_STATUS_COMPLETE = "prepare.status.complete";
 
@@ -1227,7 +1042,6 @@ public class LanguageKeys {
     public static final String WDL_WIN = "wdl.win";
     public static final String WDL_DRAW = "wdl.draw";
     public static final String WDL_LOSS = "wdl.loss";
-    public static final String WDL_FOR = "wdl.for";
 
     //batch
     public static final String PGN_BATCH_EXCEPTION_LIMIT = "pgn.batch.exception.limit";
@@ -1240,9 +1054,6 @@ public class LanguageKeys {
     public static final String BOOK_CREATE_FILE_FILTER_PGN = "book.create.file.filter.pgn";
     public static final String BOOK_CREATE_FILE_FILTER_BIN = "book.create.file.filter.bin";
     public static final String BOOK_CREATE_SAVE_DIALOG_TITLE = "book.create.save.dialog.title";
-    public static final String BOOK_CREATE_DEFAULT_NAME = "book.create.default.name";
-    public static final String BOOK_CREATE_INDEXING_NEEDED = "book.create.indexing.needed";
-    public static final String BOOK_CREATE_INDEXING_START = "book.create.indexing.start";
     public static final String BOOK_CREATE_BUILDING = "book.create.building";
     public static final String BOOK_CREATE_BUILDING_PROGRESS = "book.create.building.progress";
     public static final String BOOK_CREATE_COMPLETE = "book.create.complete";
@@ -1258,7 +1069,6 @@ public class LanguageKeys {
     public static final String MEMORY_WARNING_CANCEL = "memory.warning.cancel";
 
     // ========== BOOK CREATE - STATUS ==========
-    public static final String BOOK_CREATE_STATUS_PROCESSING = "book.create.status.processing";
     public static final String BOOK_CREATE_STATUS_BUILDING  = "book.create.status.building";
     public static final String BOOK_CREATE_STATUS_WRITING   = "book.create.status.writing";
     public static final String BOOK_CREATE_STATUS_COMPLETE  = "book.create.status.complete";
@@ -1307,4 +1117,25 @@ public class LanguageKeys {
     public static final String BOOK_BUILD_ASSEMBLING = "multigame.book.build.assembling";
     public static final String BOOK_BUILD_WRITING = "multigame.book.build.writing";
     public static final String BOOK_BUILD_DONE = "multigame.book.build.done";
+
+    // ========== ПАПКИ ПАРТИЙ И ПОЗИЦИЙ ==========
+    public static final String PREFERENCES_GAMES_DIRECTORY = "preferences.games.directory";
+    public static final String PREFERENCES_SELECT_GAMES_DIR = "preferences.select.games.dir";
+    public static final String PREFERENCES_POSITIONS_DIRECTORY = "preferences.positions.directory";
+    public static final String PREFERENCES_SELECT_POSITIONS_DIR = "preferences.select.positions.dir";
+
+    // ======== Конвертация полиглот книги в пгн формат ========
+    public static final String MENU_BOOKS_SAVE_AS_PGN = "menu.books.saveAsPgn";
+    public static final String BOOK_PGN_EVENT = "book.pgn.event";
+    public static final String BOOK_PGN_SITE = "book.pgn.site";
+    public static final String BOOK_PGN_NO_BOOK = "book.pgn.no.book";
+    public static final String BOOK_PGN_CONVERTING = "book.pgn.converting";
+    public static final String BOOK_PGN_STARTING = "book.pgn.starting";
+    public static final String BOOK_PGN_STATUS = "book.pgn.status";
+    public static final String BOOK_PGN_COPIED = "book.pgn.copied";
+    public static final String BOOK_PGN_SAVED = "book.pgn.saved";
+    public static final String BOOK_PGN_ERROR = "book.pgn.error";
+    public static final String BOOK_PGN_CANCELLED = "book.pgn.canceled";
+    public static final String BOOK_PGN_BUSY = "book.pgn.busy";
+    public static final String BOOK_PGN_COMMENT_FOR_MOVE = "book.pgn.comment.for.move";
 }

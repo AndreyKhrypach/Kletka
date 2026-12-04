@@ -59,7 +59,7 @@ class BoardReconstructorTest {
         mainLine.setParentNodeRef(rootNode);
         rootNode.getSubVariations().add(mainLine);
 
-        pathBuilder = new PathBuilder(rootVariation, mainLine);
+        pathBuilder = new PathBuilder();
         reconstructor = new BoardReconstructor(pathBuilder, initialBoard, false);
     }
 

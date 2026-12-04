@@ -31,6 +31,14 @@
 - 🚀 **多对局加载到 Polyglot 开局库** — 在 PGN 浏览器中选择对局，按 Enter — 开局库即时创建并加载（最多 10,000 个对局）
 - 🧹 **批量清除 PGN 中的注释** — 流式处理大型文件（~1 GB 约 2.5 分钟），不加载到内存
 - ⚙️ **JVM 动态内存分配** — 应用自动适应可用 RAM（4/8/16/32 GB）
+- 🌳 **将 Polyglot 开局库导出为变着树** — 将 `.bin` 开局库转换为可完整导航的 PGN 树（已在 220,000+ 节点上验证）
+- 📊 **PGN 浏览器中的「走法」列** — 表格现在显示 `ECO`，然后是 `走法`，取代原来的开局名称列
+- 🔎 **按走法步数筛选对局** — 对局筛选新增 `走法` 字段
+- 🗂️ **局面和对局使用独立文件夹** — 可在设置中配置；保存对话框会打开对应的文件夹
+- 🏷️ **保存局面时保留元数据** — 棋手、赛事、日期和结果等标签会写入导出的 PGN（Ctrl+Shift+E）
+- 🧭 **重建变着树** — 在着法记录中通过鼠标右键上下文菜单
+- ♟️ **分析时引擎显示兵升变**
+- 🈶 **CJK 字体提示** — 中文界面需要 Noto CJK（见 *文件编码与字体*）
 - 🔍 使用 **Stockfish** (UCI 引擎) 进行局面分析
 - 🎨 可定制的棋盘主题
 - 📋 **复制局面** 为 FEN + ASCII 格式 (Ctrl+Shift+P)
@@ -57,7 +65,7 @@
 
 **macOS:**
 - [Kletka 教程: 在 macOS 上安装](https://www.youtube.com/watch?v=JBtitIr7mF8)
-- [Kletka 教程: 在 macOS 上设置  Stockfish](https://www.youtube.com/watch?v=v29AsFNnBEc)
+- [Kletka 教程: 在 macOS 上设置 Stockfish](https://www.youtube.com/watch?v=v29AsFNnBEc)
 
 ---
 
@@ -89,6 +97,7 @@ Kletka 允许您直接将走法添加到已加载的开局库中：
 - 按 **Alt+Z** — 撤销最后添加的走法
 - **书籍 → 保存书籍** (Ctrl+Shift+S) — 将更改应用到 `.bin` 文件
 - **书籍 → 卸载书籍** (Ctrl+Shift+C) — 卸载开局库
+- 在 **BOOK** 模式下，黑方走法使用省略号显示：`1… e5`，而不是 `1. e5`。
 
 ### 将变例树导出为 Polyglot 开局库：
 
@@ -126,6 +135,39 @@ Kletka 允许您直接将走法添加到已加载的开局库中：
 
 如果已加载的开局库有未保存的更改，将显示 **保存 / 不保存 / 取消** 对话框（临时开局库总是显示提示）。
 
+### 将 Polyglot 开局库导出为变着树：
+
+**必须先加载 Polyglot 开局库**。Kletka 在此对话框中不会请求 `.bin` 文件 — 它转换当前已打开的开局库。
+
+1. 加载开局库：**书籍 → 加载书籍** 并选择 `.bin` 文件
+2. 进入 **书籍 → 将书籍另存为 PGN...**
+3. 选择目标文件夹和文件名
+
+转换在后台线程执行并显示进度指示器。完成后 Kletka 只提示文件已保存 — 仅此而已。**PGN 文件不会自动打开：** 程序仍停留在 BOOK 模式并使用同一个已加载的开局库，直到您自己打开保存的文件（**文件 → 打开**）。生成的 `.pgn` 会以普通变着树的形式在着法记录模式中打开。
+
+转换参数：分支宽度 10，每行上限 60 个半回合，每个根变着的节点预算 200,000，检测转置。220,000 节点的开局库可转换为普通树，而 `bin → pgn → bin` 往返转换不丢失任何数据。
+
+### PGN 复制按钮：
+
+着法记录下方有两个按钮，可将整个变着树复制为 PGN 文本 — 便于快速转发、发送给他人或粘贴到文档中：
+
+- **复制 PGN** — 纯文本 PGN（棋子用字母：`Nf3`、`Qxd5`）
+- **复制 PGN (Unicode)** — 相同 PGN，但用 Unicode 棋子符号代替字母（`♘f3`、`♕xd5`），适用于目标文本更适合图形记谱的场合
+
+两个按钮对任何已打开的树都有效 — 无论是已分析的对局，还是您刚从 Polyglot 开局库保存的树。
+
+#### 大型树的着法记录
+
+- 超过 **5,000 个节点** 时，着法记录切换为惰性（「窗口式」）模式：打印从根到当前走法的路径，以及该路径每个节点上备选变着的预览。
+- **▼ 还有 20** 向前扩展窗口；5,000 节点以内的对局仍和以前一样完整渲染。
+- 变着列表带树形缩进（`├─` / `└─`）和指向父走法的垂直引导线；`▸` 展开变着尾部（最多 8 步），点击走法可导航，`(+N)` 打开变着选择对话框。
+- 即使选择了根部的备选分支，主线仍以粗体高亮。
+- 着法记录自动跟随当前走法滚动，视口留出 20% 的余量。
+- **在着法记录上右键 → 重建变着树** — 根据当前 PGN 重新构建树。
+- 深层嵌套：变着窗口一次显示一层 — 更深的支线通过导航到达。
+
+**限制：** 对于超过 5,000 节点的树，PGN 不会在每次更改时从树重建。在此类树中所做的注释只有通过显式**保存**才会写入文件。在 BOOK 模式下注释被禁用。
+
 ### 书籍的系统要求
 
 Kletka 的开局书功能需要以下环境：
@@ -141,16 +183,18 @@ Kletka 的开局书功能需要以下环境：
 **注意：** 如果您从命令行运行 Kletka，请使用：
 
 ```bash
-java --add-opens java.base/sun.nio.ch=ALL-UNNAMED \
---add-opens java.base/sun.misc=ALL-UNNAMED \
--jar Kletka.jar
+java --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.base/sun.misc=ALL-UNNAMED -jar Kletka-1.9.0.jar
 ```
 
 这些参数对于使用内存映射文件进行快速 Polyglot 开局库操作是必需的。
 
-**内存：** Kletka 使用 JVM 动态内存分配（`-XX:MaxRAMPercentage=70.0`），自动适应可用 RAM。从大型 PGN 文件创建 Polyglot 开局库时，可能会显示内存不足警告 — 根据文件中的对局数量进行估算。
+**内存：** Kletka 使用 JVM 动态内存分配 — `-XX:MaxRAMPercentage=70.0` 和 `-XX:InitialRAMPercentage=20.0`，而不是固定的 `-Xmx`。应用自动适应可用 RAM，无需任何配置。从大型 PGN 文件创建 Polyglot 开局库时，可能会显示内存不足警告 — 根据文件中的对局数量进行估算。
 
-### 🔧 技术细节：内存映射文件
+**要求：** 对于超过 500,000 个对局的数据库，建议 **≥ 8 GB RAM**。
+
+**测试配置 (1.9.0)：** 本次发布在 16 GB RAM 的机器上（Windows 与 Debian Linux）进行了测试。在内存更少的系统上，应用仍使用动态堆分配（`MaxRAMPercentage=70`），但此类配置未纳入本次发布的测试范围 — 处理大型 PGN 文件时可能会出现内存不足警告或性能下降。
+
+### 技术细节：内存映射文件
 
 Kletka 使用 **内存映射文件** (`MappedByteBuffer`) 实现极快的 Polyglot 开局库操作，即使在 HDD 上也是如此。
 
@@ -163,14 +207,14 @@ sun.misc.Unsafe.invokeCleaner(mappedByteBuffer);
 这会立即释放操作系统级别的文件锁定。
 
 **这对您意味着什么：**
-- ✅ 卸载开局库后可以安全地**删除**或**移动** `.bin` 文件
+- ✅ 卸载开局库后可以安全地**删除**和**移动** `.bin` 文件
 - ✅ 可以将开局库文件**替换**为新文件
 - ✅ 在 Windows 上不会再出现"文件被另一个进程占用"的错误
 
 ### Linux：Wayland 焦点修复
 
 在 Debian Trixie / Ubuntu 24.04+ / Fedora 41+ 上使用 Wayland 时，对话框可能无法获得焦点（键盘可以工作，但鼠标无法工作）。
-这是 已知的 JavaFX + Wayland bug，跟踪于 [JDK-8353643](https://bugs.openjdk.org/browse/JDK-8353643)。
+这是已知的 JavaFX 17 bug，跟踪于 [JDK-8353643](https://bugs.openjdk.org/browse/JDK-8353643)。
 
 我们在 Kletka 中修复了它：
 
@@ -180,7 +224,9 @@ sun.misc.Unsafe.invokeCleaner(mappedByteBuffer);
 
 - 移除了对 -Djdk.gtk.version=2 标志的依赖（现在支持纯 GTK 3 + Wayland）。
 
-结果： 对话框现在在 Wayland 上的工作方式与 Windows/macOS 完全相同 — 不再需要按 Tab 的临时解决方案。
+结果：对话框现在在 Wayland 上的工作方式与 Windows/macOS 完全相同 — 不再需要按 Tab 的临时解决方案。
+
+这是已知的 JavaFX + Wayland bug，跟踪于 [JDK-8353643](https://bugs.openjdk.org/browse/JDK-8353643)。
 
 ---
 
@@ -212,9 +258,9 @@ sun.misc.Unsafe.invokeCleaner(mappedByteBuffer);
 
 ## 🔄 自动更新检查
 
-启动时，Kletka 向 GitHub API 发送 一个 HTTPS 请求 以检查新版本。如果有可用更新，顶部菜单会出现 🔄 图标。点击后打开发布页面。
+启动时，Kletka 向 GitHub API 发送一个 HTTPS 请求以检查新版本。如果有可用更新，顶部菜单会出现 🔄 图标。点击后打开发布页面。
 
-- 匿名： 只发送 User-Agent（Kletka-UpdateChecker）和 IP 地址（与任何 HTTPS 请求一样）。
+- 匿名：只发送 User-Agent（Kletka-UpdateChecker）和 IP 地址（与任何 HTTPS 请求一样）。
 
 - 不收集任何个人数据。
 
@@ -301,38 +347,87 @@ Kletka 当前使用 **Java 17** + **JavaFX 17**。
 
 ---
 
+## ⚙️ 设置与配置文件位置
+
+### 局面和对局的文件夹
+
+**设置**中有两个独立的目标文件夹：
+
+- **局面文件夹** — *将局面保存为 PGN* 的默认文件夹（Ctrl+Shift+E）
+- **对局文件夹** — 保存和导出对局的默认文件夹
+
+保存对话框会打开与内容类型匹配的文件夹，因此局面和对局不再混在同一个目录中。
+
+### 配置文件位置
+
+| 操作系统 | 路径 | 大小写 |
+|---|---|---|
+| Windows | `%APPDATA%\Kletka\config.properties` | `Kletka` |
+| Linux | `~/.config/kletka/config.properties` | `kletka`，小写 |
+| macOS | `~/Library/Application Support/Kletka/config.properties` | `Kletka` |
+
+在 Linux 上目录以小写字母创建 — 这与代码一致且是有意为之（重命名会导致现有用户丢失设置）。
+
+### 语言切换
+
+界面语言在**应用重启后**生效。运行时（动态）语言切换已被有意移除；受支持的流程是在设置中更改语言后重启 Kletka。
+
+### 开局识别
+
+对于已加载的局面或手动摆放的局面，**不会**识别开局（ECO）：没有起始局面检查，因此任意局面永远不会被标记为某个开局名称。
+
+## 🔤 文件编码与字体
+
+### PGN 编码
+
+- PGN 文件以 **UTF-8** 读取。
+- 对于 ChessBase 生成的文件（Windows-1251）有**编码自动检测**，已在 **1.8.1** 中修复。
+- 问题症状：西里尔字母显示为 `???` 或乱码。如果仍然出错 — 请在问题报告中附上文件的一小段并说明您的操作系统。
+
+### CJK 字体
+
+中文界面需要 CJK 字体。在 Debian/Ubuntu 上缺少时，字符会显示为「方块」：
+
+```bash
+sudo apt install fonts-dejavu-core fonts-noto-cjk
+```
+
+### 区域设置 (Locale)
+
+在 Linux 上请确保区域设置为 UTF-8（`LANG=ru_RU.UTF-8`、`en_US.UTF-8` 或 `zh_CN.UTF-8`）。非 UTF-8 区域设置可能破坏文本渲染。
+
 ## 📦 安装
 
 ### Windows
 从 [Releases](https://github.com/AndreyKhrypach/Kletka/releases) 页面下载 `Kletka.exe` 并运行安装程序。
 
 ### macOS
+从 [Releases](https://github.com/AndreyKhrypach/Kletka/releases) 页面下载 `Kletka.dmg`，打开并将 `Kletka.app` 拖入 `Applications`（应用程序）文件夹。
 
-从 [Releases](https://github.com/AndreyKhrypach/Kletka/releases) 页面下载适用于您处理器的 .dmg：
+- **Apple Silicon (M1/M2/M3... MacBook Air/Pro)：** `Kletka-1.9.0-air.dmg`
+- **Intel (x86_64)：** `Kletka-1.9.0-intel.dmg`
 
-- Apple Silicon (M1/M2/M3... MacBook Air/Pro): Kletka-1.8.0-air.dmg
+⚠️ macOS 重要提示：安装新版本前，请从 Applications 中删除旧版「Kletka」。由于 macOS 处理 app bundle 的方式，覆盖安装可能导致设置或文件关联出现问题。
 
-- Intel (x86_64): Kletka-1.8.0-intel.dmg
+**未签名的应用 /「Kletka 已损坏，无法打开」：** 该构建未经过公证，因此 macOS 会在首次启动时阻止它。请在 **系统设置 → 隐私与安全性 → 仍要打开** 中允许一次，或手动移除隔离标记：
 
-打开 .dmg，将 Kletka.app 拖入 Applications（应用程序）文件夹。
-
-⚠️ macOS 重要提示： 安装新版本前，请从 Applications 中删除旧版「Kletka」。
+```bash
+xattr -d com.apple.quarantine /Applications/Kletka.app
+```
 
 ### Linux (Debian/Ubuntu)
-
-从 [Releases](https://github.com/AndreyKhrypach/Kletka/releases) 页面下载 `Kletka.deb`
+从 [Releases](https://github.com/AndreyKhrypach/Kletka/releases) 页面下载 `kletka.deb`
 
 ```bash
 sudo dpkg -i kletka*.deb
 ```
 
 ### Linux (Fedora / RHEL / Rocky / Alma / openSUSE)
-从 [Releases](https://github.com/AndreyKhrypach/Kletka/releases) 页面下载 `Kletka.rpm`
+从 [Releases](https://github.com/AndreyKhrypach/Kletka/releases) 页面下载 `kletka.rpm`
 
 ```bash
 sudo dnf install kletka*.rpm
 ```
----
 
 ## 🛠️ 从源码构建
 
@@ -376,11 +471,12 @@ mvn clean package -P linux-rpm
 mvn clean package -P mac
 ```
 
-RPM 构建注意事项： 构建机器上必须安装 rpm-build：
+RPM 构建注意事项：构建机器上必须安装 rpm-build：
 
 ```bash
 sudo dnf install rpm-build
 ```
+
 ---
 
 ## 🧠 配置 Stockfish
@@ -418,6 +514,15 @@ brew install stockfish
 然后在 Kletka 中，进入 **引擎 → 配置引擎** 并选择 stockfish 二进制文件。
 
 ---
+
+## 🧑‍💻 面向开发者
+
+- **`BookToPgnConverter`** — 流式 Polyglot→PGN 转换器：宽度 10，上限 60 个半回合，每个根变着的节点预算 200,000，检测转置。`bin → pgn → bin` 往返无损失。
+- **`LongLongMap`** — 紧凑的开放寻址哈希表 `long → long`，在热点路径中替代 `HashMap<Long, Long>`。
+- **代码清理：** 140 个编译器警告 → 7 个（其余为有意保留）；移除了未使用的语言键。
+- **语言切换**在重启后生效 — 动态切换已被有意移除。
+- **SQLite 的设置占位符**已标记为 2.0 的预留。
+- **着法记录处理链：** `PgnFileBrowser.loadGame` / `editSelectedGame` 不再调用 `PgnParser.parse()`（头部通过逐行扫描读取）；树只在 `parseToGameTree` 中构建一次。`plyCount` 取自 `[PlyCount]` 头部，缺失时取主线的长度。`nodeUuid` 由 `AtomicLong` 计数器生成（16 位十六进制），替代 `UUID.randomUUID()`。`MoveParser` 改为手动解析 SAN（每步不再使用 `Pattern.compile` / `replaceAll`），并避免在 `log.trace` 参数中提前调用 `board.getFen()`。`HashUtils` 在解析线程中计算；诊断计时改为 `debug` 级别。
 
 ## 📄 许可证
 

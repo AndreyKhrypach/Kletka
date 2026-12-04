@@ -314,16 +314,17 @@ public class PgnBrowserManager {
             }
 
             List<String> pgnContents = new ArrayList<>();
-            PgnFileEditor editor = new PgnFileEditor(sourceBrowser.getPgnPath(), sourceBrowser.getCurrentIndex());
-
-            for (GameIndexEntry entry : activeEntries) {
-                try {
-                    String pgn = editor.readGame(entry);
-                    if (pgn != null && !pgn.isEmpty()) {
-                        pgnContents.add(pgn);
+            try (PgnFileEditor editor = new PgnFileEditor(
+                    sourceBrowser.getPgnPath(), sourceBrowser.getCurrentIndex())) {
+                for (GameIndexEntry entry : activeEntries) {
+                    try {
+                        String pgn = editor.readGame(entry);
+                        if (pgn != null && !pgn.isEmpty()) {
+                            pgnContents.add(pgn);
+                        }
+                    } catch (Exception e) {
+                        log.error("Failed to read game {}: {}", entry.getId(), e.getMessage());
                     }
-                } catch (Exception e) {
-                    log.error("Failed to read game {}: {}", entry.getId(), e.getMessage());
                 }
             }
 
@@ -500,12 +501,11 @@ public class PgnBrowserManager {
 
         // ========== ИСПОЛЬЗУЕМ BATCH ОПЕРАЦИЮ ==========
         PgnBatchOperation batchOp = new PgnBatchOperation(targetPath, targetIndex);
-        PgnFileEditor sourceEditor = new PgnFileEditor(content.sourceFile(), null);
 
         // Собираем все PGN содержимое в список
         List<String> pgnContents = new ArrayList<>(total);
 
-        try {
+        try (PgnFileEditor sourceEditor = new PgnFileEditor(content.sourceFile(), null)) {
             // Читаем все партии из исходного файла
             if (showProgress) {
                 progressDialog.updateProgress(0.1,
@@ -588,7 +588,7 @@ public class PgnBrowserManager {
             return result.successful();
 
         } catch (Exception e) {
-            String errorMessage = e.getMessage();
+            String errorMessage = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
             if (!errorMessage.contains(lang.get(PGN_BROWSER_DISK_SPACE_ERROR))) {
                 errorMessage = String.format(lang.get(PGN_BROWSER_PASTE_INTERRUPTED),
                         pgnContents.size(), e.getMessage());

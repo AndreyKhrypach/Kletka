@@ -307,61 +307,66 @@ public class VariationTreeTraverser {
     public <T> T traverseForPgn(RootNode rootNode, Variation mainLine, VariationTreeVisitor<T> visitor) {
         log.trace("traverseForPgn - mainLine = {}", mainLine != null ? mainLine.getName() : "null");
 
-        visitor.visitRootStart(rootNode);
+        alreadyVisitedInVariation = new HashSet<>();
+        try {
+            visitor.visitRootStart(rootNode);
 
-        // 1. Находим главную линию на корне
-        Variation mainLineVar = null;
-        for (Variation var : rootNode.getSubVariations()) {
-            if (var.isMainLine()) {
-                mainLineVar = var;
-                break;
+            // 1. Находим главную линию на корне
+            Variation mainLineVar = null;
+            for (Variation var : rootNode.getSubVariations()) {
+                if (var.isMainLine()) {
+                    mainLineVar = var;
+                    break;
+                }
             }
-        }
 
-        if (mainLineVar == null && !rootNode.getSubVariations().isEmpty()) {
-            mainLineVar = rootNode.getSubVariations().get(0);
-            mainLineVar.setMainLine(true);
-        }
+            if (mainLineVar == null && !rootNode.getSubVariations().isEmpty()) {
+                mainLineVar = rootNode.getSubVariations().get(0);
+                mainLineVar.setMainLine(true);
+            }
 
-        if (mainLineVar == null || mainLineVar.isEmpty()) {
+            if (mainLineVar == null || mainLineVar.isEmpty()) {
+                visitor.visitRootEnd(rootNode);
+                return visitor.getResult();
+            }
+
+            visitor.visitMainLineStart(mainLineVar);
+
+            List<ParentNode> mainLineMoves = mainLineVar.getMoves();
+
+            if (!mainLineMoves.isEmpty() && mainLineMoves.get(0) instanceof MoveNode firstMove) {
+                int absolutePly = firstMove.getAbsolutePly();
+                boolean isWhiteMove = (absolutePly % 2 == 1);
+                int moveNumber = (absolutePly + 1) / 2;
+
+                // Выводим первый ход
+                visitor.visitMainLineMove(firstMove, moveNumber, isWhiteMove, true);
+
+                // Root variations
+                List<Variation> rootVariations = new ArrayList<>();
+                for (Variation var : rootNode.getSubVariations()) {
+                    if (!var.isMainLine() && !var.isEmpty()) {
+                        rootVariations.add(var);
+                    }
+                }
+                if (!rootVariations.isEmpty()) {
+                    visitor.visitRootVariationsStart(rootNode, rootVariations);
+                    for (Variation var : rootVariations) {
+                        traverseRootVariation(var, visitor);
+                    }
+                    visitor.visitRootVariationsEnd(rootNode);
+                }
+
+                // Рекурсивно обрабатываем всю цепочку начиная с firstMove
+                processMainLineForPgn(firstMove, visitor);
+            }
+
+            visitor.visitMainLineEnd(mainLineVar);
             visitor.visitRootEnd(rootNode);
             return visitor.getResult();
+        } finally {
+            alreadyVisitedInVariation = null;
         }
-
-        visitor.visitMainLineStart(mainLineVar);
-
-        List<ParentNode> mainLineMoves = mainLineVar.getMoves();
-
-        if (!mainLineMoves.isEmpty() && mainLineMoves.get(0) instanceof MoveNode firstMove) {
-            int absolutePly = firstMove.getAbsolutePly();
-            boolean isWhiteMove = (absolutePly % 2 == 1);
-            int moveNumber = (absolutePly + 1) / 2;
-
-            // Выводим первый ход
-            visitor.visitMainLineMove(firstMove, moveNumber, isWhiteMove, true);
-
-            // Root variations
-            List<Variation> rootVariations = new ArrayList<>();
-            for (Variation var : rootNode.getSubVariations()) {
-                if (!var.isMainLine() && !var.isEmpty()) {
-                    rootVariations.add(var);
-                }
-            }
-            if (!rootVariations.isEmpty()) {
-                visitor.visitRootVariationsStart(rootNode, rootVariations);
-                for (Variation var : rootVariations) {
-                    traverseRootVariation(var, visitor);
-                }
-                visitor.visitRootVariationsEnd(rootNode);
-            }
-
-            // Рекурсивно обрабатываем всю цепочку начиная с firstMove
-            processMainLineForPgn(firstMove, visitor);
-        }
-
-        visitor.visitMainLineEnd(mainLineVar);
-        visitor.visitRootEnd(rootNode);
-        return visitor.getResult();
     }
 
     /**
@@ -438,6 +443,19 @@ public class VariationTreeTraverser {
             }
 
             if (alreadyVisitedInVariation != null && alreadyVisitedInVariation.contains(node)) {
+                // Узел уже напечатан как next предыдущего — печатать нельзя,
+                // но его СОБСТВЕННЫЕ альтернативы ещё не выведены.
+                ParentNode nextOfNode = moveNode.getNext();
+                for (Variation subVar : moveNode.getSubVariations()) {
+                    if (subVar == null || subVar.isMainLine() || subVar.isEmpty()) continue;
+                    ParentNode firstNode = subVar.getFirstNode();
+                    if (firstNode == null || firstNode.isRoot()) continue;
+                    if (nextOfNode != null && !nextOfNode.isRoot()
+                            && firstNode.getUciMove().equals(nextOfNode.getUciMove())) {
+                        continue;   // continuation — уже выведен как next
+                    }
+                    traverseVariation(subVar, depth + 1, moveNode, visitor);
+                }
                 continue;
             }
 

@@ -37,12 +37,11 @@ public class LanguageManager {
 
     private static final Logger log = LoggerFactory.getLogger(LanguageManager.class);
 
-    private static LanguageManager instance;
+    private static volatile LanguageManager instance;
 
     @Getter
     private Language currentLanguage;
     private final Map<String, Language> languages = new HashMap<>();
-    private final List<LanguageChangeListener> listeners = new ArrayList<>();
 
     private LanguageManager() {
         registerLanguage(new RuLanguage());
@@ -57,10 +56,17 @@ public class LanguageManager {
     }
 
     public static LanguageManager getInstance() {
-        if (instance == null) {
-            instance = new LanguageManager();
+        LanguageManager local = instance;
+        if (local == null) {
+            synchronized (LanguageManager.class) {
+                local = instance;
+                if (local == null) {
+                    local = new LanguageManager();
+                    instance = local;
+                }
+            }
         }
-        return instance;
+        return local;
     }
 
     private void registerLanguage(Language language) {
@@ -72,7 +78,6 @@ public class LanguageManager {
         if (newLang != null && newLang != currentLanguage) {
             currentLanguage = newLang;
             AppPreferences.saveLanguage(code);
-            notifyListeners(); // если есть
         }
     }
 
@@ -86,15 +91,5 @@ public class LanguageManager {
 
     public String get(String key, Object... args) {
         return String.format(currentLanguage.get(key), args);
-    }
-
-    private void notifyListeners() {
-        for (LanguageChangeListener listener : listeners) {
-            listener.onLanguageChanged();
-        }
-    }
-
-    public interface LanguageChangeListener {
-        void onLanguageChanged();
     }
 }

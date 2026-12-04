@@ -1243,9 +1243,7 @@ public class PositionSetupDialog {
         javafx.animation.FadeTransition fadeOut = new javafx.animation.FadeTransition(javafx.util.Duration.millis(300), notification);
         fadeOut.setFromValue(1);
         fadeOut.setToValue(0);
-        fadeOut.setOnFinished(e -> {
-            rootPane.getChildren().remove(overlayPane);
-        });
+        fadeOut.setOnFinished(e -> rootPane.getChildren().remove(overlayPane));
 
         fadeIn.setOnFinished(e -> pause.play());
         pause.setOnFinished(e -> fadeOut.play());

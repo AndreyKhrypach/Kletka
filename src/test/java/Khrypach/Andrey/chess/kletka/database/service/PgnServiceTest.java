@@ -46,12 +46,11 @@ class PgnServiceTest {
     Path tempDir;
 
     private PgnService pgnService;
-    private GameRepository repository;
     private final LanguageManager lang = LanguageManager.getInstance();
 
     @BeforeEach
     void setUp() throws PgnException {
-        repository = new FileSystemRepository(tempDir.toString());
+        GameRepository repository = new FileSystemRepository(tempDir.toString());
         pgnService = new PgnService(repository);
     }
 

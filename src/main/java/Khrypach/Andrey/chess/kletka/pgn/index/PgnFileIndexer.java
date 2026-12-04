@@ -24,6 +24,9 @@ import static Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys.*;
 
 public class PgnFileIndexer {
     private static final Logger log = LoggerFactory.getLogger(PgnFileIndexer.class);
+
+    private static final byte[] EVENT_PREFIX = "[Event ".getBytes(StandardCharsets.US_ASCII);
+
     private final LanguageManager lang = LanguageManager.getInstance();
     private static final int READ_BUF = 256 * 1024;
 
@@ -83,10 +86,6 @@ public class PgnFileIndexer {
         int processed = 0;
         int lastProgressPercent = -1;
 
-        StandardCharsets.UTF_8.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT);
-
         try (InputStream in = new BufferedInputStream(Files.newInputStream(pgnPath), READ_BUF)) {
             byte[] buf = new byte[READ_BUF];
             int bufLen;
@@ -123,27 +122,24 @@ public class PgnFileIndexer {
                         }
                         firstLine = false;
 
-                        // Декодируем только если нужно (первая строка или [Event)
-                        boolean isEventStart = startsWith(rawLine, start, "[Event ");
-                        String line = null;
-                        if (isEventStart) {
-                            line = new String(rawLine, start, end - start, StandardCharsets.UTF_8);
-                        }
+                        // Декодируем только если строка реально попадёт в буфер партии
+                        boolean isEventStart = startsWith(rawLine, start);
+                        String decoded = (isEventStart || inGame)
+                                ? new String(rawLine, start, end - start, StandardCharsets.UTF_8)
+                                : null;
 
                         if (isEventStart) {
                             // Закрываем предыдущую партию
                             if (inGame && !gameBuffer.isEmpty()) {
                                 GameIndexEntry entry = parseGameBuffer(
-                                        gameBuffer.toString(), ++gameId, gameStartByte);
+                                        gameBuffer.toString(), ++gameId, gameStartByte, lineStartByte);
                                 if (entry != null) { entries.add(entry); processed++; }
                             }
                             gameBuffer.setLength(0);
                             gameStartByte = lineStartByte;
                             inGame = true;
-                            gameBuffer.append(line).append('\n');
+                            gameBuffer.append(decoded).append('\n');
                         } else if (inGame) {
-                            // Декодируем строку для тела партии (нужна кириллица)
-                            String decoded = new String(rawLine, start, end - start, StandardCharsets.UTF_8);
                             gameBuffer.append(decoded).append('\n');
                         }
 
@@ -151,7 +147,7 @@ public class PgnFileIndexer {
 
                         // Прогресс
                         if (progressCallback != null && totalGames > 0) {
-                            int percent = processed * 100 / totalGames;
+                            int percent = (int) ((long) processed * 100 / totalGames);
                             if (percent >= lastProgressPercent + 5) {
                                 lastProgressPercent = percent;
                                 progressCallback.accept(IndexingProgress.builder()
@@ -166,17 +162,32 @@ public class PgnFileIndexer {
                 }
             }
 
-            // Последняя строка без '\n'
-            if (lineBytes.size() > 0) {
+            // Последняя строка без '\n' (файл не оканчивается переводом строки)
+            if (lineBytes.size() > 0 && inGame) {
                 byte[] rawLine = lineBytes.toByteArray();
-                String decoded = new String(rawLine, StandardCharsets.UTF_8);
-                if (inGame) gameBuffer.append(decoded).append('\n');
+
+                int end = rawLine.length;
+                if (end > 0 && rawLine[end - 1] == '\r') end--;
+
+                int start = 0;
+                // BOM возможен, только если весь файл — одна строка
+                if (firstLine && end >= 3
+                        && (rawLine[0] & 0xFF) == 0xEF
+                        && (rawLine[1] & 0xFF) == 0xBB
+                        && (rawLine[2] & 0xFF) == 0xBF) {
+                    start = 3;
+                }
+
+                if (end > start) {
+                    gameBuffer.append(new String(rawLine, start, end - start, StandardCharsets.UTF_8))
+                            .append('\n');
+                }
             }
 
             // Последняя партия
             if (inGame && !gameBuffer.isEmpty()) {
                 GameIndexEntry entry = parseGameBuffer(
-                        gameBuffer.toString(), ++gameId, gameStartByte);
+                        gameBuffer.toString(), ++gameId, gameStartByte, bytesConsumed);
                 if (entry != null) { entries.add(entry); processed++; }
             }
         }
@@ -190,10 +201,10 @@ public class PgnFileIndexer {
         return entries;
     }
 
-    private static boolean startsWith(byte[] arr, int off, String asciiPrefix) {
-        if (arr.length - off < asciiPrefix.length()) return false;
-        for (int i = 0; i < asciiPrefix.length(); i++) {
-            if (arr[off + i] != (byte) asciiPrefix.charAt(i)) return false;
+    private static boolean startsWith(byte[] arr, int off) {
+        if (arr.length - off < EVENT_PREFIX.length) return false;
+        for (int i = 0; i < EVENT_PREFIX.length; i++) {
+            if (arr[off + i] != EVENT_PREFIX[i]) return false;
         }
         return true;
     }
@@ -217,7 +228,7 @@ public class PgnFileIndexer {
         return count;
     }
 
-    private GameIndexEntry parseGameBuffer(String gameContent, int gameId, long byteOffset) {
+    private GameIndexEntry parseGameBuffer(String gameContent, int gameId, long byteOffset, long endByte) {
         try {
             Map<String, String> headers = HeaderOnlyParser.parseHeaders(gameContent);
             boolean deleted = false;
@@ -226,7 +237,7 @@ public class PgnFileIndexer {
 
             String result = headers.getOrDefault("Result", "*");
             int contentHash = HashUtils.hashString(gameContent);
-            int lengthBytes = gameContent.getBytes(StandardCharsets.UTF_8).length;
+            int lengthBytes = (int) (endByte - byteOffset);
 
             return GameIndexEntry.builder()
                     .id(gameId).offset(byteOffset).length(lengthBytes).version(1)
@@ -253,7 +264,11 @@ public class PgnFileIndexer {
         try {
             if (date.contains(".")) { String[] p = date.split("\\."); if (p.length >= 1) return p[0]; }
             if (date.contains("-")) { String[] p = date.split("-"); if (p.length >= 1) return p[0]; }
-            if (date.matches("\\d{4}.*")) return date.substring(0, 4);
+            if (date.length() >= 4
+                    && Character.isDigit(date.charAt(0)) && Character.isDigit(date.charAt(1))
+                    && Character.isDigit(date.charAt(2)) && Character.isDigit(date.charAt(3))) {
+                return date.substring(0, 4);
+            }
         } catch (Exception ignored) {}
         return "";
     }

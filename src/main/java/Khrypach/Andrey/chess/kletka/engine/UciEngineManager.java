@@ -822,13 +822,12 @@ public class UciEngineManager {
             Square to = Square.valueOf(toStr);
 
             // ========== ОБРАБОТКА ПРЕВРАЩЕНИЯ ==========
-            Piece promotionPiece = null;
+            Piece promotionPiece;
             if (uciMove.length() >= 5) {
                 char promoChar = Character.toLowerCase(uciMove.charAt(4));
                 Piece pawn = board.getPiece(from);
                 boolean isWhitePawn = pawn == Piece.WHITE_PAWN;
                 promotionPiece = switch (promoChar) {
-                    case 'q' -> isWhitePawn ? Piece.WHITE_QUEEN : Piece.BLACK_QUEEN;
                     case 'r' -> isWhitePawn ? Piece.WHITE_ROOK : Piece.BLACK_ROOK;
                     case 'b' -> isWhitePawn ? Piece.WHITE_BISHOP : Piece.BLACK_BISHOP;
                     case 'n' -> isWhitePawn ? Piece.WHITE_KNIGHT : Piece.BLACK_KNIGHT;
@@ -855,15 +854,17 @@ public class UciEngineManager {
             Square from = Square.valueOf(fromStr);
             Square to = Square.valueOf(toStr);
 
-            // Проверяем рокировку ДО получения фигуры
-            if (from == Square.E1 && to == Square.G1) return "O-O";
-            if (from == Square.E1 && to == Square.C1) return "O-O-O";
-            if (from == Square.E8 && to == Square.G8) return "O-O";
-            if (from == Square.E8 && to == Square.C8) return "O-O-O";
-
             Piece movingPiece = board.getPiece(from);
             if (movingPiece == Piece.NONE) {
                 return uciMove;
+            }
+            // Проверяем рокировку
+            if (movingPiece == Piece.WHITE_KING) {
+                if (from == Square.E1 && to == Square.G1) return "O-O";
+                if (from == Square.E1 && to == Square.C1) return "O-O-O";
+            } else if (movingPiece == Piece.BLACK_KING) {
+                if (from == Square.E8 && to == Square.G8) return "O-O";
+                if (from == Square.E8 && to == Square.C8) return "O-O-O";
             }
 
             boolean isCapture = board.getPiece(to) != Piece.NONE;

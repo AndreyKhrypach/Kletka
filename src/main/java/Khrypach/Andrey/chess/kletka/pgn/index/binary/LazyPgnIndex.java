@@ -345,10 +345,6 @@ public class LazyPgnIndex extends PgnIndex {
         return lightEntries.stream().anyMatch(LightGameEntry::deleted);
     }
 
-    public int getDeletedCount() {
-        return (int) lightEntries.stream().filter(LightGameEntry::deleted).count();
-    }
-
     public List<LightGameEntry> getActiveLightEntries() {
         return lightEntries.stream()
                 .filter(entry -> !entry.deleted())

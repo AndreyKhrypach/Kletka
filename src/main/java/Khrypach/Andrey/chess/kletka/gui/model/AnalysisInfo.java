@@ -50,43 +50,6 @@ public class AnalysisInfo {
     private int wdlDraw = -1;
     private int wdlLoss = -1;
 
-    public String getFormattedScore() {
-        if (scoreIsMate) {
-            int mateIn = score > 0 ? 30000 - score : -30000 - score;
-            String mateLabel = lang.get(LanguageKeys.ANNOTATION_MATE);
-            return mateIn > 0 ? mateLabel + " " + mateIn : mateLabel + " -" + Math.abs(mateIn);
-        } else {
-            double eval = score / 100.0;
-            if (eval > 0) return String.format("+%.2f", eval);
-            if (eval < 0) return String.format("%.2f", eval);
-            return "0.00";
-        }
-    }
-
-    public String getFirstMove() {
-        if (pv == null || pv.isEmpty()) return null;
-        String[] moves = pv.split(" ");
-        return moves.length > 0 ? moves[0] : null;
-    }
-
-    public String getStatusInfo() {
-        StringBuilder sb = new StringBuilder();
-        if (depth > 0) sb.append("depth: ").append(depth);
-        if (selDepth > 0) sb.append(", seldepth: ").append(selDepth);
-        if (nodes > 0) sb.append(", nodes: ").append(nodes);
-        if (nps > 0) sb.append(", nps: ").append(nps);
-        if (time > 0) sb.append(", time: ").append(time).append("ms");
-        if (hashFull > 0) sb.append(", hash: ").append(hashFull).append("%");
-        if (tbHits > 0) sb.append(", tbhits: ").append(tbHits);
-        if (lowerBound) sb.append(" [lowerbound]");
-        if (upperbound) sb.append(" [upperbound]");
-        return sb.toString();
-    }
-
-    public boolean hasPv() {
-        return pv != null && !pv.isEmpty() && !pv.equals(currMove);
-    }
-
     public boolean hasWdl() {
         return wdlWin >= 0 && wdlDraw >= 0 && wdlLoss >= 0;
     }
@@ -108,18 +71,6 @@ public class AnalysisInfo {
                 lang.get(LanguageKeys.WDL_DRAW),
                 wdlDraw / 10,
                 lang.get(LanguageKeys.WDL_LOSS),
-                wdlLoss / 10
-        );
-    }
-
-    /**
-     * Возвращает отформатированную строку WDL без указания стороны
-     */
-    public String getFormattedWdl() {
-        if (!hasWdl()) return "";
-        return String.format("W:%d%% D:%d%% L:%d%%",
-                wdlWin / 10,
-                wdlDraw / 10,
                 wdlLoss / 10
         );
     }

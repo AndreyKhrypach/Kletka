@@ -57,7 +57,6 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
-import javafx.stage.FileChooser;
 import javafx.stage.Popup;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -66,7 +65,6 @@ import lombok.Setter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.File;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.*;
@@ -389,7 +387,11 @@ public class ChessBoardView extends Application {
         });
 
         KeyCombination ctrlS = new KeyCodeCombination(KeyCode.S, KeyCombination.CONTROL_DOWN);
-        scene.getAccelerators().put(ctrlS, () -> Platform.runLater(this::savePgnFile));
+        scene.getAccelerators().put(ctrlS, () -> {
+            if (mainController != null) {
+                Platform.runLater(() -> mainController.savePgnFile(null));
+            }
+        });
 
         KeyCombination ctrlF = new KeyCodeCombination(KeyCode.F, KeyCombination.CONTROL_DOWN);
         scene.getAccelerators().put(ctrlF, () -> {
@@ -1835,8 +1837,10 @@ public class ChessBoardView extends Application {
             boolean isCapture = chessBoard.getPiece(move.getTo()) != Piece.NONE;
 
             // ========== ДЛЯ ДВИЖКА ПРЕВРАЩЕНИЕ УЖЕ ЗАКОДИРОВАНО В UCI ==========
-            // Не открываем диалог, берём фигуру из Move
-            Piece promotionPiece = move.getPromotion();
+            // chesslib возвращает Piece.NONE, а не null — нормализуем, иначе
+            // MoveNode.getUciMove() добавит лишний суффикс и ход «не найдётся»
+            Piece promo = move.getPromotion();
+            Piece promotionPiece = (promo == null || promo == Piece.NONE) ? null : promo;
 
             // ========== ОСТАНАВЛИВАЕМ АНАЛИЗ ПЕРЕД ХОДОМ ==========
             navController.getEngineManager().stopAnalysis();
@@ -1871,35 +1875,6 @@ public class ChessBoardView extends Application {
         Scene scene = primaryStage.getScene();
         if (scene != null) {
             scene.setCursor(Cursor.OPEN_HAND);
-        }
-    }
-
-    private void savePgnFile() {
-        FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle(lang.get(MENU_FILE_SAVE_PGN));
-        fileChooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter("PGN files", "*.pgn")
-        );
-
-        String lastDir = AppPreferences.getLastSaveDirectory();
-        if (lastDir != null && !lastDir.isEmpty()) {
-            File dir = new File(lastDir);
-            if (dir.exists() && dir.isDirectory()) {
-                fileChooser.setInitialDirectory(dir);
-            }
-        } else {
-            String saveDir = AppPreferences.getSaveDirectory();
-            if (saveDir != null && !saveDir.isEmpty()) {
-                File dir = new File(saveDir);
-                if (dir.exists() && dir.isDirectory()) {
-                    fileChooser.setInitialDirectory(dir);
-                }
-            }
-        }
-
-        File file = fileChooser.showSaveDialog(primaryStage);
-        if (file != null && mainController != null) {
-            mainController.savePgnFile(file);
         }
     }
 

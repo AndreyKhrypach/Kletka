@@ -26,7 +26,6 @@ import Khrypach.Andrey.chess.kletka.gui.model.AnalysisInfo;
 import Khrypach.Andrey.chess.kletka.gui.model.MoveAnnotation;
 import com.github.bhlangonijr.chesslib.Board;
 import com.github.bhlangonijr.chesslib.Side;
-import com.github.bhlangonijr.chesslib.Square;
 import com.github.bhlangonijr.chesslib.move.Move;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
@@ -700,10 +699,7 @@ public class EngineAnalysisPanel extends VBox {
                 pvTextFlow.getChildren().add(new Text(" "));
 
                 try {
-                    Move move = new Move(
-                            Square.valueOf(uciMove.substring(0, 2).toUpperCase()),
-                            Square.valueOf(uciMove.substring(2, 4).toUpperCase())
-                    );
+                    Move move = engineManager.convertUciToMove(uciMove, tempBoard);
                     tempBoard.doMove(move);
                 } catch (Exception e) {
                     log.trace("Error applying move in PV display: {}", uciMove);

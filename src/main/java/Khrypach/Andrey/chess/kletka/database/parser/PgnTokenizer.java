@@ -25,10 +25,10 @@ import Khrypach.Andrey.chess.kletka.gui.model.MoveAnnotation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Токенизатор PGN
@@ -53,18 +53,67 @@ public class PgnTokenizer {
                     " \\+– | \\+= | = | =\\+ | –\\+ |" +
                     "1-0|0-1|1/2-1/2|\\*|" +
                     "O-O-O|O-O|" +
-                    "[A-Za-z]?[a-h]?[1-8]?[xX]?[a-h][1-8]=[QRBN][+#*]*|" +
-                    "[A-Za-z]?[a-h]?[1-8]?[xX]?[a-h][1-8][+#*]*|" +
-                    "[A-Za-z][a-z]?[1-8]?[xX]?[a-h][1-8]=[QRBN][+#*]*|" +
-                    "[A-Za-z][a-z]?[1-8]?[xX]?[a-h][1-8][+#*]*|" +
+                    "[A-Za-z]?[a-h]?[1-8]?[xX]?[a-h][1-8]=[QRBN][+#*]{0,2}|" +
+                    "[A-Za-z]?[a-h]?[1-8]?[xX]?[a-h][1-8][+#*]{0,2}|" +
+                    "[A-Za-z][a-z]?[1-8]?[xX]?[a-h][1-8]=[QRBN][+#*]{0,2}|" +
+                    "[A-Za-z][a-z]?[1-8]?[xX]?[a-h][1-8][+#*]{0,2}|" +
                     "\\S+"
     );
+
+    private static final Pattern RE_CYRILLIC = Pattern.compile("[А-Яа-я]");
+    private static final Pattern RE_WORD = Pattern.compile("[А-Яа-яA-Za-z]+");
+    private static final Pattern RE_MOVE_STAR =
+            Pattern.compile("^[A-Za-z]?[a-h]?[1-8]?[xX]?[a-h][1-8]=?[QRBN]?\\*");
+    private static final Pattern RE_RESULT = Pattern.compile("1-0|0-1|1/2-1/2|\\*");
+    private static final Pattern RE_NUMBER_ELLIPSIS = Pattern.compile("\\d+\\s*\\.\\.\\.");
+    private static final Pattern RE_NUMBER_DOT = Pattern.compile("\\d+\\s*\\.");
+    private static final Pattern RE_NAG = Pattern.compile("\\$\\d+");
+    private static final Pattern RE_CHECK_MARKS = Pattern.compile("[#+]+");
+    private static final Pattern RE_MOVE_SUFFIXED =
+            Pattern.compile("^[A-Za-z]?[a-h]?[1-8]?[xX]?[a-h][1-8]=?[QRBN]?[+#]{0,2}$");
+    private static final Pattern RE_MOVE_SUFFIXED_2 =
+            Pattern.compile("^[A-Za-z][a-h]?[1-8]?[xX]?[a-h][1-8]=?[QRBN]?[+#]{0,2}$");
+    private static final Pattern RE_PIECE_LETTERS =
+            Pattern.compile("[A-Za-z][a-h]?[1-8]?");
+    private static final Pattern RE_PAWN_PLAIN = Pattern.compile("^[a-h][1-8]$");
+    private static final Pattern RE_PAWN_CAPTURE = Pattern.compile("^[a-h]x[a-h][1-8]$");
+    private static final Pattern RE_PAWN_PROMO = Pattern.compile("^[a-h][1-8]=[QRBN]$");
+    private static final Pattern RE_PAWN_CAPTURE_PROMO = Pattern.compile("^[a-h]x[a-h][1-8]=[QRBN]$");
+    private static final Pattern RE_HEADER_LIKE = Pattern.compile("[A-Z][a-zA-Z]+");
+
+    private static final String[] HEADER_KEYS = {
+            "Event", "Site", "Date", "Round", "White", "Black", "Result",
+            "WhiteElo", "BlackElo", "ECO", "Opening", "Variation",
+            "Annotator", "WhiteTeam", "BlackTeam", "Source",
+            "WhiteFideId", "BlackFideId", "TimeControl", "PlyCount",
+            "EventDate", "Subround", "FEN", "SetUp", "EventType"
+    };
+
+    private static final Set<String> ANNOTATION_SYMBOLS =
+            Arrays.stream(MoveAnnotation.values())
+                    .map(MoveAnnotation::getSymbol)
+                    .collect(Collectors.toUnmodifiableSet());
+
+    private static final Set<String> ANNOTATION_SYMBOLS_TRIMMED =
+            Arrays.stream(MoveAnnotation.values())
+                    .map(a -> a.getSymbol().trim())
+                    .collect(Collectors.toUnmodifiableSet());
+
+    /**
+     * Аннотации по убыванию длины символа: "++" (DOUBLE_CHECK) должен
+     * проверяться раньше "+" (CHECK), иначе двойной шах распадается на два шаха.
+     */
+    private static final List<MoveAnnotation> ANNOTATIONS_LONGEST_FIRST =
+            Arrays.stream(MoveAnnotation.values())
+                    .sorted(Comparator.comparingInt((MoveAnnotation a) -> a.getSymbol().length()).reversed())
+                    .toList();
 
     private String input;
     private int position;
     private int line;
     private int column;
     private List<PgnToken> tokens;
+    private Matcher tokenMatcher;
 
     /**
      * Токенизирует PGN строку
@@ -77,9 +126,7 @@ public class PgnTokenizer {
             return new ArrayList<>();
         }
 
-        boolean hasRussian = input.matches(".*[А-Яа-я].*");
-        log.debug("Contains Russian characters: {}", hasRussian);
-        if (hasRussian) {
+        if (RE_CYRILLIC.matcher(input).find()) {
             log.warn("PGN contains Russian characters - may cause issues!");
         }
 
@@ -90,8 +137,8 @@ public class PgnTokenizer {
         this.line = 1;
         this.column = 1;
         this.tokens = new ArrayList<>();
+        this.tokenMatcher = TOKEN_PATTERN.matcher(input);
 
-        int tokenCount = 0;
         int maxIterations = input.length() * 2;
         int iterations = 0;
 
@@ -101,14 +148,12 @@ public class PgnTokenizer {
 
             if (Character.isWhitespace(current)) {
                 boolean isPartOfPositionAnnotation = false;
-                for (MoveAnnotation ann : MoveAnnotation.values()) {
+                for (MoveAnnotation ann : ANNOTATIONS_LONGEST_FIRST) {
                     String symbol = ann.getSymbol();
-                    if (symbol.startsWith(" ") && position + symbol.length() <= input.length()) {
-                        String possible = input.substring(position, position + symbol.length());
-                        if (possible.equals(symbol)) {
-                            isPartOfPositionAnnotation = true;
-                            break;
-                        }
+                    if (!symbol.isEmpty() && symbol.charAt(0) == ' '
+                            && input.startsWith(symbol, position)) {
+                        isPartOfPositionAnnotation = true;
+                        break;
                     }
                 }
 
@@ -121,10 +166,6 @@ public class PgnTokenizer {
             PgnToken token = parseNextToken();
             if (token != null) {
                 tokens.add(token);
-                tokenCount++;
-            } else {
-                position++;
-                column++;
             }
         }
 
@@ -201,9 +242,10 @@ public class PgnTokenizer {
         }
 
         if (position + 2 <= input.length()) {
-            String twoChars = input.substring(position, position + 2);
-            if (twoChars.equals("!!") || twoChars.equals("??") ||
-                    twoChars.equals("!?") || twoChars.equals("?!")) {
+            char c1 = input.charAt(position);
+            char c2 = position + 1 < input.length() ? input.charAt(position + 1) : '\0';
+            if ((c1 == '!' || c1 == '?') && (c2 == '!' || c2 == '?')) {
+                String twoChars = new String(new char[]{c1, c2});
 
                 // Проверяем, что это не часть хода
                 boolean isPartOfMove = false;
@@ -222,41 +264,39 @@ public class PgnTokenizer {
             }
         }
 
-        for (MoveAnnotation ann : MoveAnnotation.values()) {
+        for (MoveAnnotation ann : ANNOTATIONS_LONGEST_FIRST) {
             String symbol = ann.getSymbol();
-            if (position + symbol.length() <= input.length()) {
-                String possible = input.substring(position, position + symbol.length());
-                if (possible.equals(symbol)) {
-                    boolean isPartOfMove = false;
-                    if (!symbol.startsWith(" ")) {
-                        if (position + symbol.length() < input.length()) {
-                            char nextChar = input.charAt(position + symbol.length());
-                            if (Character.isLetterOrDigit(nextChar) || nextChar == 'x') {
-                                if (symbol.length() == 1 && (symbol.equals("!") || symbol.equals("?"))) {
-                                    if (position + symbol.length() + 1 < input.length()) {
-                                        String nextTwo = input.substring(position, position + symbol.length() + 1);
-                                        if (nextTwo.equals("!?") || nextTwo.equals("?!")) {
-                                            continue;
-                                        }
+            if (input.startsWith(symbol, position)) {
+                boolean isPartOfMove = false;
+                if (!symbol.startsWith(" ")) {
+                    if (position + symbol.length() < input.length()) {
+                        char nextChar = input.charAt(position + symbol.length());
+                        if (Character.isLetterOrDigit(nextChar) || nextChar == 'x') {
+                            if (symbol.length() == 1 && (symbol.equals("!") || symbol.equals("?"))) {
+                                if (position + symbol.length() + 1 < input.length()) {
+                                    String nextTwo = input.substring(position, position + symbol.length() + 1);
+                                    if (nextTwo.equals("!?") || nextTwo.equals("?!")) {
+                                        continue;
                                     }
                                 }
-                                isPartOfMove = true;
                             }
+                            isPartOfMove = true;
                         }
                     }
+                }
 
-                    if (!isPartOfMove) {
-                        position += symbol.length();
-                        column += symbol.length();
-                        return new PgnToken(PgnTokenType.ANNOTATION, symbol, startLine, startColumn);
-                    }
+                if (!isPartOfMove) {
+                    position += symbol.length();
+                    column += symbol.length();
+                    return new PgnToken(PgnTokenType.ANNOTATION, symbol, startLine, startColumn);
                 }
             }
         }
 
-        Matcher matcher = TOKEN_PATTERN.matcher(input.substring(position));
-        if (matcher.find() && matcher.start() == 0) {
-            String tokenValue = matcher.group();
+
+        tokenMatcher.region(position, input.length());
+        if (tokenMatcher.lookingAt()) {
+            String tokenValue = tokenMatcher.group();
 
             if (tokenValue.startsWith("=") || (tokenValue.matches("[#+]+") && !tokenValue.isEmpty())) {
                 position += tokenValue.length();
@@ -373,55 +413,41 @@ public class PgnTokenizer {
      * Определяет тип токена
      */
     private PgnTokenType determineTokenType(String value) {
-        log.trace("determineTokenType for: '{}'", value);
-
         if (value.contains("(") || value.contains(")")) {
-            log.warn("WARNING: Token contains '(' or ')' in value: '{}'", value);
             switch (value) {
-                case "O-O", "O-O-O" -> {
-                    return PgnTokenType.MOVE;
-                }
-                case "(" -> {
-                    return PgnTokenType.VARIATION_START;
-                }
-                case ")" -> {
-                    return PgnTokenType.VARIATION_END;
-                }
+                case "O-O", "O-O-O" -> { return PgnTokenType.MOVE; }
+                case "(" -> { return PgnTokenType.VARIATION_START; }
+                case ")" -> { return PgnTokenType.VARIATION_END; }
             }
         }
 
-        if (value.matches(".*[А-Яа-я].*")) {
+        if (RE_CYRILLIC.matcher(value).find()) {
             log.warn("Russian characters detected in token: '{}'", value);
-            if (value.matches("[А-Яа-яA-Za-z]+")) {
+            if (RE_WORD.matcher(value).matches()) {
                 return PgnTokenType.HEADER_KEY;
             }
         }
 
         if (isAnnotationSymbol(value)) {
-            log.trace("Annotation symbol: '{}'", value);
             return PgnTokenType.ANNOTATION;
         }
 
-        if (value.matches("^[A-Za-z]?[a-h]?[1-8]?[xX]?[a-h][1-8]=?[QRBN]?\\*")) {
+        if (RE_MOVE_STAR.matcher(value).matches()) {
             return PgnTokenType.MOVE;
         }
-
-        if (value.matches("1-0|0-1|1/2-1/2|\\*")) {
+        if (RE_RESULT.matcher(value).matches()) {
             return PgnTokenType.RESULT;
         }
-
-        if (value.matches("\\d+\\s*\\.\\.\\.")) {
+        if (RE_NUMBER_ELLIPSIS.matcher(value).matches()) {
             return PgnTokenType.MOVE_NUMBER_ELLIPSIS;
         }
-        if (value.matches("\\d+\\s*\\.")) {
+        if (RE_NUMBER_DOT.matcher(value).matches()) {
             return PgnTokenType.MOVE_NUMBER;
         }
-
-        if (value.matches("\\$\\d+")) {
+        if (RE_NAG.matcher(value).matches()) {
             return PgnTokenType.NAG;
         }
-
-        if (value.matches("[#+]+")) {
+        if (RE_CHECK_MARKS.matcher(value).matches()) {
             return null;
         }
 
@@ -429,43 +455,31 @@ public class PgnTokenizer {
             return PgnTokenType.MOVE;
         }
 
-        String[] headerKeys = {
-                "Event", "Site", "Date", "Round", "White", "Black", "Result",
-                "WhiteElo", "BlackElo", "ECO", "Opening", "Variation",
-                "Annotator", "WhiteTeam", "BlackTeam", "Source",
-                "WhiteFideId", "BlackFideId", "TimeControl", "PlyCount",
-                "EventDate", "Subround", "FEN", "SetUp", "EventType"
-        };
-
-        for (String key : headerKeys) {
+        for (String key : HEADER_KEYS) {
             if (value.equals(key)) {
                 return PgnTokenType.HEADER_KEY;
             }
         }
 
-        if (value.matches("^[A-Za-z]?[a-h]?[1-8]?[xX]?[a-h][1-8]=?[QRBN]?[+#]?$") ||
-                value.matches("^[A-Za-z][a-h]?[1-8]?[xX]?[a-h][1-8]=?[QRBN]?[+#]?$")) {
-            if (value.length() >= 2 || value.matches("[A-Za-z][a-h]?[1-8]?")) {
+        if (RE_MOVE_SUFFIXED.matcher(value).matches() || RE_MOVE_SUFFIXED_2.matcher(value).matches()) {
+            if (value.length() >= 2 || RE_PIECE_LETTERS.matcher(value).matches()) {
                 return PgnTokenType.MOVE;
             }
         }
 
-        if (value.matches("^[a-h][1-8]$") ||
-                value.matches("^[a-h]x[a-h][1-8]$") ||
-                value.matches("^[a-h][1-8]=[QRBN]$") ||
-                value.matches("^[a-h]x[a-h][1-8]=[QRBN]$")) {
-            log.trace("Pawn move: '{}'", value);
+        if (RE_PAWN_PLAIN.matcher(value).matches()
+                || RE_PAWN_CAPTURE.matcher(value).matches()
+                || RE_PAWN_PROMO.matcher(value).matches()
+                || RE_PAWN_CAPTURE_PROMO.matcher(value).matches()) {
             return PgnTokenType.MOVE;
         }
 
-        if (value.matches("[A-Z][a-zA-Z]+")) {
+        if (RE_HEADER_LIKE.matcher(value).matches()) {
             return PgnTokenType.HEADER_KEY;
         }
 
-        // === Игнорируем специальные токены ===
         if (value.equals("--")) {
-            log.trace("Skipping '--' token (no-op in PGN)");
-            return null; // Возвращаем null, но parseNextToken должен корректно обработать
+            return null;
         }
 
         log.warn("Unknown token type for value: '{}'", value);
@@ -479,24 +493,8 @@ public class PgnTokenizer {
         if (value == null || value.isEmpty()) {
             return false;
         }
-
-        // Проверяем точное совпадение
-        for (MoveAnnotation ann : MoveAnnotation.values()) {
-            if (value.equals(ann.getSymbol())) {
-                return true;
-            }
-        }
-
-        // ========== ИСПРАВЛЕНИЕ: проверяем без пробелов ==========
-        String trimmed = value.trim();
-        for (MoveAnnotation ann : MoveAnnotation.values()) {
-            String symbol = ann.getSymbol().trim();
-            if (trimmed.equals(symbol)) {
-                return true;
-            }
-        }
-
-        return false;
+        return ANNOTATION_SYMBOLS.contains(value)
+                || ANNOTATION_SYMBOLS_TRIMMED.contains(value.trim());
     }
 
     /**

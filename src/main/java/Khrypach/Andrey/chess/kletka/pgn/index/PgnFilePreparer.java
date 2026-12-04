@@ -34,7 +34,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.function.Consumer;
 
 import static Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys.*;
-import static Khrypach.Andrey.chess.kletka.pgn.index.PgnIndexingFacade.hexPreview;
 
 public class PgnFilePreparer {
     private static final Logger log = LoggerFactory.getLogger(PgnFilePreparer.class);

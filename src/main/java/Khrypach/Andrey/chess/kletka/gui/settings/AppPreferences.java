@@ -155,16 +155,6 @@ public class AppPreferences {
         return config.getNavigationMode();
     }
 
-    // ========== ПОСЛЕДНЯЯ ПАПКА СОХРАНЕНИЯ ==========
-    public static void saveLastSaveDirectory(String path) {
-        log.debug("save last save directory {}", path);
-        config.setLastSaveDirectory(path);
-    }
-
-    public static String getLastSaveDirectory() {
-        return config.getLastSaveDirectory();
-    }
-
     // ========== ПОСЛЕДНЯЯ ПАПКА ОТКРЫТИЯ ==========
     public static void saveLastOpenDirectory(String path) {
         log.debug("save last open directory {}", path);
@@ -175,12 +165,33 @@ public class AppPreferences {
         return config.getLastOpenDirectory();
     }
 
+    // ========== ДИРЕКТОРИИ ПАРТИЙ И ПОЗИЦИЙ ==========
+    public static void saveGamesDirectory(String path) {
+        log.debug("save games directory {}", path);
+        config.setGamesDirectory(path);
+    }
+
+    public static String getGamesDirectory() {
+        return config.getGamesDirectory();
+    }
+
+    public static void savePositionsDirectory(String path) {
+        log.debug("save positions directory {}", path);
+        config.setPositionsDirectory(path);
+    }
+
+    public static String getPositionsDirectory() {
+        return config.getPositionsDirectory();
+    }
+
     /**
      * @deprecated Будет использоваться в версии 2.0 (SQLite)
      */
     @Deprecated
+    @SuppressWarnings("unused") // параметр нужен для сигнатуры 2.0, тело — заглушка
     public static void saveDatabasePath(String path) {
         // Пока ничего не делаем
+
     }
 
     /**
@@ -195,8 +206,10 @@ public class AppPreferences {
      * @deprecated Будет использоваться в версии 2.0 (SQLite)
      */
     @Deprecated
+    @SuppressWarnings("unused") // параметр нужен для сигнатуры 2.0, тело — заглушка
     public static void saveLastOpened(String path) {
         // Пока ничего не делаем
+
     }
 
     /**

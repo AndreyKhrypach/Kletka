@@ -63,8 +63,8 @@ public class PreferencesDialog {
 
     private TextField booksDirectoryField;  // Путь к книгам
     private TextField lastOpenDirectoryField;  // Путь последнего открытия
-    private TextField lastSaveDirectoryField;  // Путь последнего сохранения
-
+    private TextField gamesDirectoryField;
+    private TextField positionsDirectoryField;
 
     public PreferencesDialog(Stage ownerStage) {
         this.ownerStage = ownerStage;
@@ -207,21 +207,29 @@ public class PreferencesDialog {
         HBox booksBox = browseSaveProperties(lang.get(PREFERENCES_SELECT_BOOKS_PATH), booksDirectoryField);
         pathsGrid.add(booksBox, 1, row++);
 
+        // Папка для партий (bases/games)
+        pathsGrid.add(new Label(lang.get(PREFERENCES_GAMES_DIRECTORY) + ":"), 0, row);
+        gamesDirectoryField = new TextField(AppPreferences.getGamesDirectory());
+        gamesDirectoryField.setEditable(false);
+        gamesDirectoryField.setPrefWidth(300);
+        HBox gamesBox = browseSaveProperties(lang.get(PREFERENCES_SELECT_GAMES_DIR), gamesDirectoryField);
+        pathsGrid.add(gamesBox, 1, row++);
+
+        // Папка для позиций (bases/positions)
+        pathsGrid.add(new Label(lang.get(PREFERENCES_POSITIONS_DIRECTORY) + ":"), 0, row);
+        positionsDirectoryField = new TextField(AppPreferences.getPositionsDirectory());
+        positionsDirectoryField.setEditable(false);
+        positionsDirectoryField.setPrefWidth(300);
+        HBox positionsBox = browseSaveProperties(lang.get(PREFERENCES_SELECT_POSITIONS_DIR), positionsDirectoryField);
+        pathsGrid.add(positionsBox, 1, row++);
+
         // 3. Путь последнего открытия (НОВОЕ) — опционально
         pathsGrid.add(new Label(lang.get(PREFERENCES_LAST_OPEN) + ":"), 0, row);
         lastOpenDirectoryField = new TextField(AppPreferences.getLastOpenDirectory());
         lastOpenDirectoryField.setEditable(false);
         lastOpenDirectoryField.setPrefWidth(300);
         HBox openBox = browseSaveProperties(lang.get(PREFERENCES_SELECT_LAST_OPEN), lastOpenDirectoryField);
-        pathsGrid.add(openBox, 1, row++);
-
-        // 4. Путь последнего сохранения (НОВОЕ) — опционально
-        pathsGrid.add(new Label(lang.get(PREFERENCES_LAST_SAVE) + ":"), 0, row);
-        lastSaveDirectoryField = new TextField(AppPreferences.getLastSaveDirectory());
-        lastSaveDirectoryField.setEditable(false);
-        lastSaveDirectoryField.setPrefWidth(300);
-        HBox saveLastBox = browseSaveProperties(lang.get(PREFERENCES_SELECT_LAST_SAVE), lastSaveDirectoryField);
-        pathsGrid.add(saveLastBox, 1, ++row);
+        pathsGrid.add(openBox, 1, row);
 
         pathsPane.setContent(pathsGrid);
         root.getChildren().add(pathsPane);
@@ -390,10 +398,14 @@ public class PreferencesDialog {
             AppPreferences.saveLastOpenDirectory(lastOpenDir);
         }
 
-        // Сохраняем путь последнего сохранения
-        String lastSaveDir = lastSaveDirectoryField.getText();
-        if (lastSaveDir != null && !lastSaveDir.isEmpty()) {
-            AppPreferences.saveLastSaveDirectory(lastSaveDir);
+        String gamesDir = gamesDirectoryField.getText();
+        if (gamesDir != null && !gamesDir.isEmpty()) {
+            AppPreferences.saveGamesDirectory(gamesDir);
+        }
+
+        String positionsDir = positionsDirectoryField.getText();
+        if (positionsDir != null && !positionsDir.isEmpty()) {
+            AppPreferences.savePositionsDirectory(positionsDir);
         }
 
         // Сохраняем путь к движку
@@ -443,7 +455,8 @@ public class PreferencesDialog {
             configPathLabel.setText(lang.get(PREFERENCES_CONFIG_PATH) + ": " + AppPreferences.getConfigFilePath());
             booksDirectoryField.setText(AppPreferences.getBookDirectory());
             lastOpenDirectoryField.setText(AppPreferences.getLastOpenDirectory());
-            lastSaveDirectoryField.setText(AppPreferences.getLastSaveDirectory());
+            gamesDirectoryField.setText(AppPreferences.getGamesDirectory());
+            positionsDirectoryField.setText(AppPreferences.getPositionsDirectory());
 
             log.info("Preferences reset to defaults");
 

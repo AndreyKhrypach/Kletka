@@ -24,7 +24,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kletka — 免费跨平台国际象棋分析工具</title>
-    <meta name="description" content="Kletka 是一款免费开源跨平台国际象棋分析工具，支持 PGN 文件、变着、注释、Polyglot 开局库、多对局加载、批量清除注释、JVM 动态内存和 Stockfish 引擎。适用于 Windows、Linux 和 macOS。">
+    <meta name="description" content="Kletka 是一款免费开源跨平台国际象棋分析工具，支持 PGN 文件、变着、注释、Polyglot 开局库、将开局库导出为 PGN 变着树、按走法步数筛选对局、局面与对局独立文件夹以及 Stockfish 引擎。适用于 Windows、Linux 和 macOS。">
     <link rel="canonical" href="https://andreykhrypach.github.io/Kletka/README.zh.html">
     <link rel="alternate" hreflang="en" href="https://andreykhrypach.github.io/Kletka/">
     <link rel="alternate" hreflang="ru" href="https://andreykhrypach.github.io/Kletka/README.ru.html">
@@ -32,14 +32,14 @@
     <link rel="alternate" hreflang="x-default" href="https://andreykhrypach.github.io/Kletka/">
 
     <meta property="og:title" content="Kletka — 免费跨平台国际象棋分析工具">
-    <meta property="og:description" content="免费开源的国际象棋分析工具，支持 PGN、Polyglot 开局库、多对局加载和 Stockfish 引擎。">
+    <meta property="og:description" content="免费开源的国际象棋分析工具，支持 PGN、Polyglot 开局库与开局库导出为 PGN 树、走法列与筛选、Stockfish 引擎。">
     <meta property="og:image" content="https://andreykhrypach.github.io/Kletka/screenshots/zh/Main_zh.png">
     <meta property="og:url" content="https://andreykhrypach.github.io/Kletka/README.zh.html">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="zh_CN">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Kletka — 免费跨平台国际象棋分析工具">
-    <meta name="twitter:description" content="免费开源的国际象棋分析工具，支持 PGN、Polyglot 开局库、多对局加载和 Stockfish 引擎。">
+    <meta name="twitter:description" content="免费开源的国际象棋分析工具，支持 PGN、Polyglot 开局库与开局库导出为 PGN 树、走法列与筛选、Stockfish 引擎。">
     <meta name="twitter:image" content="https://andreykhrypach.github.io/Kletka/screenshots/zh/Main_zh.png">
 
     <style>
@@ -66,6 +66,7 @@
         h1 { font-size: 2.2em; margin-bottom: 0.2em; }
         h2 { font-size: 1.5em; margin-top: 2em; border-bottom: 1px solid #333; padding-bottom: 8px; }
         h3 { font-size: 1.2em; margin-top: 1.5em; color: var(--accent); }
+        h4 { font-size: 1.05em; margin-top: 1.2em; }
         a { color: var(--accent); text-decoration: none; }
         a:hover { text-decoration: underline; }
         .lang-switch { margin: 20px 0; font-size: 0.95em; }
@@ -114,6 +115,16 @@
             border-radius: 0 4px 4px 0;
         }
         hr { border: none; border-top: 1px solid #333; margin: 30px 0; }
+
+        /* Percentage table */
+        table.perf { width: 100%; border-collapse: collapse; font-size: 0.95em; }
+        table.perf th, table.perf td {
+            text-align: left;
+            padding: 8px 10px;
+            border-bottom: 1px solid #333;
+        }
+        table.perf th { color: var(--accent); font-weight: 600; }
+        .table-wrap { overflow-x: auto; }
 
         /* Full-size images: constrain to container, clickable, styled */
         img {
@@ -173,7 +184,11 @@
     </p>
 
     <h2>📝 更新日志</h2>
-    <p>详细更改历史请参阅 <a href="https://github.com/AndreyKhrypach/Kletka/blob/master/CHANGELOG.md">CHANGELOG.md</a>。</p>
+    <p>详细更改历史请参阅 <a href="https://github.com/AndreyKhrypach/Kletka/blob/master/CHANGELOG.zh.md">CHANGELOG.zh.md</a>。</p>
+    <p>同时提供
+        <a href="https://github.com/AndreyKhrypach/Kletka/blob/master/CHANGELOG.md">English (CHANGELOG.md)</a> 和
+        <a href="https://github.com/AndreyKhrypach/Kletka/blob/master/CHANGELOG.ru.md">Русский (CHANGELOG.ru.md)</a>。
+    </p>
 
     <hr>
 
@@ -187,6 +202,14 @@
         <li>🚀 <strong>多对局加载到 Polyglot 开局库</strong> — 在 PGN 浏览器中选择对局，按 Enter — 开局库即时创建并加载（最多 10,000 个对局）</li>
         <li>🧹 <strong>批量清除 PGN 中的注释</strong> — 流式处理大型文件（~1 GB 约 2.5 分钟），不加载到内存</li>
         <li>⚙️ <strong>JVM 动态内存分配</strong> — 应用自动适应可用 RAM（4/8/16/32 GB）</li>
+        <li>🌳 <strong>将 Polyglot 开局库导出为变着树</strong> — 将 <code>.bin</code> 开局库转换为可完整导航的 PGN 树（已在 220,000+ 节点上验证）</li>
+        <li>📊 <strong>PGN 浏览器中的「走法」列</strong> — 表格现在显示 <code>ECO</code>，然后是 <code>走法</code>，取代原来的开局名称列</li>
+        <li>🔎 <strong>按走法步数筛选对局</strong> — 对局筛选新增 <code>走法</code> 字段</li>
+        <li>🗂️ <strong>局面和对局使用独立文件夹</strong> — 可在设置中配置；保存对话框会打开对应的文件夹</li>
+        <li>🏷️ <strong>保存局面时保留元数据</strong> — 棋手、赛事、日期、ECO 和结果等标签会写入导出的 PGN（Ctrl+Shift+E）</li>
+        <li>🧭 <strong>重建变着树</strong> — 在着法记录中通过鼠标右键上下文菜单</li>
+        <li>♟️ <strong>分析时引擎显示兵升变</strong></li>
+        <li>🈶 <strong>CJK 字体提示</strong> — 中文界面需要 Noto CJK（见 <em>文件编码与字体</em>）</li>
         <li>🔍 使用 <strong>Stockfish</strong> (UCI 引擎) 进行局面分析</li>
         <li>🎨 可定制的棋盘主题</li>
         <li>📋 <strong>复制局面</strong> 为 FEN + ASCII 格式 (Ctrl+Shift+P)</li>
@@ -251,6 +274,7 @@
         <li>按 <strong>Alt+Z</strong> — 撤销最后添加的走法</li>
         <li><strong>书籍 → 保存书籍</strong> (Ctrl+Shift+S) — 将更改应用到 <code>.bin</code> 文件</li>
         <li><strong>书籍 → 卸载书籍</strong> (Ctrl+Shift+C) — 卸载开局库</li>
+        <li>在 <strong>BOOK</strong> 模式下，黑方走法使用省略号显示：<code>1… e5</code>，而不是 <code>1. e5</code>。</li>
     </ul>
 
     <h3>将变例树导出为 Polyglot 开局库：</h3>
@@ -283,6 +307,38 @@
     <p>创建开局库时会检查<strong>三次重复</strong>：对局在和棋点被截断，之后的走法不包含在内。</p>
     <p>如果已加载的开局库有未保存的更改，将显示 <strong>保存 / 不保存 / 取消</strong> 对话框（临时开局库总是显示提示）。</p>
 
+    <h3>将 Polyglot 开局库导出为变着树：</h3>
+    <p><strong>必须先加载 Polyglot 开局库</strong>。Kletka 在此对话框中不会请求 <code>.bin</code> 文件 — 它转换当前已打开的开局库。</p>
+    <ol>
+        <li>加载开局库：<strong>书籍 → 加载书籍</strong> 并选择 <code>.bin</code> 文件</li>
+        <li>进入 <strong>书籍 → 将书籍另存为 PGN...</strong></li>
+        <li>选择目标文件夹和文件名</li>
+    </ol>
+    <p>转换在后台线程执行并显示进度指示器。完成后 Kletka 只提示文件已保存 — 仅此而已。<strong>PGN 文件不会自动打开：</strong> 程序仍停留在 BOOK 模式并使用同一个已加载的开局库，直到您自己打开保存的文件（<strong>文件 → 打开</strong>）。生成的 <code>.pgn</code> 会以普通变着树的形式在着法记录模式中打开。</p>
+    <p>转换参数：分支宽度 10，每行上限 60 个半回合，每个根变着的节点预算 200,000，检测转置。220,000 节点的开局库可转换为普通树，而 <code>bin → pgn → bin</code> 往返转换不丢失任何数据。</p>
+
+    <h3>PGN 复制按钮：</h3>
+    <p>着法记录下方有两个按钮，可将整个变着树复制为 PGN 文本 — 便于快速转发、发送给他人或粘贴到文档中：</p>
+    <ul>
+        <li><strong>复制 PGN</strong> — 纯文本 PGN（棋子用字母：<code>Nf3</code>、<code>Qxd5</code>）</li>
+        <li><strong>复制 PGN (Unicode)</strong> — 相同 PGN，但用 Unicode 棋子符号代替字母（<code>♘f3</code>、<code>♕xd5</code>），适用于目标文本更适合图形记谱的场合</li>
+    </ul>
+    <p>两个按钮对任何已打开的树都有效 — 无论是已分析的对局，还是您刚从 Polyglot 开局库保存的树。</p>
+
+    <h4>大型树的着法记录</h4>
+    <ul>
+        <li>超过 <strong>5,000 个节点</strong> 时，着法记录切换为惰性（「窗口式」）模式：打印从根到当前走法的路径，以及该路径每个节点上备选变着的预览。</li>
+        <li><strong>▼ 还有 20</strong> 向前扩展窗口；5,000 节点以内的对局仍和以前一样完整渲染。</li>
+        <li>变着列表带树形缩进（<code>├─</code> / <code>└─</code>）和指向父走法的垂直引导线；<code>▸</code> 展开变着尾部（最多 8 步），点击走法可导航，<code>(+N)</code> 打开变着选择对话框。</li>
+        <li>即使选择了根部的备选分支，主线仍以粗体高亮。</li>
+        <li>着法记录自动跟随当前走法滚动，视口留出 20% 的余量。</li>
+        <li><strong>在着法记录上右键 → 重建变着树</strong> — 根据当前 PGN 重新构建树。</li>
+        <li>深层嵌套：变着窗口一次显示一层 — 更深的支线通过导航到达。</li>
+    </ul>
+    <blockquote>
+        <strong>限制：</strong> 对于超过 5,000 节点的树，PGN 不会在每次更改时从树重建。在此类树中所做的注释只有通过显式<strong>保存</strong>才会写入文件。在 BOOK 模式下注释被禁用。
+    </blockquote>
+
     <h3>书籍的系统要求</h3>
     <p>Kletka 的开局书功能需要以下环境：</p>
     <ul>
@@ -292,13 +348,13 @@
     <pre><code>--add-opens java.base/sun.nio.ch=ALL-UNNAMED
 --add-opens java.base/sun.misc=ALL-UNNAMED</code></pre>
     <p><strong>注意：</strong> 如果您从命令行运行 Kletka，请使用：</p>
-    <pre><code>java --add-opens java.base/sun.nio.ch=ALL-UNNAMED \
---add-opens java.base/sun.misc=ALL-UNNAMED \
--jar Kletka.jar</code></pre>
+    <pre><code>java --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.base/sun.misc=ALL-UNNAMED -jar Kletka-1.9.0.jar</code></pre>
     <p>这些参数对于使用内存映射文件进行快速 Polyglot 开局库操作是必需的。</p>
-    <p><strong>内存：</strong> Kletka 使用 JVM 动态内存分配（<code>-XX:MaxRAMPercentage=70.0</code>），自动适应可用 RAM。从大型 PGN 文件创建 Polyglot 开局库时，可能会显示内存不足警告 — 根据文件中的对局数量进行估算。</p>
+    <p><strong>内存：</strong> Kletka 使用 JVM 动态内存分配 — <code>-XX:MaxRAMPercentage=70.0</code> 和 <code>-XX:InitialRAMPercentage=20.0</code>，而不是固定的 <code>-Xmx</code>。应用自动适应可用 RAM，无需任何配置。从大型 PGN 文件创建 Polyglot 开局库时，可能会显示内存不足警告 — 根据文件中的对局数量进行估算。</p>
+    <p><strong>要求：</strong> 对于超过 500,000 个对局的数据库，建议 <strong>≥ 8 GB RAM</strong>。</p>
+    <p><strong>测试配置 (1.9.0)：</strong> 本次发布在 16 GB RAM 的机器上（Windows 与 Debian Linux）进行了测试。在内存更少的系统上，应用仍使用动态堆分配（<code>MaxRAMPercentage=70</code>），但此类配置未纳入本次发布的测试范围 — 处理大型 PGN 文件时可能会出现内存不足警告或性能下降。</p>
 
-    <h3>🔧 技术细节：内存映射文件</h3>
+    <h3>技术细节：内存映射文件</h3>
     <p>Kletka 使用 <strong>内存映射文件</strong> (<code>MappedByteBuffer</code>) 实现极快的 Polyglot 开局库操作，即使在 HDD 上也是如此。</p>
     <blockquote>
         <strong>重要提示：</strong> 只要存在引用，内存映射字节缓冲区就<strong>不会</strong>被 JVM 垃圾回收器释放。为了让您在 Kletka 运行时能够<strong>删除、移动或替换</strong>开局库文件，应用程序会显式调用：
@@ -307,7 +363,7 @@
     <p>这会立即释放操作系统级别的文件锁定。</p>
     <p><strong>这对您意味着什么：</strong></p>
     <ul>
-        <li>✅ 卸载开局库后可以安全地<strong>删除</strong>或<strong>移动</strong> <code>.bin</code> 文件</li>
+        <li>✅ 卸载开局库后可以安全地<strong>删除</strong>和<strong>移动</strong> <code>.bin</code> 文件</li>
         <li>✅ 可以将开局库文件<strong>替换</strong>为新文件</li>
         <li>✅ 在 Windows 上不会再出现"文件被另一个进程占用"的错误</li>
     </ul>
@@ -343,6 +399,10 @@
         <li><strong>加载复杂对局</strong> — 变着命名算法加速 <strong>5–6 倍</strong>。</li>
         <li><strong>批量清除注释</strong> — 流式处理 ~1 GB PGN（900,000 个对局）约 <strong>2.5 分钟</strong>，不加载到内存。</li>
         <li><strong>JVM 动态内存</strong> — 使用 <code>-XX:MaxRAMPercentage=70.0</code> 替代固定的 <code>-Xmx4g</code>：应用适应可用 RAM（4/8/16/32 GB）。</li>
+        <li><strong>加载转换后的 Polyglot 开局库（PGN 1.6 MB）</strong> — 14.5 秒 → <strong>4.2 秒</strong> 直至对局出现在屏幕上。</li>
+        <li><strong>着法记录渲染</strong> — 11,435 毫秒 → <strong>10–16 毫秒</strong>（HTML 文档 34.3 MB / 510,395 个节点 → 36.8 KB / 16 个节点）。</li>
+        <li><strong>点击查找走法</strong> — O(N) 遍历整棵树 → <strong>O(1)</strong> 通过已渲染窗口的索引。</li>
+        <li><strong><code>parseMoves</code></strong>（220,307 个走法）— 4,956 毫秒 → <strong>2,918 毫秒</strong>；<code>convertSanToMove</code> — 1,786 毫秒 → <strong>666 毫秒</strong>。</li>
     </ul>
 
     <hr>
@@ -439,6 +499,53 @@
 
     <hr>
 
+    <h2>⚙️ 设置与配置文件位置</h2>
+
+    <h3>局面和对局的文件夹</h3>
+    <p><strong>设置</strong>中有两个独立的目标文件夹：</p>
+    <ul>
+        <li><strong>局面文件夹</strong> — <em>将局面保存为 PGN</em> 的默认文件夹（Ctrl+Shift+E）</li>
+        <li><strong>对局文件夹</strong> — 保存和导出对局的默认文件夹</li>
+    </ul>
+    <p>保存对话框会打开与内容类型匹配的文件夹，因此局面和对局不再混在同一个目录中。</p>
+
+    <h3>配置文件位置</h3>
+    <div class="table-wrap">
+        <table class="perf">
+            <tr><th>操作系统</th><th>路径</th><th>大小写</th></tr>
+            <tr><td>Windows</td><td><code>%APPDATA%\Kletka\config.properties</code></td><td><code>Kletka</code></td></tr>
+            <tr><td>Linux</td><td><code>~/.config/kletka/config.properties</code></td><td><code>kletka</code>，小写</td></tr>
+            <tr><td>macOS</td><td><code>~/Library/Application Support/Kletka/config.properties</code></td><td><code>Kletka</code></td></tr>
+        </table>
+    </div>
+    <p>在 Linux 上目录以小写字母创建 — 这与代码一致且是有意为之（重命名会导致现有用户丢失设置）。</p>
+
+    <h3>语言切换</h3>
+    <p>界面语言在<strong>应用重启后</strong>生效。运行时（动态）语言切换已被有意移除；受支持的流程是在设置中更改语言后重启 Kletka。</p>
+
+    <h3>开局识别</h3>
+    <p>对于已加载的局面或手动摆放的局面，<strong>不会</strong>识别开局（ECO）：没有起始局面检查，因此任意局面永远不会被标记为某个开局名称。</p>
+
+    <hr>
+
+    <h2>🔤 文件编码与字体</h2>
+
+    <h3>PGN 编码</h3>
+    <ul>
+        <li>PGN 文件以 <strong>UTF-8</strong> 读取。</li>
+        <li>对于 ChessBase 生成的文件（Windows-1251）有<strong>编码自动检测</strong>，已在 <strong>1.8.1</strong> 中修复。</li>
+        <li>问题症状：西里尔字母显示为 <code>???</code> 或乱码。如果仍然出错 — 请在问题报告中附上文件的一小段并说明您的操作系统。</li>
+    </ul>
+
+    <h3>CJK 字体</h3>
+    <p>中文界面需要 CJK 字体。在 Debian/Ubuntu 上缺少时，字符会显示为「方块」：</p>
+    <pre><code>sudo apt install fonts-dejavu-core fonts-noto-cjk</code></pre>
+
+    <h3>区域设置 (Locale)</h3>
+    <p>在 Linux 上请确保区域设置为 UTF-8（<code>LANG=ru_RU.UTF-8</code>、<code>en_US.UTF-8</code> 或 <code>zh_CN.UTF-8</code>）。非 UTF-8 区域设置可能破坏文本渲染。</p>
+
+    <hr>
+
     <h2>📦 安装</h2>
 
     <h3>Windows</h3>
@@ -447,20 +554,25 @@
     <h3>macOS</h3>
     <p>从 <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a> 页面下载适用于您处理器的 <code>.dmg</code>：</p>
     <ul>
-        <li><strong>Apple Silicon (M1/M2/M3... MacBook Air/Pro):</strong> <code>Kletka-1.8.0-air.dmg</code></li>
-        <li><strong>Intel (x86_64):</strong> <code>Kletka-1.8.0-intel.dmg</code></li>
+        <li><strong>Apple Silicon (M1/M2/M3... MacBook Air/Pro):</strong> <code>Kletka-1.9.0-air.dmg</code></li>
+        <li><strong>Intel (x86_64):</strong> <code>Kletka-1.9.0-intel.dmg</code></li>
     </ul>
     <p>打开 <code>.dmg</code>，将 <code>Kletka.app</code> 拖入 <code>Applications</code>（应用程序）文件夹。</p>
     <blockquote>
         ⚠️ <strong>macOS 重要提示：</strong> 安装新版本前，请<strong>从 <code>Applications</code> 中删除旧版「Kletka」</strong>。由于 macOS 处理 app bundles 的方式，覆盖现有副本可能会导致设置或文件关联问题。
     </blockquote>
+    <p><strong>未签名的应用 /「Kletka 已损坏，无法打开」：</strong> 该构建未经过公证，因此 macOS 会在首次启动时阻止它。请在 <strong>系统设置 → 隐私与安全性 → 仍要打开</strong> 中允许一次，或手动移除隔离标记：</p>
+    <pre><code>xattr -d com.apple.quarantine /Applications/Kletka.app</code></pre>
 
     <h3>Linux (Debian/Ubuntu)</h3>
-    <p>从 <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a> 页面下载 <code>Kletka.deb</code></p>
-    <pre><code>sudo dpkg -i kletka*.deb</code></pre>
+    <p>从 <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a> 页面下载 <code>.deb</code>。</p>
+    <pre><code>sudo apt install ./kletka_1.9.0_amd64.deb</code></pre>
+    <p>运行时依赖（由软件包自动安装）：<code>libgtk-3-0</code>、<code>libGL1</code>、<code>libXtst6</code>、<code>libasound2</code>，以及 <em>文件编码与字体</em> 一节中列出的字体（<code>fonts-dejavu-core</code>、<code>fonts-noto-cjk</code>）。</p>
+    <p>如果应用无法启动，请从终端启动 — stderr 会显示原因：</p>
+    <pre><code>kletka</code></pre>
 
     <h3>Linux (Fedora / RHEL / Rocky / Alma / openSUSE)</h3>
-    <p>从 <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a> 页面下载 <code>Kletka.rpm</code></p>
+    <p>从 <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a> 页面下载 <code>.rpm</code>。</p>
     <pre><code>sudo dnf install kletka*.rpm</code></pre>
 
     <hr>
@@ -523,6 +635,18 @@ mvn clean package -P mac</code></pre>
     <h3>macOS</h3>
     <pre><code>brew install stockfish</code></pre>
     <p>然后在 Kletka 中，进入 <strong>引擎 → 配置引擎</strong> 并选择 <code>stockfish</code> 二进制文件。</p>
+
+    <hr>
+
+    <h2>🧑‍💻 面向开发者</h2>
+    <ul>
+        <li><strong><code>BookToPgnConverter</code></strong> — 流式 Polyglot→PGN 转换器：宽度 10，上限 60 个半回合，每个根变着的节点预算 200,000，检测转置。<code>bin → pgn → bin</code> 往返无损失。</li>
+        <li><strong><code>LongLongMap</code></strong> — 紧凑的开放寻址哈希表 <code>long → long</code>，在热点路径中替代 <code>HashMap&lt;Long, Long&gt;</code>。</li>
+        <li><strong>代码清理：</strong> 140 个编译器警告 → 7 个（其余为有意保留）；移除了未使用的语言键。</li>
+        <li><strong>语言切换</strong>在重启后生效 — 动态切换已被有意移除。</li>
+        <li><strong>SQLite 的设置占位符</strong>已标记为 2.0 的预留。</li>
+        <li><strong>着法记录处理链：</strong> <code>PgnFileBrowser.loadGame</code> / <code>editSelectedGame</code> 不再调用 <code>PgnParser.parse()</code>（头部通过逐行扫描读取）；树只在 <code>parseToGameTree</code> 中构建一次。<code>plyCount</code> 取自 <code>[PlyCount]</code> 头部，缺失时取主线的长度。<code>nodeUuid</code> 由 <code>AtomicLong</code> 计数器生成（16 位十六进制），替代 <code>UUID.randomUUID()</code>。<code>MoveParser</code> 改为手动解析 SAN（每步不再使用 <code>Pattern.compile</code> / <code>replaceAll</code>），并避免在 <code>log.trace</code> 参数中提前调用 <code>board.getFen()</code>。<code>HashUtils</code> 在解析线程中计算；诊断计时改为 <code>debug</code> 级别。</li>
+    </ul>
 
     <hr>
 

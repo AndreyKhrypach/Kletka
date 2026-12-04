@@ -56,7 +56,7 @@ class PgnFileBrowserTest {
             // when
             PgnFileBrowser.GameTableRow row = new PgnFileBrowser.GameTableRow(
                     1, "Player 1", "Player 2", "1-0",
-                    "2024", "Test Event", "C44", "Test Opening",
+                    "2024", "Test Event", "C44", "Test Opening", 2,
                     "1. e4 e5", entry
             );
 
@@ -71,6 +71,8 @@ class PgnFileBrowserTest {
             assertThat(row.getOpening()).isEqualTo("Test Opening");
             assertThat(row.getBody()).isEqualTo("1. e4 e5");
             assertThat(row.getIndexEntry()).isEqualTo(entry);
+            assertThat(row.getPlyCount()).isEqualTo(2);
+            assertThat(row.getMoves()).isEqualTo(1);
         }
 
         @Test
@@ -81,13 +83,13 @@ class PgnFileBrowserTest {
             GameIndexEntry entry2 = GameIndexEntry.builder().id(2).build();
 
             PgnFileBrowser.GameTableRow row1 = new PgnFileBrowser.GameTableRow(
-                    1, "", "", "", "", "", "", "", "", entry1
+                    1, "", "", "", "", "", "", "",0, "", entry1
             );
             PgnFileBrowser.GameTableRow row2 = new PgnFileBrowser.GameTableRow(
-                    1, "", "", "", "", "", "", "", "", entry2
+                    1, "", "", "", "", "", "", "", 0, "", entry2
             );
             PgnFileBrowser.GameTableRow row3 = new PgnFileBrowser.GameTableRow(
-                    2, "", "", "", "", "", "", "", "", null
+                    2, "", "", "", "", "", "", "", 0, "", null
             );
 
             // then
@@ -101,10 +103,10 @@ class PgnFileBrowserTest {
             // given
             GameIndexEntry entry = GameIndexEntry.builder().id(1).build();
             PgnFileBrowser.GameTableRow row = new PgnFileBrowser.GameTableRow(
-                    1, "", "", "", "", "", "", "", "", entry
+                    1, "", "", "", "", "", "", "", 0, "", entry
             );
             PgnFileBrowser.GameTableRow row2 = new PgnFileBrowser.GameTableRow(
-                    2, "", "", "", "", "", "", "", "", entry
+                    2, "", "", "", "", "", "", "", 0, "", entry
             );
 
             // then

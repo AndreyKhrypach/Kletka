@@ -95,11 +95,13 @@ class PgnCommentCleanerTest {
 
     @Test
     void clean_shouldNotTouchExclamationInHeaders() {
-        String pgn = "[Event \"FIDE World Cup!\"]\n"
-                + "[White \"Smith\"]\n"
-                + "[Black \"Jones\"]\n"
-                + "[Result \"1-0\"]\n\n"
-                + "1. e4 e5 *";
+        String pgn = """
+                [Event "FIDE World Cup!"]
+                [White "Smith"]
+                [Black "Jones"]
+                [Result "1-0"]
+                
+                1. e4 e5 *""";
         PgnCommentCleaner.CleanResult r = PgnCommentCleaner.clean(pgn);
 
         assertTrue(r.cleanedBody().contains("[Event \"FIDE World Cup!\"]"),
@@ -160,17 +162,18 @@ class PgnCommentCleanerTest {
 
     @Test
     void clean_shouldHandleSetUpAndFen() {
-        String pgn = "[Event \"?\"]\n"
-                + "[Site \"?\"]\n"
-                + "[Date \"????.??.??\"]\n"
-                + "[Round \"?\"]\n"
-                + "[White \"?\"]\n"
-                + "[Black \"?\"]\n"
-                + "[Result \"*\"]\n"
-                + "[SetUp \"1\"]\n"
-                + "[FEN \"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\"]\n"
-                + "\n"
-                + "1. e4 {king pawn} e5 *";
+        String pgn = """
+                [Event "?"]
+                [Site "?"]
+                [Date "????.??.??"]
+                [Round "?"]
+                [White "?"]
+                [Black "?"]
+                [Result "*"]
+                [SetUp "1"]
+                [FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"]
+                
+                1. e4 {king pawn} e5 *""";
         PgnCommentCleaner.CleanResult r = PgnCommentCleaner.clean(pgn);
 
         assertTrue(r.cleanedBody().contains("[SetUp \"1\"]"));
@@ -193,12 +196,13 @@ class PgnCommentCleanerTest {
     // ============================================================
 
     private String headers() {
-        return "[Event \"Test\"]\n"
-                + "[Site \"?\"]\n"
-                + "[Date \"2024.01.01\"]\n"
-                + "[Round \"1\"]\n"
-                + "[White \"A\"]\n"
-                + "[Black \"B\"]\n"
-                + "[Result \"*\"]";
+        return """
+                [Event "Test"]
+                [Site "?"]
+                [Date "2024.01.01"]
+                [Round "1"]
+                [White "A"]
+                [Black "B"]
+                [Result "*"]""";
     }
 }

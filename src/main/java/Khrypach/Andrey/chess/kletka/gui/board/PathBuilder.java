@@ -21,7 +21,6 @@
 package Khrypach.Andrey.chess.kletka.gui.board;
 
 import Khrypach.Andrey.chess.kletka.gui.model.ParentNode;
-import Khrypach.Andrey.chess.kletka.gui.model.Variation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,14 +28,6 @@ import java.util.*;
 
 public class PathBuilder {
     private static final Logger log = LoggerFactory.getLogger(PathBuilder.class);
-
-    private final Variation rootVariation;
-    private final Variation mainLine;
-
-    public PathBuilder(Variation rootVariation, Variation mainLine) {
-        this.rootVariation = rootVariation;
-        this.mainLine = mainLine;
-    }
 
     public List<ParentNode> buildPath(ParentNode targetNode) {
         if (targetNode == null || targetNode.isRoot()) {
@@ -70,25 +61,6 @@ public class PathBuilder {
         }
 
         return path;
-    }
-
-    public Variation findVariationContainingNode(ParentNode parentNode, ParentNode childNode) {
-        if (parentNode == null || childNode == null) {
-            return null;
-        }
-
-        for (Variation var : parentNode.getSubVariations()) {
-            ParentNode firstNode = var.getFirstNode();
-            if (firstNode == childNode) {
-                return var;
-            }
-        }
-
-        if (parentNode.getNext() == childNode) {
-            return mainLine;
-        }
-
-        return null;
     }
 
     private List<ParentNode> deduplicate(List<ParentNode> path) {

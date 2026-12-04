@@ -50,13 +50,11 @@ public class PgnBatchOperation {
     @Getter
     @Setter
     private PgnIndex index;
-    private final PgnFileEditor editor;
     private final PgnIndexManager indexManager;
 
     public PgnBatchOperation(Path pgnPath, PgnIndex index) {
         this.pgnPath = pgnPath;
         this.index = index;
-        this.editor = new PgnFileEditor(pgnPath, index);
         this.indexManager = new PgnIndexManager();
     }
 
@@ -140,7 +138,7 @@ public class PgnBatchOperation {
             log.debug("No changes to save (all games already deleted or not found)");
         }
 
-        String message = String.format(lang.get(LanguageKeys.PGN_BROWSER_PASTE_PARTIAL),
+        String message = String.format(lang.get(LanguageKeys.PGN_BROWSER_DELETE_PARTIAL),
                 successful, entries.size(), failed);
         return new BatchOperationResult(entries.size(), successful, failed, failedIds, message);
     }

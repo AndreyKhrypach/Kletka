@@ -54,7 +54,6 @@ public final class UpdateChecker {
     public record Result(Status status, String version, String errorMessage) {
         public boolean hasUpdate() { return status == Status.UPDATE_AVAILABLE; }
         public boolean isError()   { return status == Status.ERROR; }
-        public boolean isUpToDate(){ return status == Status.UP_TO_DATE; }
     }
 
     /** URL страницы релизов (для открытия по клику на иконку). */

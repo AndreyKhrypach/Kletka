@@ -40,7 +40,7 @@ public final class PgnCommentCleaner {
     private static final Pattern NAG = Pattern.compile("\\$\\d+");
     // Суффиксы SAN: ! ? !! ?? !? ?! после буквы/цифры/символа хода/рокады
     // (?<=[...]) — lookbehind: символ перед суффиксом
-    private static final Pattern SUFFIX = Pattern.compile("(?<=[a-hKQRBNO0-9x+#=O])[!?]{1,2}");
+    private static final Pattern SUFFIX = Pattern.compile("(?<=[a-hKQRBNO0-9x+#=])[!?]{1,2}");
 
     private PgnCommentCleaner() {}
 
@@ -62,6 +62,7 @@ public final class PgnCommentCleaner {
      * @return CleanResult с очищенным текстом и счётчиками
      */
     public static CleanResult clean(String fullPgn) {
+        log.trace("Start Cleaning {}", fullPgn);
         if (fullPgn == null || fullPgn.isEmpty()) {
             return new CleanResult(fullPgn == null ? "" : fullPgn, 0, 0, 0);
         }
@@ -95,6 +96,8 @@ public final class PgnCommentCleaner {
         cleaned = cleaned.replaceAll("[ \\t]+", " ");
         cleaned = cleaned.replaceAll(" *\\n *", "\n");
         cleaned = cleaned.replaceAll("\\n{3,}", "\n\n");
+
+        log.trace("End Cleaning {}", cleaned);
 
         return new CleanResult(
                 headers + cleaned,

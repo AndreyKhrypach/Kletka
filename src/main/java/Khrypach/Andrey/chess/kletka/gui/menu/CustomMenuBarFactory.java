@@ -41,7 +41,6 @@ import Khrypach.Andrey.chess.kletka.pgn.index.ui.PgnFileBrowser;
 import javafx.application.HostServices;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
-import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.control.Button;
@@ -66,7 +65,6 @@ import org.slf4j.LoggerFactory;
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
-import java.net.HttpURLConnection;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -123,7 +121,6 @@ public class CustomMenuBarFactory {
     @Setter
     private TimerPanel timerPanel;
 
-    private Button updateIconButton;
     private UpdateChecker.Result currentUpdateResult;
     private HBox  updateWrapperRef;
 
@@ -208,7 +205,7 @@ public class CustomMenuBarFactory {
         menuContainer.getChildren().add(spacer3);
 
         // ========== ИКОНКА ОБНОВЛЕНИЯ + ОТСТУП (пока скрыты) ==========
-        updateIconButton = createUpdateIcon();
+        Button updateIconButton = createUpdateIcon();
 
         // Контейнер для иконки обновления
         HBox updateWrapper = new HBox();
@@ -856,6 +853,16 @@ public class CustomMenuBarFactory {
             returnFocusToBoard();
         });
         menu.getItems().add(exportTreeItem);
+
+        // ========== СОХРАНИТЬ КНИГУ КАК PGN ==========
+        MenuItem saveBookAsPgnItem = new MenuItem(lang.get(MENU_BOOKS_SAVE_AS_PGN));
+        saveBookAsPgnItem.setOnAction(e -> {
+            if (controller != null) {
+                controller.saveBookAsPgn();
+            }
+            returnFocusToBoard();
+        });
+        menu.getItems().add(saveBookAsPgnItem);
 
         // ========== СОЗДАТЬ КНИГУ ИЗ PGN ==========
         MenuItem createFromPgnItem = new MenuItem(lang.get(MENU_BOOKS_CREATE_FROM_PGN));

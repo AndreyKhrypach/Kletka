@@ -203,7 +203,7 @@ public class VariationChoiceDialog {
         // ========== ЗАЩИТА ОТ КЛИКОВ ПО ОСНОВНОМУ ОКНУ ==========
         Node ownerRoot = null;
         if (owner instanceof Stage) {
-            Scene ownerScene = ((Stage) owner).getScene();
+            Scene ownerScene = owner.getScene();
             if (ownerScene != null) {
                 ownerRoot = ownerScene.getRoot();
             }

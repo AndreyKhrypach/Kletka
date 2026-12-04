@@ -45,51 +45,25 @@ public class MoveParser {
      * Перенесено из PgnParser.convertSanToMove()
      */
     public Move convertSanToMove(String san, Board board) {
-        log.trace("convertSanToMove: '{}', board FEN: {}", san, board.getFen());
+        log.trace("convertSanToMove start");
+        if (san == null || board == null) return null;
 
-        if (san == null || san.trim().isEmpty()) {
-            log.warn("SAN is null or empty");
-            return null;
+        int end = trimEnd(san);
+        int start = trimStart(san);
+        if (start >= end) return null;
+
+        if (regionEquals(san, start, end, "O-O") || regionEquals(san, start, end, "0-0")) {
+            return board.getSideToMove() == Side.WHITE
+                    ? new Move(Square.E1, Square.G1)
+                    : new Move(Square.E8, Square.G8);
         }
-
-        try {
-            String cleanSan = san;
-
-            if (cleanSan.endsWith("*")) {
-                cleanSan = cleanSan.substring(0, cleanSan.length() - 1);
-                log.trace("Removed '*' suffix in: {} -> {}", san, cleanSan);
-            }
-            cleanSan = cleanSan.replaceAll("[+#]+$", "");
-
-            if ("O-O".equals(cleanSan)) {
-                Side side = board.getSideToMove();
-                if (side == Side.WHITE) {
-                    return new Move(Square.E1, Square.G1);
-                } else {
-                    return new Move(Square.E8, Square.G8);
-                }
-            }
-            if ("O-O-O".equals(cleanSan)) {
-                Side side = board.getSideToMove();
-                if (side == Side.WHITE) {
-                    return new Move(Square.E1, Square.C1);
-                } else {
-                    return new Move(Square.E8, Square.C8);
-                }
-            }
-
-            Move foundMove = findMoveBySan(cleanSan, board);
-            if (foundMove != null) {
-                log.trace("Found move: {} -> {}", foundMove.getFrom(), foundMove.getTo());
-                return foundMove;
-            }
-
-            return null;
-
-        } catch (Exception e) {
-            log.error("Error converting SAN {}: {}", san, e.getMessage());
-            return null;
+        if (regionEquals(san, start, end, "O-O-O") || regionEquals(san, start, end, "0-0-0")) {
+            return board.getSideToMove() == Side.WHITE
+                    ? new Move(Square.E1, Square.C1)
+                    : new Move(Square.E8, Square.C8);
         }
+        log.trace("convertSanToMove end");
+        return resolveSan(san, start, end, board);
     }
 
     /**
@@ -97,185 +71,121 @@ public class MoveParser {
      * Перенесено из PgnParser.findMoveBySan()
      */
     public Move findMoveBySan(String san, Board board) {
-        log.trace("findMoveBySan: '{}', board FEN: {}", san, board.getFen());
+        if (san == null || board == null) return null;
 
-        String cleanSan = san;
+        int end = trimEnd(san);
+        int start = trimStart(san);
+        if (start >= end) return null;
 
-        if (cleanSan.endsWith("*")) {
-            cleanSan = cleanSan.substring(0, cleanSan.length() - 1);
-            log.trace("Removed '*' suffix: {} -> {}", san, cleanSan);
+        if (regionEquals(san, start, end, "O-O") || regionEquals(san, start, end, "0-0")) {
+            return findCastlingInLegal(board, true);
         }
-        cleanSan = cleanSan.replaceAll("[+#]+$", "");
-
-        Piece promotionPiece = null;
-
-        if (cleanSan.contains("=")) {
-            int eqIndex = cleanSan.indexOf('=');
-            if (eqIndex + 1 < cleanSan.length()) {
-                char promoChar = cleanSan.charAt(eqIndex + 1);
-                Side side = board.getSideToMove();
-                promotionPiece = charToPiece(promoChar, side);
-                cleanSan = cleanSan.substring(0, eqIndex);
-                log.trace("Promotion detected: {} -> {}", san, promotionPiece);
-            }
+        if (regionEquals(san, start, end, "O-O-O") || regionEquals(san, start, end, "0-0-0")) {
+            return findCastlingInLegal(board, false);
         }
-
-        cleanSan = cleanSan.replaceAll("[+#]", "");
-        List<Move> legalMoves = board.legalMoves();
-
-        if (legalMoves.isEmpty()) {
-            return null;
-        }
-
-        Move foundMove = findMoveInternal(cleanSan, legalMoves, board);
-        if (foundMove != null && promotionPiece != null) {
-            return new Move(foundMove.getFrom(), foundMove.getTo(), promotionPiece);
-        }
-        return foundMove;
+        return resolveSan(san, start, end, board);
     }
 
-    /**
-     * Внутренний метод поиска хода с правильным разрешением неоднозначности
-     * Перенесено из PgnParser.findMoveInternal()
-     */
-    private Move findMoveInternal(String san, List<Move> legalMoves, Board board) {
-        // ========== 1. РОКИРОВКА ==========
-        if ("O-O".equals(san)) {
-            Side side = board.getSideToMove();
-            for (Move move : legalMoves) {
-                if (side == Side.WHITE) {
-                    if (move.getFrom() == Square.E1 && move.getTo() == Square.G1) {
-                        return move;
-                    }
-                } else {
-                    if (move.getFrom() == Square.E8 && move.getTo() == Square.G8) {
-                        return move;
-                    }
-                }
-            }
+    private Move findCastlingInLegal(Board board, boolean kingside) {
+        boolean white = board.getSideToMove() == Side.WHITE;
+        Square from = white ? Square.E1 : Square.E8;
+        Square to = kingside
+                ? (white ? Square.G1 : Square.G8)
+                : (white ? Square.C1 : Square.C8);
+        for (Move mv : board.legalMoves()) {
+            if (mv.getFrom() == from && mv.getTo() == to) return mv;
         }
-        if ("O-O-O".equals(san)) {
-            Side side = board.getSideToMove();
-            for (Move move : legalMoves) {
-                if (side == Side.WHITE) {
-                    if (move.getFrom() == Square.E1 && move.getTo() == Square.C1) {
-                        return move;
-                    }
-                } else {
-                    if (move.getFrom() == Square.E8 && move.getTo() == Square.C8) {
-                        return move;
-                    }
-                }
-            }
-        }
+        return null;
+    }
 
-        // ========== 2. ПЕШЕЧНЫЕ ХОДЫ ==========
-        if (san.matches("^[a-h][1-8]$")) {
-            Square target = Square.valueOf(san.toUpperCase());
-            for (Move move : legalMoves) {
-                if (move.getTo() == target) {
-                    Piece piece = board.getPiece(move.getFrom());
-                    if (piece == Piece.WHITE_PAWN || piece == Piece.BLACK_PAWN) {
-                        return move;
-                    }
-                }
-            }
+    private Move resolveSan(String s, int start, int end, Board board) {
+        Piece promotion = null;
+        int bodyEnd = end;
+
+        int eq = s.lastIndexOf('=', end - 1);
+        if (eq >= start && eq + 1 < end) {
+            promotion = charToPiece(s.charAt(eq + 1), board.getSideToMove());
+            bodyEnd = eq;
+        }
+        if (bodyEnd - start < 2) return null;
+
+        char toFileChar = s.charAt(bodyEnd - 2);
+        char toRankChar = s.charAt(bodyEnd - 1);
+        if (!isFile(toFileChar) || !isRank(toRankChar)) {
+            return fallbackByDestination(s, start, bodyEnd, board);
+        }
+        Square to = squareAt(toFileChar - 'a', toRankChar - '1');
+
+        int i = start;
+        char pieceChar = 0;
+        if (isPieceLetter(s.charAt(i))) {
+            pieceChar = s.charAt(i);
+            i++;
         }
 
-        if (san.matches("^[a-h]x[a-h][1-8]$")) {
-            char fromFile = san.charAt(0);
-            String targetStr = san.substring(2, 4);
-            Square target = Square.valueOf(targetStr.toUpperCase());
-
-            for (Move move : legalMoves) {
-                if (move.getTo() == target) {
-                    Piece piece = board.getPiece(move.getFrom());
-                    if (piece == Piece.WHITE_PAWN || piece == Piece.BLACK_PAWN) {
-                        String fromFileStr = move.getFrom().toString().toLowerCase().substring(0, 1);
-                        if (fromFileStr.charAt(0) == fromFile) {
-                            return move;
-                        }
-                    }
-                }
-            }
+        char disFileChar = 0;
+        int disRank = -1;
+        for (int k = i; k < bodyEnd - 2; k++) {
+            char c = s.charAt(k);
+            if (isFile(c)) disFileChar = c;
+            else if (isRank(c)) disRank = c - '0';
+            // 'x', 'X', ':' — взятие, для поиска не нужны
         }
 
-        // ========== 3. ХОДЫ ФИГУР (С РАЗРЕШЕНИЕМ НЕОДНОЗНАЧНОСТИ) ==========
-        if (san.matches("^[KQRBN][a-hx1-8]+$")) {
-            char pieceChar = san.charAt(0);
-            String rest = san.substring(1);
+        Side own = board.getSideToMove();
+        Piece ownPawn = own == Side.WHITE ? Piece.WHITE_PAWN : Piece.BLACK_PAWN;
+        boolean pawnMove = (pieceChar == 0);
 
-            char disambiguationFile = 0;
-            int disambiguationRank = -1;
-            boolean hasDisambiguation = false;
+        List<Move> legalMoves = board.legalMoves();
+        for (Move mv : legalMoves) {
+            if (mv.getTo() != to) continue;
 
-            String disambigPart = rest.replace("x", "");
-            if (disambigPart.length() > 2) {
-                String maybeDisambig = disambigPart.substring(0, disambigPart.length() - 2);
-                if (maybeDisambig.length() == 1) {
-                    char c = maybeDisambig.charAt(0);
-                    if (c >= 'a' && c <= 'h') {
-                        disambiguationFile = c;
-                        hasDisambiguation = true;
-                    } else if (c >= '1' && c <= '8') {
-                        disambiguationRank = c - '0';
-                        hasDisambiguation = true;
-                    }
-                } else if (maybeDisambig.length() == 2) {
-                    char c1 = maybeDisambig.charAt(0);
-                    char c2 = maybeDisambig.charAt(1);
-                    if (c1 >= 'a' && c1 <= 'h' && c2 >= '1' && c2 <= '8') {
-                        disambiguationFile = c1;
-                        disambiguationRank = c2 - '0';
-                        hasDisambiguation = true;
-                    }
-                }
+            Square from = mv.getFrom();
+            if (pawnMove) {
+                if (board.getPiece(from) != ownPawn) continue;
+            } else {
+                Piece p = board.getPiece(from);
+                if (p == Piece.NONE || p.getPieceSide() != own) continue;
+                if (getPieceChar(p) != pieceChar) continue;
             }
+            if (disFileChar != 0 && (char) ('a' + from.getFile().ordinal()) != disFileChar) continue;
+            if (disRank >= 1 && from.getRank().ordinal() + 1 != disRank) continue;
 
-            String targetPart = rest.replace("x", "");
-            String target = targetPart.substring(targetPart.length() - 2);
-            Square targetSquare = Square.valueOf(target.toUpperCase());
-
-            for (Move move : legalMoves) {
-                if (move.getTo() != targetSquare) continue;
-
-                Piece piece = board.getPiece(move.getFrom());
-                if (piece == Piece.NONE) continue;
-                if (getPieceChar(piece) != pieceChar) continue;
-
-                if (hasDisambiguation) {
-                    String fromStr = move.getFrom().toString().toLowerCase();
-                    char fromFile = fromStr.charAt(0);
-                    int fromRank = move.getFrom().getRank().ordinal() + 1;
-
-                    boolean fileMatches = (disambiguationFile == 0 || fromFile == disambiguationFile);
-                    boolean rankMatches = (disambiguationRank == -1 || fromRank == disambiguationRank);
-
-                    if (fileMatches && rankMatches) {
-                        return move;
-                    }
-                } else {
-                    return move;
-                }
-            }
+            return (promotion != null) ? new Move(from, to, promotion) : mv;
         }
+        // снисходительный fallback как в старом findMoveInternal (секция 4):
+        // SAN не сошёлся по фигуре — отдаём любой легальный ход на эту клетку
+        Move loose = findAnyMoveTo(board, to);
+        return (loose != null && promotion != null)
+                ? new Move(loose.getFrom(), loose.getTo(), promotion)
+                : loose;
+    }
 
-        // ========== 4. ПОИСК ПО ЧАСТИЧНОМУ СОВПАДЕНИЮ (FALLBACK) ==========
-        String targetStr = san.replaceAll("[KQRBNx]", "").trim();
-        if (targetStr.length() >= 2) {
-            String lastTwo = targetStr.substring(targetStr.length() - 2);
-            try {
-                Square target = Square.valueOf(lastTwo.toUpperCase());
-                for (Move move : legalMoves) {
-                    if (move.getTo() == target) {
-                        return move;
-                    }
-                }
-            } catch (Exception e) {
-                // Не удалось распарсить клетку
-            }
+    private Move findAnyMoveTo(Board board, Square to) {
+        List<Move> legal = board.legalMoves();
+        for (Move mv : legal) {
+            if (mv.getTo() == to) return mv;
         }
+        return null;
+    }
 
+    private Move fallbackByDestination(String s, int start, int end, Board board) {
+        int last = -1, prev = -1;
+        for (int k = end - 1; k >= start; k--) {
+            char c = s.charAt(k);
+            if (isPieceLetter(c) || c == 'x' || c == 'X') continue;
+            if (last < 0) { last = k; }
+            else { prev = k; break; }
+        }
+        if (prev < 0) return null;
+
+        char f = s.charAt(prev), r = s.charAt(last);
+        if (!isFile(f) || !isRank(r)) return null;
+
+        Square to = squareAt(f - 'a', r - '1');
+        for (Move mv : board.legalMoves()) {
+            if (mv.getTo() == to) return mv;
+        }
         return null;
     }
 
@@ -306,5 +216,44 @@ public class MoveParser {
             case WHITE_KNIGHT, BLACK_KNIGHT -> 'N';
             default -> ' ';
         };
+    }
+
+    // ========== helpers без аллокаций ==========
+
+    private static boolean isSkippableSuffix(char c) {
+        return c == ' ' || c == '\t' || c == '+' || c == '#' || c == '*';
+    }
+
+    private static boolean isFile(char c) { return c >= 'a' && c <= 'h'; }
+    private static boolean isRank(char c) { return c >= '1' && c <= '8'; }
+
+    private static boolean isPieceLetter(char c) {
+        return c == 'K' || c == 'Q' || c == 'R' || c == 'B' || c == 'N';
+    }
+
+    private static boolean regionEquals(String s, int from, int to, String literal) {
+        int n = to - from;
+        if (n != literal.length()) return false;
+        for (int k = 0; k < n; k++) {
+            if (s.charAt(from + k) != literal.charAt(k)) return false;
+        }
+        return true;
+    }
+
+    private static Square squareAt(int fileIdx, int rankIdx) {
+        return Square.squareAt(rankIdx * 8 + fileIdx);
+    }
+
+    /** Границы SAN без хвостовых +/#/* и пробелов. -1, если пусто. */
+    private static int trimStart(String s) {
+        int start = 0;
+        while (start < s.length() && s.charAt(start) <= ' ') start++;
+        return start;
+    }
+
+    private static int trimEnd(String s) {
+        int end = s.length();
+        while (end > 0 && isSkippableSuffix(s.charAt(end - 1))) end--;
+        return end;
     }
 }

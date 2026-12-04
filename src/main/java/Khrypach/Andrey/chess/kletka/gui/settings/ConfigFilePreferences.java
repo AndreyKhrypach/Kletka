@@ -48,6 +48,8 @@ public class ConfigFilePreferences {
     public static final String KEY_NAVIGATION_MODE = "navigation.mode";
     public static final String KEY_LAST_SAVE_DIRECTORY = "save.last.directory";
     public static final String KEY_LAST_OPEN_DIRECTORY = "open.last.directory";
+    public static final String KEY_GAMES_DIRECTORY = "games.directory";
+    public static final String KEY_POSITIONS_DIRECTORY = "positions.directory";
 
     private static ConfigFilePreferences instance;
     private final Properties properties = new Properties();
@@ -64,7 +66,6 @@ public class ConfigFilePreferences {
     public static final String KEY_BOARD_THEME = "board.theme";
     public static final String KEY_SAVE_DIRECTORY = "save.directory";
     public static final String KEY_ENGINE_PATH = "engine.path";
-    public static final String KEY_LAST_OPENED_PGN = "last.opened.pgn";
 
     // Значения по умолчанию
     private static final String DEFAULT_LANGUAGE = "ru";
@@ -102,6 +103,16 @@ public class ConfigFilePreferences {
             if (!Files.exists(basesDir)) {
                 Files.createDirectories(basesDir);
                 log.info("Created bases directory: {}", basesDir);
+            }
+            Path gamesDir = basesDir.resolve("games");
+            Path positionsDir = basesDir.resolve("positions");
+            if (!Files.exists(gamesDir)) {
+                Files.createDirectories(gamesDir);
+                log.info("Created games directory: {}", gamesDir);
+            }
+            if (!Files.exists(positionsDir)) {
+                Files.createDirectories(positionsDir);
+                log.info("Created positions directory: {}", positionsDir);
             }
         } catch (IOException e) {
             log.error("Failed to create directories: {}", e.getMessage());
@@ -188,6 +199,8 @@ public class ConfigFilePreferences {
         Path configDir = getConfigDirectory();
         Path basesDir = configDir.resolve("bases");
         Path booksDir = configDir.resolve("books");
+        Path gamesDir = basesDir.resolve("games");
+        Path positionsDir = basesDir.resolve("positions");
 
         properties.setProperty(KEY_LANGUAGE, systemLanguage);
         properties.setProperty(KEY_TILE_SIZE, String.valueOf(DEFAULT_TILE_SIZE));
@@ -200,7 +213,8 @@ public class ConfigFilePreferences {
         properties.setProperty(KEY_LAST_OPEN_DIRECTORY, basesDir.toString());  // ← Открытие
         properties.setProperty(KEY_LAST_SAVE_DIRECTORY, basesDir.toString());  // ← Сохранение
         properties.setProperty(KEY_BOOK_DIRECTORY, booksDir.resolve("book").toString());
-
+        properties.setProperty(KEY_GAMES_DIRECTORY, gamesDir.toString());
+        properties.setProperty(KEY_POSITIONS_DIRECTORY, positionsDir.toString());
     }
 
     /**
@@ -356,17 +370,76 @@ public class ConfigFilePreferences {
         saveProperties();
     }
 
-    public String getLastOpenedPgn() {
-        return properties.getProperty(KEY_LAST_OPENED_PGN, null);
+    public String getGamesDirectory() {
+        String dir = properties.getProperty(KEY_GAMES_DIRECTORY);
+        Path defaultGamesDir = getBasesDirectory().resolve("games");
+        if (dir == null || dir.isEmpty()) {
+            return ensureDirectoryExists(defaultGamesDir).toString();
+        }
+        return ensureDirectoryExists(Paths.get(dir), defaultGamesDir).toString();
     }
 
-    public void setLastOpenedPgn(String path) {
+    public void setGamesDirectory(String path) {
         if (path != null && !path.isEmpty()) {
-            properties.setProperty(KEY_LAST_OPENED_PGN, path);
-        } else {
-            properties.remove(KEY_LAST_OPENED_PGN);
+            Path dirPath = Paths.get(path);
+            try {
+                if (!Files.exists(dirPath)) {
+                    Files.createDirectories(dirPath);
+                }
+                properties.setProperty(KEY_GAMES_DIRECTORY, dirPath.toString());
+                saveProperties();
+            } catch (IOException e) {
+                log.error("Failed to create games directory: {}", path, e);
+            }
         }
-        saveProperties();
+    }
+
+    public String getPositionsDirectory() {
+        String dir = properties.getProperty(KEY_POSITIONS_DIRECTORY);
+        Path defaultPositionsDir = getBasesDirectory().resolve("positions");
+        if (dir == null || dir.isEmpty()) {
+            return ensureDirectoryExists(defaultPositionsDir).toString();
+        }
+        return ensureDirectoryExists(Paths.get(dir), defaultPositionsDir).toString();
+    }
+
+    public void setPositionsDirectory(String path) {
+        if (path != null && !path.isEmpty()) {
+            Path dirPath = Paths.get(path);
+            try {
+                if (!Files.exists(dirPath)) {
+                    Files.createDirectories(dirPath);
+                }
+                properties.setProperty(KEY_POSITIONS_DIRECTORY, dirPath.toString());
+                saveProperties();
+            } catch (IOException e) {
+                log.error("Failed to create positions directory: {}", path, e);
+            }
+        }
+    }
+
+    private Path ensureDirectoryExists(Path target) {
+        try {
+            if (!Files.exists(target)) {
+                Files.createDirectories(target);
+            }
+            return target;
+        } catch (IOException e) {
+            log.warn("Failed to create directory {}: {}", target, e.getMessage());
+            return target;
+        }
+    }
+
+    private Path ensureDirectoryExists(Path target, Path fallback) {
+        try {
+            if (!Files.exists(target)) {
+                Files.createDirectories(target);
+            }
+            return target;
+        } catch (IOException e) {
+            log.warn("Failed to create directory {}, using fallback {}: {}", target, fallback, e.getMessage());
+            return ensureDirectoryExists(fallback);
+        }
     }
 
     public Path getBasesDirectory() {
@@ -447,22 +520,6 @@ public class ConfigFilePreferences {
             properties.remove(KEY_NAVIGATION_MODE);
         }
         saveProperties();
-    }
-
-    public String getLastSaveDirectory() {
-        return properties.getProperty(KEY_LAST_SAVE_DIRECTORY, null);
-    }
-
-    public void setLastSaveDirectory(String path) {
-        if (path != null && !path.isEmpty()) {
-            log.info("Setting last save directory: {}", path);
-            properties.setProperty(KEY_LAST_SAVE_DIRECTORY, path);
-        } else {
-            log.info("Removing last save directory");
-            properties.remove(KEY_LAST_SAVE_DIRECTORY);
-        }
-        saveProperties();
-        log.info("After save, file exists: {}", Files.exists(configPath));
     }
 
     public String getLastOpenDirectory() {

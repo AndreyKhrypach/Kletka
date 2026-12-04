@@ -99,7 +99,7 @@ public class GameTreeBuilder {
         rootNode.getSubVariations().add(mainLine);
 
         namingService = new VariationNamingService();
-        pathBuilder = new PathBuilder(rootVariation, mainLine);
+        pathBuilder = new PathBuilder();
 
         currentBoard = new Board();
 

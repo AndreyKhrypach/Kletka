@@ -203,11 +203,10 @@ class GameDataTest {
         void shouldNormalizeWhiteAndBlackPlayersSeparately() {
             // given
             String white = "";
-            String black = null;
 
             // when
             GameData gameData = new GameData(
-                    white, black, "*",
+                    white, null, "*",
                     "?", "?",
                     "Event", "Site", "1", "1", LocalDate.now(),
                     "?", "?", "?",

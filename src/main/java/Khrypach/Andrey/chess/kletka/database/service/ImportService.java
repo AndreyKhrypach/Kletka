@@ -123,7 +123,10 @@ public class ImportService {
 
     /**
      * Импортирует и автоматически сохраняет в репозиторий
+     * /**
+     *  @deprecated Будет использоваться в версии 2.0 (SQLite)
      */
+    @Deprecated
     public List<GameData> importAndSave(File file) throws PgnException {
         List<GameData> games = importFromFile(file);
         if (!games.isEmpty()) {
@@ -135,7 +138,9 @@ public class ImportService {
 
     /**
      * Импортирует из директории и автоматически сохраняет в репозиторий
+     *  @deprecated Будет использоваться в версии 2.0 (SQLite)
      */
+    @Deprecated
     public List<GameData> importAndSave(File directory, boolean recursive) throws PgnException {
         List<GameData> games = new ArrayList<>();
 

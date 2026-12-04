@@ -31,6 +31,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @DisplayName("MoveParser - Парсинг ходов")
 class MoveParserTest {
@@ -363,6 +365,15 @@ class MoveParserTest {
             // then
             assertThat(move).isNull();
         }
+
+        @Test
+        void shouldFallBackToDestinationWhenPieceDoesNotMatch() {
+            Board board = new Board();
+            // ферзь на d1 может пойти на f3, коня там нет
+            Move move = moveParser.findMoveBySan("Nxf3", board);
+            assertNotNull(move, "старое поведение: снисходительный поиск по клетке");
+            assertEquals(Square.F3, move.getTo());
+        }
     }
 
     // ============================================================
@@ -487,8 +498,22 @@ class MoveParserTest {
         }
 
         @Test
-        @DisplayName("Должен находить взятие Nxe5")
-        void shouldFindKnightCapture() {
+        @DisplayName("Должен находить взятие конём Nxe5 (легальный)")
+        void shouldFindLegalKnightCapture() {
+            // белый конь f3, чёрная пешка на e5
+            Board board = new Board();
+            board.loadFromFen("rnbqkbnr/pppp1ppp/8/4p3/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 0 2");
+
+            Move move = moveParser.findMoveBySan("Nxe5", board);
+
+            assertThat(move).isNotNull();
+            assertThat(move.getFrom()).isEqualTo(Square.F3);
+            assertThat(move.getTo()).isEqualTo(Square.E5);
+        }
+
+        @Test
+        @DisplayName("Мусорный SAN по существующему полю не падает, а отдаёт ход на поле")
+        void shouldFallBackToDestinationForInconsistentSan() {
             // given
             Board board = new Board();
             board.loadFromFen("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1");

@@ -46,7 +46,8 @@ class AppPreferencesTest {
     private String savedRecentBook;
     private String savedBookDirectory;
     private String savedNavigationMode;
-    private String savedLastSaveDirectory;
+    private String savedGamesDirectory;
+    private String savedPositionsDirectory;
     private String savedLastOpenDirectory;
 
     @BeforeEach
@@ -62,13 +63,13 @@ class AppPreferencesTest {
         savedRecentBook = AppPreferences.getRecentBook();
         savedBookDirectory = AppPreferences.getBookDirectory();
         savedNavigationMode = AppPreferences.getNavigationMode();
-        savedLastSaveDirectory = AppPreferences.getLastSaveDirectory();
+        savedGamesDirectory = AppPreferences.getGamesDirectory();
+        savedPositionsDirectory = AppPreferences.getPositionsDirectory();
         savedLastOpenDirectory = AppPreferences.getLastOpenDirectory();
 
         // ========== СБРАСЫВАЕМ НАСТРОЙКИ ДЛЯ ТЕСТОВ ==========
         AppPreferences.saveRecentBook(null);
         AppPreferences.saveNavigationMode("PGN");
-        AppPreferences.saveLastSaveDirectory(null);
         AppPreferences.saveLastOpenDirectory(null);
 
         // ========== УСТАНАВЛИВАЕМ ЯЗЫК ДЛЯ ТЕСТОВ ==========
@@ -100,9 +101,8 @@ class AppPreferencesTest {
         if (savedNavigationMode != null) {
             AppPreferences.saveNavigationMode(savedNavigationMode);
         }
-        if (savedLastSaveDirectory != null) {
-            AppPreferences.saveLastSaveDirectory(savedLastSaveDirectory);
-        }
+        AppPreferences.saveGamesDirectory(savedGamesDirectory);
+        AppPreferences.savePositionsDirectory(savedPositionsDirectory);
         if (savedLastOpenDirectory != null) {
             AppPreferences.saveLastOpenDirectory(savedLastOpenDirectory);
         }
@@ -155,7 +155,7 @@ class AppPreferencesTest {
 
             // then
             assertThat(result).isEqualTo(testPath);
-            java.io.File dir = new java.io.File(testPath);
+            File dir = new File(testPath);
             assertThat(dir.exists()).isTrue();
             assertThat(dir.isDirectory()).isTrue();
         }
@@ -437,7 +437,7 @@ class AppPreferencesTest {
     }
 
     // ============================================================
-    // 9. ТЕСТЫ ДЛЯ RECENT BOOK (НОВЫЕ)
+    // 9. ТЕСТЫ ДЛЯ RECENT BOOK
     // ============================================================
 
     @Nested
@@ -487,7 +487,7 @@ class AppPreferencesTest {
     }
 
     // ============================================================
-    // 10. ТЕСТЫ ДЛЯ BOOK DIRECTORY (НОВЫЕ)
+    // 10. ТЕСТЫ ДЛЯ BOOK DIRECTORY
     // ============================================================
 
     @Nested
@@ -522,7 +522,7 @@ class AppPreferencesTest {
     }
 
     // ============================================================
-    // 11. ТЕСТЫ ДЛЯ NAVIGATION MODE (НОВЫЕ)
+    // 11. ТЕСТЫ ДЛЯ NAVIGATION MODE
     // ============================================================
 
     @Nested
@@ -583,57 +583,98 @@ class AppPreferencesTest {
     }
 
     // ============================================================
-    // 12. ТЕСТЫ ДЛЯ LAST SAVE DIRECTORY (НОВЫЕ)
+    // 12. ТЕСТЫ ДЛЯ ДИРЕКТОРИЙ ПАРТИЙ И ПОЗИЦИЙ
     // ============================================================
 
     @Nested
-    @DisplayName("Последняя директория сохранения")
-    class LastSaveDirectoryTests {
+    @DisplayName("Директории партий и позиций")
+    class GamesAndPositionsDirectoriesTests {
 
         @Test
-        @DisplayName("Должен возвращать null после сохранения null")
-        void shouldReturnNullAfterSavingNull() {
+        @DisplayName("Должен сохранять и получать директорию партий независимо от директории позиций")
+        void shouldSaveAndGetGamesDirectoryIndependently() {
             // given
-            AppPreferences.saveLastSaveDirectory(null);
+            String gamesPath = tempDir.resolve("games").toString();
+            String positionsPath = tempDir.resolve("positions").toString();
+            AppPreferences.savePositionsDirectory(positionsPath);
 
             // when
-            String result = AppPreferences.getLastSaveDirectory();
+            AppPreferences.saveGamesDirectory(gamesPath);
 
             // then
-            assertThat(result).isNull();
+            assertThat(AppPreferences.getGamesDirectory()).isEqualTo(gamesPath);
+            assertThat(AppPreferences.getPositionsDirectory()).isEqualTo(positionsPath);
         }
 
         @Test
-        @DisplayName("Должен сохранять и получать последнюю директорию сохранения")
-        void shouldSaveAndGetLastSaveDirectory() {
+        @DisplayName("Должен сохранять и получать директорию позиций независимо от директории партий")
+        void shouldSaveAndGetPositionsDirectoryIndependently() {
             // given
-            String testPath = tempDir.resolve("last-save").toString();
+            String gamesPath = tempDir.resolve("games").toString();
+            String positionsPath = tempDir.resolve("positions").toString();
+            AppPreferences.saveGamesDirectory(gamesPath);
 
             // when
-            AppPreferences.saveLastSaveDirectory(testPath);
-            String result = AppPreferences.getLastSaveDirectory();
+            AppPreferences.savePositionsDirectory(positionsPath);
 
             // then
-            assertThat(result).isEqualTo(testPath);
+            assertThat(AppPreferences.getPositionsDirectory()).isEqualTo(positionsPath);
+            assertThat(AppPreferences.getGamesDirectory()).isEqualTo(gamesPath);
         }
 
         @Test
-        @DisplayName("Должен удалять путь при сохранении null")
-        void shouldRemovePathWhenSavingNull() {
+        @DisplayName("Должен игнорировать null и пустую строку для директории партий")
+        void shouldIgnoreNullAndEmptyWhenSavingGamesDirectory() {
             // given
-            AppPreferences.saveLastSaveDirectory("/test/path");
-            assertThat(AppPreferences.getLastSaveDirectory()).isNotNull();
+            String customPath = tempDir.resolve("games-keep").toString();
+            AppPreferences.saveGamesDirectory(customPath);
+            assertThat(AppPreferences.getGamesDirectory()).isEqualTo(customPath);
 
             // when
-            AppPreferences.saveLastSaveDirectory(null);
+            AppPreferences.saveGamesDirectory(null);
+            AppPreferences.saveGamesDirectory("");
 
             // then
-            assertThat(AppPreferences.getLastSaveDirectory()).isNull();
+            assertThat(AppPreferences.getGamesDirectory()).isEqualTo(customPath);
+        }
+
+        @Test
+        @DisplayName("Должен игнорировать null и пустую строку для директории позиций")
+        void shouldIgnoreNullAndEmptyWhenSavingPositionsDirectory() {
+            // given
+            String customPath = tempDir.resolve("positions-keep").toString();
+            AppPreferences.savePositionsDirectory(customPath);
+            assertThat(AppPreferences.getPositionsDirectory()).isEqualTo(customPath);
+
+            // when
+            AppPreferences.savePositionsDirectory(null);
+            AppPreferences.savePositionsDirectory("");
+
+            // then
+            assertThat(AppPreferences.getPositionsDirectory()).isEqualTo(customPath);
+        }
+
+        @Test
+        @DisplayName("Должен создавать директории партий и позиций если их нет")
+        void shouldCreateGamesAndPositionsDirectoriesIfNotExist() {
+            // given
+            String gamesPath = tempDir.resolve("new-games-dir").toString();
+            String positionsPath = tempDir.resolve("new-positions-dir").toString();
+
+            // when
+            AppPreferences.saveGamesDirectory(gamesPath);
+            AppPreferences.savePositionsDirectory(positionsPath);
+
+            // then
+            assertThat(AppPreferences.getGamesDirectory()).isEqualTo(gamesPath);
+            assertThat(AppPreferences.getPositionsDirectory()).isEqualTo(positionsPath);
+            assertThat(new File(gamesPath)).exists().isDirectory();
+            assertThat(new File(positionsPath)).exists().isDirectory();
         }
     }
 
     // ============================================================
-    // 13. ТЕСТЫ ДЛЯ LAST OPEN DIRECTORY (НОВЫЕ)
+    // 13. ТЕСТЫ ДЛЯ LAST OPEN DIRECTORY
     // ============================================================
 
     @Nested
@@ -641,17 +682,15 @@ class AppPreferencesTest {
     class LastOpenDirectoryTests {
 
         @Test
-        @DisplayName("Должен возвращать путь к bases по умолчанию (при первом запуске)")
-        void shouldReturnBasesByDefault() {
+        @DisplayName("Должен возвращать null после сохранения null")
+        void shouldReturnNullAfterSavingNull() {
             // given
-            // Удаляем сохраненное значение
             AppPreferences.saveLastOpenDirectory(null);
 
             // when
             String result = AppPreferences.getLastOpenDirectory();
 
             // then
-            // После удаления возвращается null
             assertThat(result).isNull();
         }
 
@@ -685,7 +724,7 @@ class AppPreferencesTest {
     }
 
     // ============================================================
-    // 14. ТЕСТЫ ДЛЯ resetAllPreferences() (НОВЫЕ)
+    // 14. ТЕСТЫ ДЛЯ resetAllPreferences()
     // ============================================================
 
     @Nested
@@ -696,7 +735,6 @@ class AppPreferencesTest {
         @DisplayName("Должен сбрасывать все настройки к значениям по умолчанию")
         void shouldResetAllPreferences() {
             // given
-            // Устанавливаем разные настройки
             AppPreferences.saveLanguage("en");
             AppPreferences.saveTileSize(100);
             AppPreferences.saveBoardFlipped(true);
@@ -704,12 +742,13 @@ class AppPreferencesTest {
             AppPreferences.saveBoardTheme(3);
             AppPreferences.saveRecentBook("/test/book");
             AppPreferences.saveNavigationMode("DATABASE");
+            AppPreferences.saveGamesDirectory(tempDir.resolve("custom-games").toString());
+            AppPreferences.savePositionsDirectory(tempDir.resolve("custom-positions").toString());
 
             // when
             AppPreferences.resetAllPreferences();
 
             // then
-            // Проверяем, что настройки сброшены
             assertThat(AppPreferences.getLanguage()).isIn("ru", "en");
             assertThat(AppPreferences.getTileSize()).isBetween(
                     BoardSizeController.MIN_TILE_SIZE,
@@ -720,11 +759,15 @@ class AppPreferencesTest {
             assertThat(AppPreferences.getBoardThemeIndex()).isEqualTo(0);
             assertThat(AppPreferences.getRecentBook()).isNull();
             assertThat(AppPreferences.getNavigationMode()).isEqualTo("PGN");
+            assertThat(AppPreferences.getGamesDirectory())
+                    .isEqualTo(AppPreferences.getBasesDirectory().resolve("games").toString());
+            assertThat(AppPreferences.getPositionsDirectory())
+                    .isEqualTo(AppPreferences.getBasesDirectory().resolve("positions").toString());
         }
     }
 
     // ============================================================
-    // 15. ТЕСТЫ ДЛЯ getConfigFilePath() и configFileExists() (НОВЫЕ)
+    // 15. ТЕСТЫ ДЛЯ getConfigFilePath() и configFileExists()
     // ============================================================
 
     @Nested
@@ -749,67 +792,13 @@ class AppPreferencesTest {
             boolean exists = AppPreferences.configFileExists();
 
             // then
-            // Проверяем, что метод возвращает boolean (true или false)
             assertThat(exists).isInstanceOf(Boolean.class);
-            // Или просто проверяем, что это boolean (без проверки типа)
-            assertThat(exists).isTrue(); // или isFalse()
+            assertThat(exists).isTrue();
         }
     }
 
     // ============================================================
-    // 16. ТЕСТЫ ДЛЯ @Deprecated МЕТОДОВ
-    // ============================================================
-
-    @Nested
-    @DisplayName("@Deprecated методы (заглушки для версии 2.0)")
-    class DeprecatedMethodsTests {
-
-        @Test
-        @DisplayName("saveDatabasePath - заглушка, ничего не делает")
-        void saveDatabasePathShouldDoNothing() {
-            // given
-            String testPath = "/test/db/path";
-
-            // when
-            AppPreferences.saveDatabasePath(testPath);
-            String result = AppPreferences.getDatabasePath();
-
-            // then
-            assertThat(result).isNull();
-        }
-
-        @Test
-        @DisplayName("saveLastOpened - заглушка, возвращает null")
-        void saveLastOpenedShouldDoNothing() {
-            // given
-            String testPath = "/test/last/opened";
-
-            // when
-            AppPreferences.saveLastOpened(testPath);
-            String result = AppPreferences.getLastOpened();
-
-            // then
-            assertThat(result).isNull();
-        }
-
-        @Test
-        @DisplayName("resetDatabaseSettings - заглушка, ничего не делает")
-        void resetDatabaseSettingsShouldDoNothing() {
-            // given
-            AppPreferences.saveDatabasePath("/test/path");
-            AppPreferences.saveLastOpened("/test/last");
-
-            // when
-            AppPreferences.resetDatabaseSettings();
-
-            // then
-            assertThat(AppPreferences.getDatabasePath()).isNull();
-            assertThat(AppPreferences.getLastOpened()).isNull();
-        }
-    }
-
-    // ============================================================
-    // 17. ТЕСТЫ ДЛЯ ОБЩЕЙ РАБОТОСПОСОБНОСТИ
+    // 16. ТЕСТЫ ДЛЯ ОБЩЕЙ РАБОТОСПОСОБНОСТИ
     // ============================================================
 
     @Nested
@@ -843,8 +832,6 @@ class AppPreferencesTest {
 
             // then
             assertThat(AppPreferences.getSaveDirectory()).isEqualTo(testPath);
-
-            // Еще раз проверяем
             assertThat(AppPreferences.getSaveDirectory()).isEqualTo(testPath);
         }
     }

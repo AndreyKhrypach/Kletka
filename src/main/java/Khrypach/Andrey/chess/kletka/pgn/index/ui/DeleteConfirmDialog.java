@@ -41,7 +41,6 @@ import static Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys.*;
  */
 public class DeleteConfirmDialog {
 
-    private final LanguageManager lang = LanguageManager.getInstance();
     private final Stage stage;
     private boolean confirmed = false;
 
@@ -52,6 +51,7 @@ public class DeleteConfirmDialog {
         this.stage = new Stage();
         stage.initStyle(StageStyle.UTILITY);
         stage.initModality(Modality.APPLICATION_MODAL);
+        LanguageManager lang = LanguageManager.getInstance();
         stage.setTitle(lang.get(DELETE_CONFIRM_TITLE));
 
         VBox root = new VBox(15);

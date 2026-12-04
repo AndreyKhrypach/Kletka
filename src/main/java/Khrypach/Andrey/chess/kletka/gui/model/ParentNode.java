@@ -26,6 +26,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Базовый узел дерева вариантов
@@ -34,6 +35,9 @@ import java.util.*;
 @Getter
 @Setter
 public abstract class ParentNode {
+
+    private static final AtomicLong NODE_SEQ = new AtomicLong();
+    private static final char[] HEX = "0123456789abcdef".toCharArray();
 
     private final LanguageManager languageManager = LanguageManager.getInstance();
     // Связи
@@ -58,7 +62,18 @@ public abstract class ParentNode {
     private boolean hasNagComment;
 
     public ParentNode() {
-        this.nodeUuid = UUID.randomUUID().toString();
+        this.nodeUuid = nextNodeId();
+    }
+
+    /** 16 hex-символов, фиксированная длина, без SecureRandom. */
+    private static String nextNodeId() {
+        long v = NODE_SEQ.incrementAndGet();
+        char[] buf = new char[16];
+        for (int i = 15; i >= 0; i--) {
+            buf[i] = HEX[(int) (v & 0xF)];
+            v >>>= 4;
+        }
+        return new String(buf);
     }
 
     /**

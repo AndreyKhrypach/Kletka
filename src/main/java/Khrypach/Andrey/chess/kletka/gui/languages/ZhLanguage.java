@@ -30,15 +30,9 @@ public class ZhLanguage implements Language {
     public ZhLanguage() {
         // ========== APP TITLE ==========
         strings.put(LanguageKeys.APP_TITLE, "Kletka - 国际象棋分析器");
-        strings.put(LanguageKeys.APP_VERSION, "版本: 1.0");
-        strings.put(LanguageKeys.APP_PLATFORM, "平台: Java 17, OpenJFX");
-        strings.put(LanguageKeys.APP_LIBRARY, "库: chesslib 1.3.6");
-        strings.put(LanguageKeys.APP_COPYRIGHT, "© 2026 赫里帕奇·安德烈");
 
         // ========== MENU ==========
         strings.put(LanguageKeys.MENU_FILE, "文件");
-        strings.put(LanguageKeys.MENU_BOARD, "棋盘");
-        strings.put(LanguageKeys.MENU_ASSISTANT, "助手");
         strings.put(LanguageKeys.MENU_DATABASE, "数据库");
         strings.put(LanguageKeys.MENU_HELP, "帮助");
 
@@ -47,39 +41,17 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.MENU_FILE_SETUP_POSITION, "摆子...");
         strings.put(LanguageKeys.MENU_FILE_OPEN_PGN, "打开PGN...");
         strings.put(LanguageKeys.MENU_FILE_SAVE_PGN, "保存PGN...");
-        strings.put(LanguageKeys.MENU_FILE_EXPORT_IMAGE, "导出为图片");
         strings.put(LanguageKeys.MENU_FILE_EXIT, "退出");
 
         // ========== FILE FILTERS ==========
         strings.put(LanguageKeys.FILE_FILTER_PGN, "PGN文件");
-        strings.put(LanguageKeys.FILE_FILTER_DATABASE_TITLE, "打开数据库");
-        strings.put(LanguageKeys.FILE_FILTER_DATABASE, "SQLite数据库");
-        strings.put(LanguageKeys.FILE_FILTER_ALL, "所有文件");
 
         // ========== BOARD MENU ==========
-        strings.put(LanguageKeys.MENU_BOARD_SIZE, "棋盘大小");
-        strings.put(LanguageKeys.MENU_BOARD_SIZE_SMALL, "小 (40px)");
-        strings.put(LanguageKeys.MENU_BOARD_SIZE_MEDIUM, "中 (60px)");
-        strings.put(LanguageKeys.MENU_BOARD_SIZE_LARGE, "大 (80px)");
-        strings.put(LanguageKeys.MENU_BOARD_SIZE_XLARGE, "超大 (100px)");
-        strings.put(LanguageKeys.MENU_BOARD_SIZE_CUSTOM, "自定义:");
-        strings.put(LanguageKeys.MENU_BOARD_SHOW_COORDS, "显示坐标");
-        strings.put(LanguageKeys.MENU_BOARD_FLIP, "翻转棋盘");
         strings.put(LanguageKeys.MENU_BOARD_THEME, "棋盘主题");
         strings.put(LanguageKeys.MENU_BOARD_THEME_WOOD, "木质");
         strings.put(LanguageKeys.MENU_BOARD_THEME_CLASSIC, "经典");
         strings.put(LanguageKeys.MENU_BOARD_THEME_GREEN, "绿色");
         strings.put(LanguageKeys.MENU_BOARD_THEME_BLUE, "蓝色");
-
-        // ========== ASSISTANT MENU ==========
-        strings.put(LanguageKeys.MENU_ASSISTANT_ENGINE, "引擎");
-        strings.put(LanguageKeys.MENU_ASSISTANT_ENGINE_STOCKFISH, "Stockfish");
-        strings.put(LanguageKeys.MENU_ASSISTANT_ENGINE_LC0, "Leela Chess Zero");
-        strings.put(LanguageKeys.MENU_ASSISTANT_ENGINE_CUSTOM, "自定义...");
-        strings.put(LanguageKeys.MENU_ASSISTANT_ANALYZE, "分析局面");
-        strings.put(LanguageKeys.MENU_ASSISTANT_BEST_MOVE, "显示最佳着法");
-        strings.put(LanguageKeys.MENU_ASSISTANT_SHOW_EVAL, "显示评估");
-        strings.put(LanguageKeys.MENU_ASSISTANT_CONFIGURE_ENGINE, "配置引擎...");
 
         // ========== ENGINE SETUP DIALOG ==========
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_TITLE, "国际象棋引擎设置");
@@ -92,8 +64,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_OK, "确定");
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_CANCEL, "取消");
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_FILE_CHOOSER_TITLE, "选择引擎可执行文件");
-        strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_FILE_FILTER_EXECUTABLE, "可执行文件");
-        strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_FILE_FILTER_ALL, "所有文件");
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_STATUS_SELECT_FILE, "❌ 请先选择引擎文件");
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_STATUS_FILE_NOT_EXISTS, "❌ 文件不存在");
         strings.put(LanguageKeys.ENGINE_SETUP_DIALOG_STATUS_CHECKING, "⏳ 正在检查引擎...");
@@ -102,9 +72,7 @@ public class ZhLanguage implements Language {
 
         // ========== DATABASE MENU ==========
         strings.put(LanguageKeys.MENU_DATABASE_CONNECT, "连接数据库");
-        strings.put(LanguageKeys.MENU_DATABASE_OPEN, "打开本地数据库...");
         strings.put(LanguageKeys.MENU_DATABASE_SEARCH, "搜索数据库");
-        strings.put(LanguageKeys.MENU_DATABASE_IMPORT_PGN, "导入PGN到数据库");
         strings.put(LanguageKeys.MENU_DATABASE_STATS, "开局统计");
         strings.put(LanguageKeys.MENU_DATABASE_OPEN_LAST, "打开最近的数据库");
         strings.put(LanguageKeys.MENU_DATABASE_IMPORT, "导入PGN");
@@ -112,12 +80,6 @@ public class ZhLanguage implements Language {
 
         // ========== DATABASE MESSAGES ==========
         strings.put(LanguageKeys.DB_NOT_INITIALIZED, "数据库未初始化");
-        strings.put(LanguageKeys.DB_CONNECT_SUCCESS, "数据库已连接");
-        strings.put(LanguageKeys.DB_CONNECT_ERROR, "数据库连接错误");
-        strings.put(LanguageKeys.DB_OPEN_TITLE, "打开数据库");
-        strings.put(LanguageKeys.DB_OPEN_SUCCESS, "数据库已打开");
-        strings.put(LanguageKeys.DB_OPEN_ERROR, "数据库打开错误");
-        strings.put(LanguageKeys.DB_OPEN_INVALID, "所选文件不是目录");
         strings.put(LanguageKeys.DB_SEARCH_TITLE, "搜索数据库");
         strings.put(LanguageKeys.DB_SEARCH_HEADER, "输入搜索条件");
         strings.put(LanguageKeys.DB_SEARCH_BUTTON, "搜索");
@@ -135,15 +97,10 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.DB_LOAD_SUCCESS, "对局已加载");
         strings.put(LanguageKeys.DB_LOAD_BUTTON, "加载");
         strings.put(LanguageKeys.DB_STATS_TITLE, "开局统计");
-        strings.put(LanguageKeys.DB_STATS_ERROR, "获取统计信息错误");
         strings.put(LanguageKeys.DB_STATS_ECO, "ECO统计");
         strings.put(LanguageKeys.DB_STATS_OPENING, "开局统计");
         strings.put(LanguageKeys.DB_INFO_TITLE, "数据库信息");
-        strings.put(LanguageKeys.DB_INFO_ERROR, "获取数据库信息错误");
         strings.put(LanguageKeys.DB_INFO_PATH, "路径");
-        strings.put(LanguageKeys.DB_INFO_GAMES, "对局数");
-        strings.put(LanguageKeys.DB_INFO_TYPE, "存储类型");
-        strings.put(LanguageKeys.DB_INFO_VERSION, "版本");
         strings.put(LanguageKeys.DB_LOAD_PGN_FIRST, "将PGN文件加载到程序中");
         strings.put(LanguageKeys.DB_INDEX_NOT_LOADED , "索引未加载");
         strings.put(LanguageKeys.DB_STATS_TOTAL  , "总游戏数");
@@ -155,16 +112,10 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.DB_INFO_GROWTH_RATIO    , "增长比率");
 
         // ========== PGN MESSAGES ==========
-        strings.put(LanguageKeys.PGN_IMPORT_TITLE, "导入PGN");
-        strings.put(LanguageKeys.PGN_IMPORT_PROGRESS, "正在导入PGN...");
-        strings.put(LanguageKeys.PGN_IMPORT_SUCCESS, "从文件导入 %d 局: %s");
         strings.put(LanguageKeys.PGN_IMPORT_ERROR, "PGN导入错误");
         strings.put(LanguageKeys.PGN_IMPORT_NO_GAMES, "文件中未找到对局");
         strings.put(LanguageKeys.PGN_IMPORT_CLIPBOARD_SUCCESS, "从剪贴板成功导入对局");
         strings.put(LanguageKeys.PGN_CLIPBOARD_EMPTY, "剪贴板为空");
-        strings.put(LanguageKeys.PGN_LOAD_SUCCESS, "从 %s 加载 %d 局");
-        strings.put(LanguageKeys.PGN_LOAD_EMPTY, "文件中没有对局");
-        strings.put(LanguageKeys.PGN_LOAD_ERROR, "PGN加载错误");
         strings.put(LanguageKeys.PGN_SAVE_SUCCESS, "对局已保存 ");
         strings.put(LanguageKeys.PGN_SAVE_EMPTY, "没有着法可保存");
         strings.put(LanguageKeys.PGN_SAVE_ERROR, "PGN保存错误");
@@ -273,8 +224,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.PREFERENCES_SELECT_BOOKS_PATH, "选择开局库文件夹");
         strings.put(LanguageKeys.PREFERENCES_LAST_OPEN, "上次打开文件夹");
         strings.put(LanguageKeys.PREFERENCES_SELECT_LAST_OPEN, "选择上次打开文件夹");
-        strings.put(LanguageKeys.PREFERENCES_LAST_SAVE, "上次保存文件夹");
-        strings.put(LanguageKeys.PREFERENCES_SELECT_LAST_SAVE, "选择上次保存文件夹");
 
         // ========== VIEW MENU ==========
         strings.put(LanguageKeys.MENU_VIEW, "视图");
@@ -301,9 +250,7 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.DIALOG_VARIATION_CANCEL, "取消 (←)");
         strings.put(LanguageKeys.DIALOG_VARIATION_NEW, "✦ 新变着 (%s): %s");
         strings.put(LanguageKeys.DIALOG_VARIATION_REPLACE_MAIN, "✗ 替换主线 (第%d%s步 %s)");
-        strings.put(LanguageKeys.DIALOG_VARIATION_MAIN_LINE, "▶ 主线 (%s): %s");
         strings.put(LanguageKeys.DIALOG_VARIATION_EXISTING, "替换变着 (第%d%s步 %s : %s)");
-        strings.put(LanguageKeys.DIALOG_VARIATION_MAKE_MAIN, "★ 设为主线 (%s): %s");
 
         // ========== NOTATION ==========
         strings.put(LanguageKeys.NOTATION_TITLE, "对局记录");
@@ -320,17 +267,12 @@ public class ZhLanguage implements Language {
                 "PGN复制在开局库模式下不可用。\n" +
                         "开局库包含统计数据，而非PGN格式的变例树。");
 
-        strings.put(LanguageKeys.NOTATION_NO_PGN_EXPORT_UNICODE,
-                "Unicode PGN复制在开局库模式下不可用。\n" +
-                        "开局库包含统计数据，而非PGN格式的变例树。");
-
         // ========== GAME MESSAGES ==========
         strings.put(LanguageKeys.GAME_CHECKMATE, "将杀! %s获胜");
         strings.put(LanguageKeys.GAME_STALEMATE, "逼和! 平局");
         strings.put(LanguageKeys.GAME_INSUFFICIENT_MATERIAL, "子力不足. 平局");
         strings.put(LanguageKeys.GAME_WHITE, "白方");
         strings.put(LanguageKeys.GAME_BLACK, "黑方");
-        strings.put(LanguageKeys.GAME_WIN, "%s获胜");
 
         // ========== PROMOTION ==========
         strings.put(LanguageKeys.PROMOTION_TITLE, "升变");
@@ -349,7 +291,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.SETUP_WHITE, "白方:");
         strings.put(LanguageKeys.SETUP_BLACK, "黑方:");
         strings.put(LanguageKeys.SETUP_DELETE_MODE, "删除模式");
-        strings.put(LanguageKeys.SETUP_MOVE_MODE, "移动模式");
         strings.put(LanguageKeys.SETUP_CLEAR_SELECTION, "清除选择");
         strings.put(LanguageKeys.SETUP_SIDE_TO_MOVE, "走棋方:");
         strings.put(LanguageKeys.SETUP_FEN, "FEN:");
@@ -375,10 +316,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.SETUP_FLIP_BOARD, "翻转棋盘");
 
         // ========== NAVIGATION ==========
-        strings.put(LanguageKeys.NAV_FIRST, "⏮");
-        strings.put(LanguageKeys.NAV_PREV, "◀");
-        strings.put(LanguageKeys.NAV_NEXT, "▶");
-        strings.put(LanguageKeys.NAV_LAST, "⏭");
         strings.put(LanguageKeys.NAV_TOOLTIP_FIRST, "第一步 (↑)");
         strings.put(LanguageKeys.NAV_TOOLTIP_PREV, "上一步 (←)");
         strings.put(LanguageKeys.NAV_TOOLTIP_NEXT, "下一步 (→)");
@@ -386,12 +323,9 @@ public class ZhLanguage implements Language {
 
         strings.put(LanguageKeys.NAVIGATION_MODE, "导航模式");
         strings.put(LanguageKeys.NAVIGATION_MODE_PGN, "PGN");
-        strings.put(LanguageKeys.NAVIGATION_MODE_BOOK, "书籍");
         strings.put(LanguageKeys.BOOK_MODE, "♟ 书籍");
         strings.put(LanguageKeys.BOOK_MODE_DISABLED, "在书籍模式下不可用");
         strings.put(LanguageKeys.BOOK_LOADED, "书籍已加载");
-        strings.put(LanguageKeys.BOOK_NO_BOOK, "未加载书籍");
-        strings.put(LanguageKeys.BOOK_STATS, "统计");
         strings.put(LanguageKeys.BOOK_ENTRIES, "条目");
         strings.put(LanguageKeys.BOOK_LOAD_ERROR, "加载书籍失败");
         strings.put(LanguageKeys.BOOK_CLEARED, "书籍已清除");
@@ -414,16 +348,12 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.MENU_BOOKS_CLEAR, "清除书籍");
         strings.put(LanguageKeys.MENU_BOOKS_RECENT, "最近书籍");
         strings.put(LanguageKeys.MENU_BOOKS_AVAILABLE, "可用书籍");
-        strings.put(LanguageKeys.MENU_BOOKS_EXPORT, "导出为 PGN");
         strings.put(LanguageKeys.MENU_BOOKS_INFO, "书籍信息");
         strings.put(LanguageKeys.MENU_BOOKS_NO_RECENT, "没有最近的书籍");
         strings.put(LanguageKeys.MENU_BOOKS_NO_AVAILABLE, "没有可用的书籍");
         strings.put(LanguageKeys.MENU_BOOKS_NO_BOOK_LOADED, "未加载书籍");
-        strings.put(LanguageKeys.MENU_BOOKS_INFO_TITLE, "书籍信息");
         strings.put(LanguageKeys.MENU_BOOKS_INFO_NAME, "名称");
         strings.put(LanguageKeys.MENU_BOOKS_INFO_MOVES, "主线路步数");
-        strings.put(LanguageKeys.MENU_BOOKS_INFO_STATUS, "状态");
-        strings.put(LanguageKeys.MENU_BOOKS_INFO_LOADED, "已加载");
         strings.put(LanguageKeys.MENU_BOOKS_INFO_SIZE, "大小");
         strings.put(LanguageKeys.MENU_BOOKS_INFO_ENTRIES, "条目数");
         strings.put(LanguageKeys.MENU_BOOKS_INFO_VARIATIONS, "变例数");
@@ -441,10 +371,6 @@ public class ZhLanguage implements Language {
         // ========== NOTIFICATIONS ==========
         strings.put(LanguageKeys.NOTIFICATION_INFO, "信息");
         strings.put(LanguageKeys.NOTIFICATION_ERROR, "错误");
-        strings.put(LanguageKeys.NOTIFICATION_DATABASE_CONNECT, "数据库连接将很快实现");
-        strings.put(LanguageKeys.NOTIFICATION_SEARCH, "数据库搜索将很快实现");
-        strings.put(LanguageKeys.NOTIFICATION_IMPORT, "PGN导入到数据库将很快实现");
-        strings.put(LanguageKeys.NOTIFICATION_ANALYSIS, "局面分析将很快实现");
         strings.put(LanguageKeys.NOTIFICATION_WARNING, "警告");
 
         // ========== MOVE ANNOTATIONS ==========
@@ -476,10 +402,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.ANNOTATION_MATE, "将杀");
         strings.put(LanguageKeys.ANNOTATION_CHECK, "将军");
         strings.put(LanguageKeys.ANNOTATION_DOUBLE_CHECK, "双将");
-
-        strings.put(LanguageKeys.ANNOTATION_TWO_BISHOPS, "双象");
-        strings.put(LanguageKeys.ANNOTATION_BISHOP_PAIR_WHITE_BLACK, "异色格象");
-        strings.put(LanguageKeys.ANNOTATION_CENTER_CONTROL, "中心控制");
 
         // ========== ANNOTATION DIALOG ==========
         strings.put(LanguageKeys.ANNOTATION_DIALOG_TITLE, "着法注释");
@@ -515,18 +437,14 @@ public class ZhLanguage implements Language {
         // ========== ENGINE MESSAGES ==========
         strings.put(LanguageKeys.ENGINE_SEND_POSITION_ERROR, "发送局面失败");
         strings.put(LanguageKeys.ENGINE_TIMEOUT_ERROR, "引擎在限定时间内未响应");
-        strings.put(LanguageKeys.ENGINE_ANALYSIS_START_ERROR, "启动分析失败");
-        strings.put(LanguageKeys.ENGINE_STOP_ERROR, "停止分析失败");
         strings.put(LanguageKeys.ENGINE_INVALID_UCI_MOVE, "无效的UCI着法");
         strings.put(LanguageKeys.ENGINE_CONVERT_UCI_ERROR, "转换UCI着法失败");
-        strings.put(LanguageKeys.ENGINE_CONVERT_NOTATION_ERROR, "转换为棋谱记法错误");
         strings.put(LanguageKeys.ENGINE_IMAGE_LOAD_ERROR, "加载图片失败");
         strings.put(LanguageKeys.ENGINE_ANALYSIS_NOT_ACTIVE, "分析未激活。按Enter启动分析");
         strings.put(LanguageKeys.ENGINE_TERMINAL_POSITION, "终局局面，无法走棋");
         strings.put(LanguageKeys.ENGINE_NOT_ANALYZED, "引擎尚未分析此局面");
         strings.put(LanguageKeys.ENGINE_ILLEGAL_MOVE, "引擎建议非法着法");
         strings.put(LanguageKeys.ENGINE_MOVE_ERROR, "执行着法错误");
-        strings.put(LanguageKeys.ENGINE_BOOK_MODE_NO_ANALYSIS, "在棋谱模式下分析被禁用");
         strings.put(LanguageKeys.ENGINE_BOOK_MODE_NO_MOVE, "在棋谱模式下引擎不能走棋");
 
         // ========== ANALYSIS PANEL ==========
@@ -578,39 +496,15 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.SAVE_GAME_DONT_SAVE, "不保存");
         strings.put(LanguageKeys.SAVE_GAME_CANCEL, "取消");
 
-        strings.put(LanguageKeys.SAVE_GAME_DIALOG_TITLE, "保存对局");
-        strings.put(LanguageKeys.SAVE_GAME_DIALOG_HEADER, "输入对局信息");
-        strings.put(LanguageKeys.SAVE_GAME_DIALOG_SAVE, "保存");
         strings.put(LanguageKeys.BOOK_MODE_NO_SAVE, "在棋谱模式下无法保存");
 
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_WHITE, "白方");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_BLACK, "黑方");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_WHITE_ELO, "白方等级分");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_BLACK_ELO, "黑方等级分");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_EVENT, "赛事");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_SITE, "地点");
-        strings.put(LanguageKeys.SAVE_GAME_PROMPT_ROUND, "轮次");
-
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_WHITE, "白方");
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_BLACK, "黑方");
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_RATING, "等级分");
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_EVENT, "赛事");
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_SITE, "地点");
-        strings.put(LanguageKeys.SAVE_GAME_LABEL_ROUND, "轮次");
-
-        strings.put(LanguageKeys.SAVE_GAME_SUCCESS, "对局已保存 (稍后添加到数据库)");
-
         strings.put(LanguageKeys.FEATURE_NOT_IMPLEMENTED, "该功能将在 2.0 版本中实现");
-        strings.put(LanguageKeys.PGN_LOAD_MESSAGE, "加载PGN");
-        strings.put(LanguageKeys.PGN_SAVE_MESSAGE, "保存PGN");
-        strings.put(LanguageKeys.DB_OPEN_MESSAGE, "打开数据库");
 
         // ========== MAIN CONTROLLER MESSAGES ==========
         strings.put(LanguageKeys.MAIN_LOAD_GAME_EMPTY_TREE, "加载对局失败: 树为空");
         strings.put(LanguageKeys.MAIN_LOADED_POSITION, "局面已加载");
         strings.put(LanguageKeys.MAIN_PGN_EMPTY, "PGN为空");
         strings.put(LanguageKeys.MAIN_CLOSE_BUTTON, "关闭");
-        strings.put(LanguageKeys.MAIN_NO_CHANGES, "未检测到更改，无需保存");
         strings.put(LanguageKeys.MAIN_GAME_SAVED_FILE, "对局已保存到文件: %s");
         strings.put(LanguageKeys.MAIN_SAVE_GAME_CHOICE_TITLE, "保存对局");
         strings.put(LanguageKeys.MAIN_SAVE_GAME_CHOICE_HEADER, "选择保存位置");
@@ -630,8 +524,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.MAIN_POSITION_SOLVE_HINT, " (按→解题)");
         strings.put(LanguageKeys.MAIN_REFRESHED_MSG, "列表已刷新");
         strings.put(LanguageKeys.MAIN_NO_ACTIVE_BROWSER_MSG, "没有活动的浏览器");
-        strings.put(LanguageKeys.MAIN_UNKNOWN_PATH, "未知");
-        strings.put(LanguageKeys.MAIN_POSITION_LOADED, "已加载局面: %s%s");
         strings.put(LanguageKeys.MAIN_GAME_LOADED, "已加载对局: ");
 
         // ========== ABOUT ==========
@@ -739,8 +631,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.EXPORT_ERROR_GAMES_EMPTY, "对局列表为空");
         strings.put(LanguageKeys.EXPORT_ERROR_FILE_NULL, "文件不能为null");
         strings.put(LanguageKeys.EXPORT_ERROR_EXPORT_FAILED, "导出对局到 %s 失败");
-        strings.put(LanguageKeys.EXPORT_ERROR_NO_GAMES, "没有对局可导出");
-        strings.put(LanguageKeys.EXPORT_ERROR_CREATE_DIR, "创建目录失败: %s");
         strings.put(LanguageKeys.EXPORT_ERROR_GAME_NULL, "对局不能为null");
 
         // ========== IMPORT ERROR ==========
@@ -763,16 +653,12 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.DONATE_DESCRIPTION, "感谢您使用Kletka!\n您的支持有助于项目发展。");
         strings.put(LanguageKeys.DONATE_HINT, "💡 点击「复制」将地址复制到剪贴板。");
         strings.put(LanguageKeys.DONATE_CLOSE, "关闭");
-        strings.put(LanguageKeys.DONATE_PAYPAL, "📧 PayPal");
         strings.put(LanguageKeys.DONATE_COPY, "📋 复制");
-        strings.put(LanguageKeys.DONATE_OPEN, "🌐 打开");
         strings.put(LanguageKeys.DONATE_BITCOIN, "₿ Bitcoin");
         strings.put(LanguageKeys.DONATE_QR, "📱 二维码");
         strings.put(LanguageKeys.DONATE_QR_TITLE, "Bitcoin二维码");
         strings.put(LanguageKeys.DONATE_QR_HINT, "在您的Bitcoin钱包中扫描二维码");
-        strings.put(LanguageKeys.DONATE_TOAST_COPIED_EMAIL, "邮箱已复制!");
         strings.put(LanguageKeys.DONATE_TOAST_COPIED_BITCOIN, "Bitcoin地址已复制!");
-        strings.put(LanguageKeys.DONATE_TOAST_OPEN_BROWSER, "打开浏览器失败");
         strings.put(LanguageKeys.DONATE_TOAST_QR_ERROR, "生成二维码错误");
 
         // ========== POSITION SETUP DIALOG ==========
@@ -836,6 +722,8 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.SAVE_MSG_OPENING_FOUND, "找到开局: %s - %s");
         strings.put(LanguageKeys.SAVE_MSG_OPENING_NOT_FOUND, "未找到开局");
         strings.put(LanguageKeys.SAVE_MSG_OPENING_ERROR, "检测开局错误: %s");
+        strings.put(LanguageKeys.SAVE_MSG_OPENING_NOT_STANDARD_POSITION,
+                "该局面不是标准初始局面——无法确定开局。");
 
         strings.put(LanguageKeys.SAVE_HELP_TITLE, "帮助");
         strings.put(LanguageKeys.SAVE_HELP_HEADER, "保存对局到PGN");
@@ -876,7 +764,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.MENU_WINDOWS_CLEAR_CLIPBOARD, "🧹 清空剪贴板");
         strings.put(LanguageKeys.MENU_WINDOWS_CLOSE_ALL, "✕ 关闭所有");
         strings.put(LanguageKeys.MENU_WINDOWS_NO_FILES, "(没有打开的文件)");
-        strings.put(LanguageKeys.MENU_WINDOWS_BROWSER_ITEM, "📁 %s (%d 局)");
 
         strings.put(LanguageKeys.MENU_FILE_OPEN_BROWSER, "打开PGN浏览器");
         strings.put(LanguageKeys.MENU_FILE_REFRESH_BROWSER, "刷新浏览器");
@@ -884,9 +771,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.MENU_VIEW_TOGGLE_NOTATION, "显示/隐藏记录");
 
         strings.put(LanguageKeys.MENU_HELP_DONATE, "☕ 支持项目");
-
-        strings.put(LanguageKeys.BROWSER_GAMES_COUNT, "局");
-        strings.put(LanguageKeys.BROWSER_CLIPBOARD_COUNT, "局");
 
         // ========== PGN BROWSER MANAGER ==========
         strings.put(LanguageKeys.PGN_BROWSER_LIMIT_REACHED, "达到浏览器限制 (%d)。请关闭一个文件。");
@@ -897,7 +781,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_DISK_SPACE_CHECK, "需要: ~%.1f MB\n可用: %.1f MB\n\n请释放磁盘空间后重试。");
         strings.put(LanguageKeys.PGN_BROWSER_DISK_SPACE_INSUFFICIENT, "❌ 磁盘空间不足!\n\n粘贴在%d局后中断。\n文件将在下次打开时自动恢复。\n\n请释放磁盘空间后重试。");
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_INTERRUPTED, "❌ 粘贴对局时出错\n\n已添加%d局。\n文件索引将在下次打开时更新。\n\n原因: %s");
-        strings.put(LanguageKeys.PGN_BROWSER_PASTE_ERROR, "粘贴对局错误: %s");
 
         strings.put(LanguageKeys.PGN_BROWSER_COPY_PREPARING, "准备复制...");
         strings.put(LanguageKeys.PGN_BROWSER_COPY_TOTAL, "总计: %d 局");
@@ -915,7 +798,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.INDEXING_STATUS_STARTING, "开始索引...");
 
         // ========== PGN GAME OPERATION ==========
-        strings.put(LanguageKeys.PGN_OP_EDIT_SUCCESS, "对局 #%d 已编辑");
         strings.put(LanguageKeys.PGN_OP_DELETE_SUCCESS, "对局 #%d 已删除");
         strings.put(LanguageKeys.PGN_OP_ADD_SUCCESS, "新对局 #%d 已添加");
         strings.put(LanguageKeys.PGN_OP_DUPLICATE_SUCCESS, "对局 #%d 已复制为 #%d");
@@ -942,7 +824,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.INDEXING_DIALOG_GAMES_PROCESSED, "已处理 %d 局");
         strings.put(LanguageKeys.INDEXING_DIALOG_COMPLETE, "完成!");
         strings.put(LanguageKeys.INDEXING_DIALOG_CANCEL, "取消");
-        strings.put(LanguageKeys.INDEXING_DIALOG_ERROR, "❌ %s");
         strings.put(LanguageKeys.INDEXING_DIALOG_PROGRESS_FORMAT, "%d / %d (%.1f%%)");
 
         // ========== PGN BROWSER - TABLE COLUMNS ==========
@@ -953,8 +834,9 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_YEAR, "年份");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_EVENT, "赛事");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_ECO, "ECO");
-        strings.put(LanguageKeys.PGN_BROWSER_COLUMN_OPENING, "开局");
         strings.put(LanguageKeys.PGN_BROWSER_COLUMN_BODY, "对局");
+        strings.put(LanguageKeys.PGN_BROWSER_COLUMN_MOVES, "着法");
+
 
         // ========== PGN BROWSER - WINDOW ==========
         strings.put(LanguageKeys.PGN_BROWSER_TITLE, "PGN浏览器 - %s");
@@ -967,6 +849,8 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_SEARCH_CLEAR, "清除");
         strings.put(LanguageKeys.PGN_BROWSER_SORTING, "排序中...");
         strings.put(LanguageKeys.PGN_BROWSER_SORTED, "已排序: %d 条记录");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_LABEL, "步数上限");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_MOVES_PROMPT, "如 20");
 
         // ========== PGN BROWSER - STATUS ==========
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING, "加载中...");
@@ -979,20 +863,16 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING_INDEX, "加载索引...");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_PARSING, "解析PGN文件...");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING_MORE, "加载对局...");
-        strings.put(LanguageKeys.PGN_BROWSER_STATUS_ALL_LOADED, "所有对局已加载");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADED, "已加载 %d / %d 局");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_CHECKING_INDEX, "检查索引...");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING_GAME, "加载对局...");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_READY_WITH_COUNT, "就绪 (%d 局)");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_ALL_LOADED_WITH_COUNT, "所有对局已加载 (%d)");
-        strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING_BODIES , "正在加载棋谱...");
-        strings.put(LanguageKeys.PGN_BROWSER_STATUS_LOADING_BODIES_PROGRESS , "已加载  {%d}/{%d} 个棋谱");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_GAME_DELETED , "棋局已删除");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_GAME_DELETED , "棋局 ID: {%d} 已被删除，无法加载");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_LOAD_ERROR , "加载棋局错误: {%d}");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_COPY_SKIPPED_DELETED , "已跳过已删除棋局: {%d}");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_COPY_SKIPPED_DELETED_WARNING , "已跳过 {%d} 个已删除棋局，已复制 {%d}");
-        strings.put(LanguageKeys.PGN_BROWSER_MSG_NO_GAMES_TO_COPY , "没有可复制的棋局（所有选定棋局已删除）");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_FAILED_TO_LOAD_INDEX , "无法加载索引");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_INVALID_PGN_FORMAT_NO_HEADERS , "无效的 PGN 格式 - 缺少必要的标头");
 
@@ -1028,7 +908,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_MSG_COPY_SUCCESS, "从 '%s' 复制了 %d 局");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_PASTE_SUCCESS, "粘贴了 %d 局到 '%s'");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_DELETE_SUCCESS, "已删除 %d 局");
-        strings.put(LanguageKeys.PGN_BROWSER_MSG_DUPLICATE_SUCCESS, "对局已复制为 #%d");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_ERROR_LOADING, "加载错误: %s");
         strings.put(LanguageKeys.PGN_BROWSER_STATUS_OPERATION_FINISHED, "操作完成");
         strings.put(LanguageKeys.PGN_BROWSER_MSG_DELETE_ERROR, "删除错误: %s");
@@ -1045,6 +924,7 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_GAME_NOT_FOUND_OR_DELETED, "=未找到棋局或已被删除: %d");
 
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_PARTIAL, "已粘贴对局: 成功 - %d, 总计 - %d, 失败 - %d");
+        strings.put(LanguageKeys.PGN_BROWSER_DELETE_PARTIAL, "已删除对局：成功 - %d，总计 - %d，失败 - %d");
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_WRITING, "正在粘贴对局...");
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_READING_PROGRESS,  "正在读取对局以粘贴: %d, %d");
         strings.put(LanguageKeys.PGN_BROWSER_PASTE_READING, "正在从源文件读取对局...");
@@ -1054,18 +934,9 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_DELETING_PROCEED, "删除中: %d / %d 局");
         strings.put(LanguageKeys.PGN_BROWSER_DELETED, "已删除 %d 局");
 
-        strings.put(LanguageKeys.PGN_BROWSER_STATUS_NO_GAMES_DELETED, "没有删除任何棋局");
-        strings.put(LanguageKeys.PGN_BROWSER_MSG_DELETE_FAILED , "删除棋局失败。可能已经被删除");
-        strings.put(LanguageKeys.PGN_BROWSER_UPDATING_INDEX , "正在更新索引...");
-        strings.put(LanguageKeys.PGN_BROWSER_UPDATING_TABLE , "正在更新表格...");
-        strings.put(LanguageKeys.PGN_BROWSER_MSG_DELETE_SUCCESS_TIME , "已删除 {%d} 个棋局，用时 {%d} 秒");
-
         strings.put(LanguageKeys.PGN_BROWSER_DUPLICATING, "复制对局中...");
-        strings.put(LanguageKeys.PGN_BROWSER_COPYING, "复制 %d 局...");
         strings.put(LanguageKeys.PGN_BROWSER_PASTING, "粘贴 %d 局...");
         strings.put(LanguageKeys.PGN_BROWSER_PASTED, "已粘贴 %d 局");
-        strings.put(LanguageKeys.PGN_BROWSER_REPACKING, "重新打包中...");
-        strings.put(LanguageKeys.PGN_BROWSER_REPACK_COMPLETE, "✅ 重新打包成功完成!\n活跃对局: %d");
         strings.put(LanguageKeys.PGN_BROWSER_START_DELETING, "开始删除...");
 
         // ========== PGN BROWSER - CONFIRM PASTE ==========
@@ -1076,7 +947,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.PGN_BROWSER_CONFIRM_PASTE_COUNT, "对局: %d");
         strings.put(LanguageKeys.PGN_BROWSER_CONFIRM_PASTE_FREE_SPACE, "可用磁盘空间: %s MB");
         strings.put(LanguageKeys.PGN_BROWSER_CONFIRM_PASTE_INFO, "对局将添加到文件末尾。");
-        strings.put(LanguageKeys.PGN_BROWSER_CONFIRM_PASTE_YES, "✅ 粘贴");
         strings.put(LanguageKeys.PGN_BROWSER_CONFIRM_PASTE_NO, "取消");
 
         // ========== PGN BROWSER - CONFIRM REPACK ==========
@@ -1129,17 +999,13 @@ public class ZhLanguage implements Language {
         // ========== INDEXING ==========
         strings.put(LanguageKeys.INDEXING_STATUS_SCANNING_FILE, "索引中: 扫描文件...");
         strings.put(LanguageKeys.INDEXING_STATUS_CREATING_INDEX, "索引中: 创建索引...");
-        strings.put(LanguageKeys.INDEXING_STATUS_PREPARING_FILE, "准备文件: 添加 [Deleted] 标签");
         strings.put(LanguageKeys.INDEXING_STATUS_SCANNING_GAMES, "索引中: 扫描 %d 局...");
         strings.put(LanguageKeys.INDEXING_STATUS_PROCESSED, "索引中: 已处理 %d / %d 局");
-        strings.put(LanguageKeys.INDEXING_STATUS_PREPARING_ADD_DELETED, "准备文件: 添加 [Deleted]");
         strings.put(LanguageKeys.INDEXING_STATUS_COMPLETE, "索引完成: %d 局");
 
         // ========== FILE PREPARATION ==========
         strings.put(LanguageKeys.PREPARE_STATUS_SCANNING, "准备文件: 扫描...");
         strings.put(LanguageKeys.PREPARE_STATUS_PROCESSED, "准备文件: 已处理 %d / %d 局");
-        strings.put(LanguageKeys.PREPARE_STATUS_BUILDING, "准备文件: 构建...");
-        strings.put(LanguageKeys.PREPARE_STATUS_BUILDING_BLOCKS, "准备文件: 构建 %d / %d 块");
         strings.put(LanguageKeys.PREPARE_STATUS_SAVING, "准备文件: 保存...");
         strings.put(LanguageKeys.PREPARE_STATUS_COMPLETE, "准备完成: %d 局, %d 个垃圾块");
 
@@ -1171,7 +1037,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.MENU_LANGUAGE_RUSSIAN, "俄语");
         strings.put(LanguageKeys.MENU_LANGUAGE_ENGLISH, "英语");
         strings.put(LanguageKeys.MENU_LANGUAGE_CHINESE, "中文");
-        strings.put(LanguageKeys.MENU_LANGUAGE_CHANGE, "切换语言");
 
         // ========== LANGUAGE CHANGE DIALOG ==========
         strings.put(LanguageKeys.LANG_CHANGE_TITLE, "语言已保存");
@@ -1209,57 +1074,9 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.SHORTCUTS_CONTENT, shortcutsContent.toString());
 
         // Отдельные ключи
-        strings.put(LanguageKeys.SHORTCUT_FILE, "📁 文件");
-        strings.put(LanguageKeys.SHORTCUT_VIEW, "👁️ 视图");
-        strings.put(LanguageKeys.SHORTCUT_NAVIGATION, "🧭 导航");
-        strings.put(LanguageKeys.SHORTCUT_ENGINE, "⚙️ 引擎");
-        strings.put(LanguageKeys.SHORTCUT_PGN, "📚 PGN/浏览器");
-        strings.put(LanguageKeys.SHORTCUT_DATABASE, "🗄️ 数据库");
-        strings.put(LanguageKeys.SHORTCUT_WINDOWS, "🪟 窗口");
-
-        strings.put(LanguageKeys.SHORTCUT_NEW_GAME, "Ctrl+N - 新对局");
-        strings.put(LanguageKeys.SHORTCUT_OPEN_PGN, "Ctrl+O - 打开PGN");
-        strings.put(LanguageKeys.SHORTCUT_SAVE_PGN, "Ctrl+S - 保存PGN");
-        strings.put(LanguageKeys.SHORTCUT_EXPORT_CURRENT, "Ctrl+E - 导出当前对局");
-        strings.put(LanguageKeys.SHORTCUT_IMPORT_CLIPBOARD, "Ctrl+Shift+V - 从剪贴板导入");
-        strings.put(LanguageKeys.SHORTCUT_SETUP_POSITION, "Ctrl+P - 设置局面");
-        strings.put(LanguageKeys.SHORTCUT_EXIT, "Alt+F4 - 退出");
-
-        strings.put(LanguageKeys.SHORTCUT_FLIP_BOARD, "Ctrl+F - 翻转棋盘");
-        strings.put(LanguageKeys.SHORTCUT_COORDINATES, "Ctrl+Shift+C - 显示坐标");
-        strings.put(LanguageKeys.SHORTCUT_ZOOM_IN, "Ctrl+= - 放大");
-        strings.put(LanguageKeys.SHORTCUT_ZOOM_OUT, "Ctrl+- - 缩小");
-        strings.put(LanguageKeys.SHORTCUT_ZOOM_RESET, "Ctrl+0 - 重置缩放");
-        strings.put(LanguageKeys.SHORTCUT_TOGGLE_NOTATION, "H - 切换记谱");
-
-        strings.put(LanguageKeys.SHORTCUT_NAV_PREV, "← - 上一步");
-        strings.put(LanguageKeys.SHORTCUT_NAV_NEXT, "→ - 下一步");
-        strings.put(LanguageKeys.SHORTCUT_NAV_FIRST, "↑ - 第一步");
-        strings.put(LanguageKeys.SHORTCUT_NAV_LAST, "↓ - 最后一步");
-
-        strings.put(LanguageKeys.SHORTCUT_ENGINE_MOVE, "Space - 引擎走棋");
-        strings.put(LanguageKeys.SHORTCUT_ENGINE_ANALYZE, "Shift+Enter - 切换分析");
-        strings.put(LanguageKeys.SHORTCUT_ENGINE_CONFIGURE, "Ctrl+Shift+E - 配置引擎");
-
-        strings.put(LanguageKeys.SHORTCUT_OPEN_BROWSER, "Ctrl+B - 打开PGN浏览器");
-        strings.put(LanguageKeys.SHORTCUT_REFRESH_BROWSER, "Ctrl+R - 刷新浏览器");
-        strings.put(LanguageKeys.SHORTCUT_NEXT_GAME, "F11 - 下一局");
-        strings.put(LanguageKeys.SHORTCUT_PREV_GAME, "Ctrl+F11 - 上一局");
-        strings.put(LanguageKeys.SHORTCUT_NEXT_BROWSER, "Ctrl+Tab - 下一个浏览器");
-        strings.put(LanguageKeys.SHORTCUT_PREV_BROWSER, "Ctrl+Shift+Tab - 上一个浏览器");
         strings.put(LanguageKeys.SHORTCUT_CLOSE_BROWSER, "Ctrl+W - 关闭浏览器");
 
-        strings.put(LanguageKeys.SHORTCUT_CONNECT_DB, "Ctrl+D - 连接数据库");
-        strings.put(LanguageKeys.SHORTCUT_IMPORT_DB, "Ctrl+I - 导入数据库");
-        strings.put(LanguageKeys.SHORTCUT_SEARCH_DB, "Ctrl+Shift+F - 搜索数据库");
-
         // ========== 快捷键 - 编辑 ==========
-        strings.put(LanguageKeys.SHORTCUT_EDIT, "编辑");
-        strings.put(LanguageKeys.SHORTCUT_UNDO_MARKER, "Ctrl+Z - 撤消标记");
-        strings.put(LanguageKeys.SHORTCUT_REDO_MARKER, "Ctrl+Y - 恢复标记");
-        strings.put(LanguageKeys.SHORTCUT_PREFERENCES, "Ctrl+Shift+O - 设置");
-
-        strings.put(LanguageKeys.SHORTCUT_CLOSE_ALL_BROWSERS, "Ctrl+Shift+W - 关闭所有浏览器");
         strings.put(LanguageKeys.SHORTCUT_MINIMIZE_BROWSER, "最小化浏览器");
         strings.put(LanguageKeys.SHORTCUT_MAXIMIZE_BROWSER, "最大化浏览器");
 
@@ -1271,7 +1088,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.WDL_WIN, "胜");
         strings.put(LanguageKeys.WDL_DRAW, "和");
         strings.put(LanguageKeys.WDL_LOSS, "负");
-        strings.put(LanguageKeys.WDL_FOR, "方");
 
         //BATCH
         strings.put(LanguageKeys.PGN_BATCH_EXCEPTION_LIMIT, "批量删除对局过多: %d");
@@ -1284,9 +1100,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.BOOK_CREATE_FILE_FILTER_PGN, "PGN 文件");
         strings.put(LanguageKeys.BOOK_CREATE_FILE_FILTER_BIN, "Polyglot 开局库");
         strings.put(LanguageKeys.BOOK_CREATE_SAVE_DIALOG_TITLE, "开局库另存为");
-        strings.put(LanguageKeys.BOOK_CREATE_DEFAULT_NAME, "book_from_pgn.bin");
-        strings.put(LanguageKeys.BOOK_CREATE_INDEXING_NEEDED, "文件未索引。开始索引…");
-        strings.put(LanguageKeys.BOOK_CREATE_INDEXING_START, "正在索引PGN…");
         strings.put(LanguageKeys.BOOK_CREATE_BUILDING, "正在构建Polyglot开局库…");
         strings.put(LanguageKeys.BOOK_CREATE_BUILDING_PROGRESS, "已处理对局：%d / %d（%d%%）");
         strings.put(LanguageKeys.BOOK_CREATE_COMPLETE, "开局库已创建：%s（条目：%d，对局：%d，跳过：%d）");
@@ -1301,7 +1114,6 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.MEMORY_WARNING_PROCEED, "继续");
         strings.put(LanguageKeys.MEMORY_WARNING_CANCEL, "取消");
 
-        strings.put(LanguageKeys.BOOK_CREATE_STATUS_PROCESSING, "正在处理对局...");
         strings.put(LanguageKeys.BOOK_CREATE_STATUS_BUILDING,  "正在构建统计...");
         strings.put(LanguageKeys.BOOK_CREATE_STATUS_WRITING,   "正在写入文件...");
         strings.put(LanguageKeys.BOOK_CREATE_STATUS_COMPLETE,  "开局库已创建！");
@@ -1349,6 +1161,26 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.BOOK_BUILD_ASSEMBLING,  "正在汇总棋谱库条目...");
         strings.put(LanguageKeys.BOOK_BUILD_WRITING,  "正在写入文件...");
         strings.put(LanguageKeys.BOOK_BUILD_DONE,  "完成");
+
+        strings.put(LanguageKeys.PREFERENCES_GAMES_DIRECTORY, "对局目录");
+        strings.put(LanguageKeys.PREFERENCES_SELECT_GAMES_DIR, "选择保存对局的目录");
+        strings.put(LanguageKeys.PREFERENCES_POSITIONS_DIRECTORY, "局面目录");
+        strings.put(LanguageKeys.PREFERENCES_SELECT_POSITIONS_DIR, "选择保存局面的目录");
+
+        // ======== Конвертация полиглот книги в пгн формат ========
+        strings.put(LanguageKeys.MENU_BOOKS_SAVE_AS_PGN, "将棋谱库另存为 PGN…");
+        strings.put(LanguageKeys.BOOK_PGN_EVENT, "Kletka 棋谱库转 PGN");
+        strings.put(LanguageKeys.BOOK_PGN_SITE, "Kletka");
+        strings.put(LanguageKeys.BOOK_PGN_NO_BOOK, "未加载棋谱库");
+        strings.put(LanguageKeys.BOOK_PGN_CONVERTING, "正在将棋谱库转换为 PGN…");
+        strings.put(LanguageKeys.BOOK_PGN_STARTING, "准备中…");
+        strings.put(LanguageKeys.BOOK_PGN_STATUS, "局面：%d，节点：%d");
+        strings.put(LanguageKeys.BOOK_PGN_COPIED, "已复制到剪贴板");
+        strings.put(LanguageKeys.BOOK_PGN_SAVED, "PGN 已保存：%s");
+        strings.put(LanguageKeys.BOOK_PGN_ERROR, "棋谱库转换错误");
+        strings.put(LanguageKeys.BOOK_PGN_CANCELLED, "转换已取消");
+        strings.put(LanguageKeys.BOOK_PGN_BUSY, "正在转换棋谱库 — 请稍候");
+        strings.put(LanguageKeys.BOOK_PGN_COMMENT_FOR_MOVE, "参见后续局面 ");
     }
 
 

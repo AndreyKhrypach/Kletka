@@ -9,7 +9,7 @@
     <!-- ==================== Main page (EN) ==================== -->
     <url>
         <loc>https://andreykhrypach.github.io/Kletka/</loc>
-        <lastmod>2026-10-21</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
         <xhtml:link rel="alternate" hreflang="en" href="https://andreykhrypach.github.io/Kletka/"/>
@@ -21,7 +21,7 @@
     <!-- ==================== Main page (RU) ==================== -->
     <url>
         <loc>https://andreykhrypach.github.io/Kletka/README.ru.html</loc>
-        <lastmod>2026-10-21</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
         <xhtml:link rel="alternate" hreflang="en" href="https://andreykhrypach.github.io/Kletka/"/>
@@ -33,7 +33,7 @@
     <!-- ==================== Main page (ZH) ==================== -->
     <url>
         <loc>https://andreykhrypach.github.io/Kletka/README.zh.html</loc>
-        <lastmod>2026-10-21</lastmod>
+        <lastmod>2026-12-04</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
         <xhtml:link rel="alternate" hreflang="en" href="https://andreykhrypach.github.io/Kletka/"/>

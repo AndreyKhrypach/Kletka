@@ -24,7 +24,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Клетка — Бесплатный кроссплатформенный шахматный анализатор</title>
-    <meta name="description" content="Клетка — бесплатный open-source кроссплатформенный шахматный анализатор с поддержкой PGN, вариантов, аннотаций, дебютных книг Polyglot, мультизагрузки партий, массовой очистки комментариев, динамической памяти JVM и движка Stockfish. Доступен для Windows, Linux и macOS.">
+    <meta name="description" content="Клетка — бесплатный open-source кроссплатформенный шахматный анализатор с поддержкой PGN, вариантов, аннотаций, дебютных книг Polyglot, экспорта книги в дерево вариантов, фильтрации партий по ходам, отдельных папок для позиций и партий и движка Stockfish. Доступен для Windows, Linux и macOS.">
     <link rel="canonical" href="https://andreykhrypach.github.io/Kletka/README.ru.html">
     <link rel="alternate" hreflang="en" href="https://andreykhrypach.github.io/Kletka/">
     <link rel="alternate" hreflang="ru" href="https://andreykhrypach.github.io/Kletka/README.ru.html">
@@ -32,14 +32,14 @@
     <link rel="alternate" hreflang="x-default" href="https://andreykhrypach.github.io/Kletka/">
 
     <meta property="og:title" content="Клетка — Бесплатный кроссплатформенный шахматный анализатор">
-    <meta property="og:description" content="Бесплатный open-source шахматный анализатор с PGN, Polyglot книгами, мультизагрузкой партий и движком Stockfish.">
+    <meta property="og:description" content="Бесплатный open-source шахматный анализатор с PGN, Polyglot книгами и экспортом книги в PGN-дерево, колонкой ходов и фильтрацией, движком Stockfish.">
     <meta property="og:image" content="https://andreykhrypach.github.io/Kletka/screenshots/ru/Main_ru.png">
     <meta property="og:url" content="https://andreykhrypach.github.io/Kletka/README.ru.html">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="ru_RU">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Клетка — Бесплатный кроссплатформенный шахматный анализатор">
-    <meta name="twitter:description" content="Бесплатный open-source шахматный анализатор с PGN, Polyglot книгами, мультизагрузкой партий и движком Stockfish.">
+    <meta name="twitter:description" content="Бесплатный open-source шахматный анализатор с PGN, Polyglot книгами и экспортом книги в PGN-дерево, колонкой ходов и фильтрацией, движком Stockfish.">
     <meta name="twitter:image" content="https://andreykhrypach.github.io/Kletka/screenshots/ru/Main_ru.png">
 
     <style>
@@ -66,6 +66,7 @@
         h1 { font-size: 2.2em; margin-bottom: 0.2em; }
         h2 { font-size: 1.5em; margin-top: 2em; border-bottom: 1px solid #333; padding-bottom: 8px; }
         h3 { font-size: 1.2em; margin-top: 1.5em; color: var(--accent); }
+        h4 { font-size: 1.05em; margin-top: 1.2em; }
         a { color: var(--accent); text-decoration: none; }
         a:hover { text-decoration: underline; }
         .lang-switch { margin: 20px 0; font-size: 0.95em; }
@@ -114,6 +115,16 @@
             border-radius: 0 4px 4px 0;
         }
         hr { border: none; border-top: 1px solid #333; margin: 30px 0; }
+
+        /* Percentage table */
+        table.perf { width: 100%; border-collapse: collapse; font-size: 0.95em; }
+        table.perf th, table.perf td {
+            text-align: left;
+            padding: 8px 10px;
+            border-bottom: 1px solid #333;
+        }
+        table.perf th { color: var(--accent); font-weight: 600; }
+        .table-wrap { overflow-x: auto; }
 
         /* Full-size images: constrain to container, clickable, styled */
         img {
@@ -173,7 +184,11 @@
     </p>
 
     <h2>📝 Журнал изменений</h2>
-    <p>Подробную историю изменений смотрите в <a href="https://github.com/AndreyKhrypach/Kletka/blob/master/CHANGELOG.md">CHANGELOG.md</a>.</p>
+    <p>Подробную историю изменений смотрите в <a href="https://github.com/AndreyKhrypach/Kletka/blob/master/CHANGELOG.ru.md">CHANGELOG.ru.md</a>.</p>
+    <p>Также доступно на
+        <a href="https://github.com/AndreyKhrypach/Kletka/blob/master/CHANGELOG.md">English (CHANGELOG.md)</a> и
+        <a href="https://github.com/AndreyKhrypach/Kletka/blob/master/CHANGELOG.zh.md">中文 (CHANGELOG.zh.md)</a>.
+    </p>
 
     <hr>
 
@@ -187,6 +202,14 @@
         <li>🚀 <strong>Мультизагрузка партий в Polyglot-книгу</strong> — выделите партии в PGN-браузере, нажмите Enter — книга создаётся и загружается мгновенно (до 10 000 партий)</li>
         <li>🧹 <strong>Массовая очистка комментариев в PGN</strong> — потоковая обработка больших файлов (~1 ГБ за ~2.5 минуты) без загрузки в память</li>
         <li>⚙️ <strong>Динамическое выделение памяти JVM</strong> — приложение автоматически адаптируется к объёму RAM (4/8/16/32 ГБ)</li>
+        <li>🌳 <strong>Экспорт Polyglot-книги в дерево вариантов</strong> — конвертация <code>.bin</code> книги в полноценное навигируемое PGN-дерево (проверено на 220 000+ узлов)</li>
+        <li>📊 <strong>Колонка «Ходы» в PGN-браузере</strong> — таблица теперь показывает <code>ECO</code>, затем <code>Ходы</code>, вместо колонки с названием дебюта</li>
+        <li>🔎 <strong>Фильтрация партий по количеству ходов</strong> — новое поле <code>Ходы</code> в фильтре партий</li>
+        <li>🗂️ <strong>Отдельные папки для позиций и партий</strong> — настраиваются в Настройках; диалоги сохранения открываются в нужной папке</li>
+        <li>🏷️ <strong>Сохранение позиции с метаданными</strong> — заголовки игроков, турнира, даты, ECO и результата записываются в извлечённый PGN (Ctrl+Shift+E)</li>
+        <li>🧭 <strong>Перестроение дерева вариантов</strong> — через контекстное меню правого клика мыши в нотации</li>
+        <li>♟️ <strong>Превращение пешки показывается движком</strong> при анализе</li>
+        <li>🈶 <strong>Примечание о CJK-шрифтах</strong> — китайскому интерфейсу нужен Noto CJK (см. <em>Кодировки файлов и шрифты</em>)</li>
         <li>🔍 Анализ позиции с <strong>Stockfish</strong> (UCI движок)</li>
         <li>🎨 Настраиваемые темы доски</li>
         <li>📋 <strong>Копирование позиции</strong> в формате FEN + ASCII (Ctrl+Shift+P)</li>
@@ -251,6 +274,7 @@
         <li>Нажмите <strong>Alt+Z</strong> — отменить последний добавленный ход</li>
         <li><strong>Книги → Сохранить книгу</strong> (Ctrl+Shift+S) — применить изменения в <code>.bin</code> файл</li>
         <li><strong>Книги → Выгрузить книгу</strong> (Ctrl+Shift+C) — выгрузить книгу</li>
+        <li>В режиме <strong>BOOK</strong> ход чёрных отображается с троеточием: <code>1… e5</code>, а не <code>1. e5</code>.</li>
     </ul>
 
     <h3>Экспорт дерева в Polyglot книгу:</h3>
@@ -283,6 +307,38 @@
     <p>При создании книги проверяется <strong>3-кратное повторение</strong>: партия обрезается на моменте ничьей, ходы после неё не включаются.</p>
     <p>Если книга уже была загружена и в ней есть несохранённые изменения — появится диалог <strong>Сохранить / Не сохранять / Отмена</strong> (для временной книги запрос показывается всегда).</p>
 
+    <h3>Экспорт Polyglot-книги в дерево вариантов:</h3>
+    <p><strong>Polyglot-книга должна быть уже загружена</strong> в программу. Клетка не запрашивает <code>.bin</code> файл в этом диалоге — она конвертирует ту книгу, которая открыта сейчас.</p>
+    <ol>
+        <li>Загрузите книгу: <strong>Книги → Загрузить книгу</strong> и выберите <code>.bin</code> файл</li>
+        <li>Перейдите в <strong>Книги → Сохранить книгу как PGN...</strong></li>
+        <li>Выберите целевую папку и имя файла</li>
+    </ol>
+    <p>Конвертация выполняется в фоновом потоке и показывает индикатор прогресса. По завершении Клетка лишь сообщает, что файл сохранён — и всё. <strong>PGN-файл не открывается автоматически:</strong> программа остаётся в режиме BOOK с той же загруженной книгой, пока вы сами не откроете сохранённый файл (<strong>Файл → Открыть</strong>). Полученный <code>.pgn</code> открывается как обычное дерево вариантов в режиме нотации.</p>
+    <p>Детали конвертации: ширина ветвления 10, потолок 60 полуходов на линию, бюджет 200 000 узлов на корневой вариант, детект транспозиций. Книга на 220 000 узлов конвертируется в обычное дерево, а round-trip <code>bin → pgn → bin</code> сохраняет все данные без потерь.</p>
+
+    <h3>Кнопки копирования PGN:</h3>
+    <p>Под нотацией есть две кнопки, которые копируют всё дерево вариантов как текст PGN — чтобы быстро переслать его, отправить кому-то или вставить в документ:</p>
+    <ul>
+        <li><strong>Копировать PGN</strong> — обычный текстовый PGN (фигуры буквами: <code>Nf3</code>, <code>Qxd5</code>)</li>
+        <li><strong>Копировать PGN (Unicode)</strong> — тот же PGN, но с шахматными символами Unicode вместо букв (<code>♘f3</code>, <code>♕xd5</code>), для случаев, когда в целевом тексте лучше смотрится фигурная нотация</li>
+    </ul>
+    <p>Обе кнопки работают с любым открытым деревом — и с проанализированной партией, и с деревом, которое вы только что сохранили из Polyglot-книги.</p>
+
+    <h4>Нотация для больших деревьев</h4>
+    <ul>
+        <li>Свыше <strong>5 000 узлов</strong> нотация переключается в ленивый («оконный») режим: печатается путь от корня до текущего хода плюс превью альтернатив на каждом узле этого пути.</li>
+        <li><strong>▼ ещё 20</strong> расширяет окно вперёд; партии до 5 000 узлов рендерятся целиком, как раньше.</li>
+        <li>Список вариантов с древовидными отступами (<code>├─</code> / <code>└─</code>) и вертикальной линией-привязкой к ходу; <code>▸</code> разворачивает хвост варианта (до 8 ходов), клик по ходу — навигация, <code>(+N)</code> открывает диалог выбора варианта.</li>
+        <li>Главная линия подсвечивается жирным, в том числе когда выбрана альтернативная ветка в корне.</li>
+        <li>Автопрокрутка нотации за активным ходом с зазором 20 % вьюпорта.</li>
+        <li><strong>Правый клик по нотации → Перестроить дерево вариантов</strong> — пересобрать дерево из текущего PGN.</li>
+        <li>Глубокая вложенность: окно вариантов показывает один уровень за раз — к более глубоким веткам ведёт навигация.</li>
+    </ul>
+    <blockquote>
+        <strong>Ограничение:</strong> для деревьев свыше 5 000 узлов PGN не пересобирается из дерева на каждое изменение. Аннотации, сделанные в таком дереве, попадут в файл только через явное <strong>Сохранение</strong>. В режиме BOOK аннотации отключены.
+    </blockquote>
+
     <h3>Системные требования для книг</h3>
     <p>Для работы с дебютными книгами Клетка требует:</p>
     <ul>
@@ -291,17 +347,17 @@
     </ul>
     <pre><code>--add-opens java.base/sun.nio.ch=ALL-UNNAMED
 --add-opens java.base/sun.misc=ALL-UNNAMED</code></pre>
-    <p><strong>Примечание:</strong> Если вы запускаете Клетка из командной строки, используйте:</p>
-    <pre><code>java --add-opens java.base/sun.nio.ch=ALL-UNNAMED \
---add-opens java.base/sun.misc=ALL-UNNAMED \
--jar Kletka.jar</code></pre>
+    <p><strong>Примечание:</strong> Если вы запускаете Клетку из командной строки, используйте:</p>
+    <pre><code>java --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.base/sun.misc=ALL-UNNAMED -jar Kletka-1.9.0.jar</code></pre>
     <p>Эти аргументы необходимы для быстрой работы с Polyglot книгами с использованием файлов, отображаемых в память (mmap).</p>
-    <p><strong>Память:</strong> Клетка использует динамическое выделение памяти JVM (<code>-XX:MaxRAMPercentage=70.0</code>) и автоматически адаптируется к объёму RAM. При создании Polyglot-книги из больших PGN-файлов может появиться предупреждение о нехватке памяти — оценка выполняется по количеству партий в файле.</p>
+    <p><strong>Память:</strong> Клетка использует динамическое выделение памяти JVM — <code>-XX:MaxRAMPercentage=70.0</code> и <code>-XX:InitialRAMPercentage=20.0</code> вместо фиксированного <code>-Xmx</code>. Приложение автоматически адаптируется к доступному объёму RAM, настраивать ничего не нужно. При создании Polyglot-книги из больших PGN-файлов может появиться предупреждение о нехватке памяти — оценка выполняется по количеству партий в файле.</p>
+    <p><strong>Требования:</strong> для баз свыше 500 000 партий рекомендуем <strong>≥ 8 ГБ ОЗУ</strong>.</p>
+    <p><strong>Тестирование (1.9.0):</strong> релиз проверялся на машинах с 16 ГБ ОЗУ (Windows и Debian Linux). На системах с меньшим объёмом памяти приложение по-прежнему использует динамическое выделение heap (<code>MaxRAMPercentage=70</code>), однако такие конфигурации в рамках подготовки релиза не прогонялись — на больших PGN-файлах возможны предупреждения о нехватке памяти или замедление.</p>
 
-    <h3>🔧 Технические детали: Memory-Mapped Files</h3>
+    <h3>Технические детали: Memory-Mapped Files</h3>
     <p>Клетка использует <strong>memory-mapped files</strong> (<code>MappedByteBuffer</code>) для молниеносно быстрой работы с Polyglot книгами, даже на HDD.</p>
     <blockquote>
-        <strong>Важно:</strong> Mapped byte buffer <strong>не освобождается</strong> сборщиком мусора JVM, пока на него есть ссылка. Чтобы вы могли <strong>удалить, переместить или заменить</strong> файл книги во время работы Kletka, приложение явно вызывает:
+        <strong>Важно:</strong> mapped byte buffer <strong>не освобождается</strong> сборщиком мусора JVM, пока на него есть ссылка. Чтобы вы могли <strong>удалить, переместить или заменить</strong> файл книги во время работы Клетки, приложение явно вызывает:
     </blockquote>
     <pre><code>sun.misc.Unsafe.invokeCleaner(mappedByteBuffer);</code></pre>
     <p>Это немедленно снимает блокировку файла на уровне ОС.</p>
@@ -343,6 +399,10 @@
         <li><strong>Загрузка сложных партий</strong> — алгоритм именования вариантов ускорен в <strong>5–6 раз</strong>.</li>
         <li><strong>Массовая очистка комментариев</strong> — потоковая обработка PGN ~1 ГБ (900 000 партий) за <strong>~2.5 минуты</strong> без загрузки в память.</li>
         <li><strong>Динамическая память JVM</strong> — <code>-XX:MaxRAMPercentage=70.0</code> вместо фиксированного <code>-Xmx4g</code>: приложение адаптируется к объёму RAM (4/8/16/32 ГБ).</li>
+        <li><strong>Загрузка сконвертированной Polyglot-книги (PGN 1,6 МБ)</strong> — 14,5 с → <strong>4,2 с</strong> до появления партии на экране.</li>
+        <li><strong>Рендер нотации</strong> — 11 435 мс → <strong>10–16 мс</strong> (HTML-документ 34,3 МБ / 510 395 узлов → 36,8 КБ / 16 узлов).</li>
+        <li><strong>Поиск хода по клику</strong> — O(N) по всему дереву → <strong>O(1)</strong> через индекс отрисованного окна.</li>
+        <li><strong><code>parseMoves</code></strong> (220 307 ходов) — 4 956 мс → <strong>2 918 мс</strong>; <code>convertSanToMove</code> — 1 786 мс → <strong>666 мс</strong>.</li>
     </ul>
 
     <hr>
@@ -439,6 +499,53 @@
 
     <hr>
 
+    <h2>⚙️ Настройки и расположение файла конфигурации</h2>
+
+    <h3>Папки для позиций и партий</h3>
+    <p>В <strong>Настройках</strong> есть две отдельные целевые папки:</p>
+    <ul>
+        <li><strong>Папка позиций</strong> — папка по умолчанию для <em>Сохранения позиции в PGN</em> (Ctrl+Shift+E)</li>
+        <li><strong>Папка партий</strong> — папка по умолчанию для сохранения и экспорта партий</li>
+    </ul>
+    <p>Диалоги сохранения открываются в папке, соответствующей типу содержимого, поэтому позиции и партии больше не смешиваются в одном каталоге.</p>
+
+    <h3>Расположение файла конфигурации</h3>
+    <div class="table-wrap">
+        <table class="perf">
+            <tr><th>ОС</th><th>Путь</th><th>Регистр</th></tr>
+            <tr><td>Windows</td><td><code>%APPDATA%\Kletka\config.properties</code></td><td><code>Kletka</code></td></tr>
+            <tr><td>Linux</td><td><code>~/.config/kletka/config.properties</code></td><td><code>kletka</code>, строчная</td></tr>
+            <tr><td>macOS</td><td><code>~/Library/Application Support/Kletka/config.properties</code></td><td><code>Kletka</code></td></tr>
+        </table>
+    </div>
+    <p>На Linux каталог создаётся со строчной буквы — так работает код, и это сделано намеренно (переименование привело бы к тому, что существующие пользователи потеряли бы настройки).</p>
+
+    <h3>Переключение языка</h3>
+    <p>Язык интерфейса применяется <strong>после перезапуска приложения</strong>. Динамическое (runtime) переключение языка удалено осознанно; поддерживаемый сценарий — сменить язык в Настройках и перезапустить Клетку.</p>
+
+    <h3>Определение дебюта</h3>
+    <p>Дебют (ECO) <strong>не определяется</strong> для загруженной позиции или расставленной вручную позиции: проверки на стартовую позицию нет, поэтому произвольные позиции никогда не подписываются названием дебюта.</p>
+
+    <hr>
+
+    <h2>🔤 Кодировки файлов и шрифты</h2>
+
+    <h3>Кодировка PGN</h3>
+    <ul>
+        <li>PGN-файлы читаются как <strong>UTF-8</strong>.</li>
+        <li>Для файлов из ChessBase (Windows-1251) работает <strong>автодетект кодировки</strong>, исправленный в <strong>1.8.1</strong>.</li>
+        <li>Симптом проблемы: <code>???</code> или «кракозябры» вместо кириллицы. Если всё равно ломается — приложите небольшой фрагмент файла и укажите ОС в отчёте об ошибке.</li>
+    </ul>
+
+    <h3>CJK-шрифты</h3>
+    <p>Китайскому интерфейсу нужны CJK-шрифты. На Debian/Ubuntu без них вместо символов будут «квадратики»:</p>
+    <pre><code>sudo apt install fonts-dejavu-core fonts-noto-cjk</code></pre>
+
+    <h3>Локаль</h3>
+    <p>На Linux убедитесь, что локаль в UTF-8 (<code>LANG=ru_RU.UTF-8</code>, <code>en_US.UTF-8</code> или <code>zh_CN.UTF-8</code>). Локаль не в UTF-8 может ломать отрисовку текста.</p>
+
+    <hr>
+
     <h2>📦 Установка</h2>
 
     <h3>Windows</h3>
@@ -447,20 +554,25 @@
     <h3>macOS</h3>
     <p>Скачайте <code>.dmg</code> для вашего процессора со страницы <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a>:</p>
     <ul>
-        <li><strong>Apple Silicon (M1/M2/M3... MacBook Air/Pro):</strong> <code>Kletka-1.8.0-air.dmg</code></li>
-        <li><strong>Intel (x86_64):</strong> <code>Kletka-1.8.0-intel.dmg</code></li>
+        <li><strong>Apple Silicon (M1/M2/M3... MacBook Air/Pro):</strong> <code>Kletka-1.9.0-air.dmg</code></li>
+        <li><strong>Intel (x86_64):</strong> <code>Kletka-1.9.0-intel.dmg</code></li>
     </ul>
     <p>Откройте <code>.dmg</code> и перетащите <code>Kletka.app</code> в папку <code>Applications</code>.</p>
     <blockquote>
         ⚠️ <strong>Важно для macOS:</strong> Перед установкой новой версии <strong>удалите старую «Клетку» из <code>Applications</code></strong>. Из-за того, как macOS обрабатывает app bundles, установка поверх существующей копии может вызвать проблемы с настройками или файловыми ассоциациями.
     </blockquote>
+    <p><strong>Неподписанное приложение / «Kletka повреждено и не может быть открыто»:</strong> сборка не нотаризована, поэтому macOS блокирует её при первом запуске. Разрешите один раз в <strong>System Settings → Privacy &amp; Security → Open Anyway</strong> либо снимите флаг карантина вручную:</p>
+    <pre><code>xattr -d com.apple.quarantine /Applications/Kletka.app</code></pre>
 
     <h3>Linux (Debian/Ubuntu)</h3>
-    <p>Скачайте <code>Kletka.deb</code> со страницы <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a>.</p>
-    <pre><code>sudo dpkg -i kletka*.deb</code></pre>
+    <p>Скачайте <code>.deb</code> со страницы <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a>.</p>
+    <pre><code>sudo apt install ./kletka_1.9.0_amd64.deb</code></pre>
+    <p>Зависимости (устанавливаются пакетом автоматически): <code>libgtk-3-0</code>, <code>libGL1</code>, <code>libXtst6</code>, <code>libasound2</code>, а также шрифты из раздела <em>Кодировки файлов и шрифты</em> (<code>fonts-dejavu-core</code>, <code>fonts-noto-cjk</code>).</p>
+    <p>Если приложение не запускается, запустите его из терминала — в stderr будет видна причина:</p>
+    <pre><code>kletka</code></pre>
 
     <h3>Linux (Fedora / RHEL / Rocky / Alma / openSUSE)</h3>
-    <p>Скачайте <code>Kletka.rpm</code> со страницы <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a>.</p>
+    <p>Скачайте <code>.rpm</code> со страницы <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a>.</p>
     <pre><code>sudo dnf install kletka*.rpm</code></pre>
 
     <hr>
@@ -523,6 +635,18 @@ mvn clean package -P mac</code></pre>
     <h3>macOS</h3>
     <pre><code>brew install stockfish</code></pre>
     <p>Затем в Клетка перейдите в <strong>Движок → Настроить движок</strong> и выберите бинарный файл <code>stockfish</code>.</p>
+
+    <hr>
+
+    <h2>🧑‍💻 Для разработчиков</h2>
+    <ul>
+        <li><strong><code>BookToPgnConverter</code></strong> — потоковый конвертер Polyglot→PGN: ширина 10, потолок 60 полуходов, бюджет 200 000 узлов на корневой вариант, детект транспозиций. Round-trip <code>bin → pgn → bin</code> без потерь.</li>
+        <li><strong><code>LongLongMap</code></strong> — компактная хеш-таблица с открытой адресацией <code>long → long</code>, заменяет <code>HashMap&lt;Long, Long&gt;</code> в горячих участках.</li>
+        <li><strong>Чистка кода:</strong> 140 предупреждений компилятора → 7 (оставшиеся намеренные); удалены неиспользуемые языковые ключи.</li>
+        <li><strong>Смена языка</strong> применяется после перезапуска — динамическое переключение удалено осознанно.</li>
+        <li><strong>Заглушки настроек под SQLite</strong> помечены как задел на 2.0.</li>
+        <li><strong>Конвейер нотации:</strong> <code>PgnFileBrowser.loadGame</code> / <code>editSelectedGame</code> больше не вызывают <code>PgnParser.parse()</code> (заголовки читаются построчным сканом); дерево строится один раз в <code>parseToGameTree</code>. <code>plyCount</code> берётся из заголовка <code>[PlyCount]</code>, при его отсутствии — из длины главной линии. <code>nodeUuid</code> генерируется счётчиком <code>AtomicLong</code> (16 hex) вместо <code>UUID.randomUUID()</code>. <code>MoveParser</code> переведён на ручной разбор SAN (без <code>Pattern.compile</code> / <code>replaceAll</code> на каждый ход) и без eager-вызовов <code>board.getFen()</code> в аргументах <code>log.trace</code>. <code>HashUtils</code> считается в потоке разбора; диагностические замеры переведены на <code>debug</code>.</li>
+    </ul>
 
     <hr>
 

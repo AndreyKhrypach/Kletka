@@ -75,6 +75,33 @@ public class VariationParser {
         this.treeBuilder = treeBuilder;
     }
 
+    private static boolean isOnlyCheckMarks(String s) {
+        if (s.isEmpty()) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c != '+' && c != '#') return false;
+        }
+        return true;
+    }
+
+    /** "12." / "12 ..." / "12…" / " 12 ." -> 12; мусор -> -1. Без аллокаций и исключений в норме. */
+    static int parseMoveNumber(String v) {
+        int end = v.length();
+        while (end > 0) {
+            char c = v.charAt(end - 1);
+            if (c == '.' || c == '…' || Character.isWhitespace(c)) end--;
+            else break;
+        }
+        int start = 0;
+        while (start < end && Character.isWhitespace(v.charAt(start))) start++;
+        if (start >= end) return -1;
+        try {
+            return Integer.parseInt(v, start, end, 10);   // Java 9+, без substring
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
     /**
      * Парсит вариант с поддержкой вложенных вариантов любой глубины
      */
@@ -88,12 +115,8 @@ public class VariationParser {
         Variation parentVariation = currentVariation;
         ParentNode parentNode = currentNode;
         Board savedBoard = currentBoard.clone();
-        int savedPosition = position;
 
-        log.trace("Parent state: variation={}, node={}, FEN={}",
-                parentVariation != null ? parentVariation.getName() : "null",
-                parentNode != null ? (parentNode.isRoot() ? "ROOT" : parentNode.getSan()) : "null",
-                savedBoard.getFen());
+        int savedPosition = position;
 
         try {
             VariationStartInfo startInfo = determineVariationStartInfo(parentNode);
@@ -112,11 +135,7 @@ public class VariationParser {
                 forkNode = treeBuilder.getRootVariation().getFirstNode();
             }
 
-            log.trace("ForkNode: {}", forkNode.isRoot() ? "ROOT" : forkNode.getSan());
-
             Board variationBoard = getBoardForVariation(startInfo, forkNode);
-
-            log.trace("Variation board FEN: {}", variationBoard.getFen());
 
             Variation newVariation = new Variation("");
             newVariation.setParentVariation(parentVariation);
@@ -145,8 +164,6 @@ public class VariationParser {
 
             if (!newVariation.isEmpty()) {
                 addVariationToTree(forkNode, newVariation);
-                log.trace("Variation #{} added to tree with {} moves",
-                        currentVariationId, newVariation.getMoveCount());
             }
 
             restoreFromVariation();
@@ -193,34 +210,22 @@ public class VariationParser {
                 forkNode = determineForkNode(parentNode);
                 break;
             } else if (token.type() == PgnTokenType.MOVE_NUMBER_ELLIPSIS) {
-                String numStr = token.value().replace("...", "").trim();
-                try {
-                    moveNumber = Integer.parseInt(numStr);
+                int num = parseMoveNumber(token.value());
+                if (num > 0) {
+                    moveNumber = num;
                     isWhiteMove = false;
                     hasMoveNumberInfo = true;
-                    log.trace("First move is BLACK: {}...", moveNumber);
-
-                    forkNode = parentNode != null ? parentNode : treeBuilder.getRootVariation().getFirstNode();
-                    break;
-                } catch (NumberFormatException e) {
-                    log.warn("Failed to parse move number: {}", token.value());
                 }
+                forkNode = parentNode != null ? parentNode : treeBuilder.getRootVariation().getFirstNode();
                 break;
             } else if (token.type() == PgnTokenType.MOVE_NUMBER) {
-                String numStr = token.value().replace(".", "").trim();
-                try {
-                    moveNumber = Integer.parseInt(numStr);
-                    if (moveNumber == 1) {
-                        isCompleteGame = true;
-                    }
+                int num = parseMoveNumber(token.value());
+                if (num > 0) {
+                    moveNumber = num;
+                    if (moveNumber == 1) isCompleteGame = true;
                     hasMoveNumberInfo = true;
-                    log.trace("First move is WHITE: {}.", moveNumber);
-
-                    forkNode = determineForkNodeForWhite(parentNode);
-                    break;
-                } catch (NumberFormatException e) {
-                    log.warn("Failed to parse move number = {}", token.value());
                 }
+                forkNode = determineForkNodeForWhite(parentNode);
                 break;
             }
             tempPos++;
@@ -274,10 +279,6 @@ public class VariationParser {
             return treeBuilder.getRootVariation().getFirstNode();
         }
 
-        log.trace("ForkNode determined: {} (parent of {})",
-                forkNode.isRoot() ? "ROOT" : forkNode.getSan(),
-                currentNode.getSan());
-
         return forkNode;
     }
 
@@ -314,9 +315,6 @@ public class VariationParser {
         while (position < tokens.size()) {
             PgnToken token = tokens.get(position);
 
-            log.trace("Parsing token: position={}, type={}, value='{}'",
-                    position, token.type(), token.value());
-
             switch (token.type()) {
                 case MOVE_NUMBER:
                 case MOVE_NUMBER_ELLIPSIS:
@@ -328,8 +326,7 @@ public class VariationParser {
                 case MOVE:
                     String moveText = token.value();
 
-                    if (moveText.startsWith("=") || moveText.matches("[+#]+")) {
-                        log.trace("Skipping special token: '{}'", moveText);
+                    if (moveText.startsWith("=") || isOnlyCheckMarks(moveText)) {
                         position++;
                         continue;
                     }
@@ -341,8 +338,6 @@ public class VariationParser {
 
                     if (moveAdded) {
                         movesParsed++;
-                        log.trace("Move {} added: {} ({} move {})",
-                                movesParsed, moveText, currentIsWhite ? "WHITE" : "BLACK", currentMoveNumber);
                     }
 
                     if (currentIsWhite) {
@@ -382,7 +377,6 @@ public class VariationParser {
                     break;
 
                 case VARIATION_END:
-                    log.trace("VARIATION_END at position {}, moves parsed: {}", position, movesParsed);
                     position++;
                     return;
 
@@ -457,16 +451,8 @@ public class VariationParser {
      * Обновляет номер хода из токена
      */
     private int updateMoveNumber(PgnToken token, int currentMoveNumber) {
-        String numStr = token.value().replaceAll("[.…]", "").trim();
-        try {
-            int newNumber = Integer.parseInt(numStr);
-            if (newNumber > currentMoveNumber) {
-                return newNumber;
-            }
-        } catch (NumberFormatException e) {
-            log.warn(" Failed to parse move number: {}", token.value());
-        }
-        return currentMoveNumber;
+        int newNumber = parseMoveNumber(token.value());
+        return Math.max(newNumber, currentMoveNumber);
     }
 
     /**
@@ -475,9 +461,6 @@ public class VariationParser {
     public boolean parseMoveInVariationWithSide(String moveText, Variation variation, Board board,
                                                 boolean isWhiteMove, int moveNumber) {
         try {
-            log.trace("parseMoveInVariation: '{}' ({} move {})",
-                    moveText, isWhiteMove ? "WHITE" : "BLACK", moveNumber);
-
             String cleanMoveText = cleanMoveText(moveText);
             if (cleanMoveText == null || cleanMoveText.trim().isEmpty()) {
                 log.warn("Empty move text after cleaning: {}", moveText);
@@ -485,9 +468,7 @@ public class VariationParser {
             }
 
             Move move = moveParser.convertSanToMove(cleanMoveText, board);
-            if (move == null) {
-                return false;
-            }
+            if (move == null) return false;
 
             Piece movingPiece = board.getPiece(move.getFrom());
             Side expectedSide = isWhiteMove ? Side.WHITE : Side.BLACK;
@@ -496,7 +477,8 @@ public class VariationParser {
                 return false;
             }
 
-            if (!board.isMoveLegal(move, true)) {
+            boolean legal = board.isMoveLegal(move, true);
+            if (!legal) {
                 log.warn("Move not legal: {} on board {}", moveText, board.getFen());
                 return false;
             }
@@ -515,6 +497,7 @@ public class VariationParser {
             moveNode.setSavedFenBefore(board.getFen());
 
             board.doMove(move);
+
             moveNode.setSavedFenAfter(board.getFen());
 
             if (currentNode == null) {
@@ -530,8 +513,6 @@ public class VariationParser {
 
             syncWithParser(currentNode, board, currentVariation);
 
-            log.trace("Move added: {} (ply={}, moveNumber={})",
-                    moveText, absolutePly, moveNumber);
             return true;
 
         } catch (Exception e) {
@@ -557,8 +538,6 @@ public class VariationParser {
                         withoutSymbol.matches("^[A-Za-z]?[a-h]?[1-8]?[xX]?[a-h][1-8]=?[QRBN]?[+#]?$") ||
                         withoutSymbol.equals("O-O") || withoutSymbol.equals("O-O-O")) {
                     cleanMoveText = withoutSymbol;
-                    log.trace("Removed position evaluation '{}' from move '{}'",
-                            symbol, moveText);
                     break;
                 }
             }
@@ -592,9 +571,6 @@ public class VariationParser {
             return;
         }
 
-        log.trace("Adding variation to forkNode: {} (isRoot={})",
-                forkNode.isRoot() ? "ROOT" : forkNode.getSan(), forkNode.isRoot());
-
         ParentNode firstNode = variation.getFirstNode();
         if (firstNode != null && !firstNode.isRoot()) {
             String uci = firstNode.getUciMove();
@@ -616,14 +592,11 @@ public class VariationParser {
         for (Variation var : forkNode.getSubVariations()) {
             if (var.isMainLine()) {
                 oldMainLine = var;
-                log.trace("Found existing main line in subVariations: {}", var.getName());
                 break;
             }
         }
 
         if (oldMainLine == null && oldNext != null && !oldNext.isRoot()) {
-            log.trace("Creating old main line from next: {}", oldNext.getSan());
-
             String nextUci = oldNext.getUciMove();
             boolean alreadyExists = false;
             for (Variation var : forkNode.getSubVariations()) {
@@ -689,8 +662,6 @@ public class VariationParser {
             int idx = forkNode.getSubVariations().indexOf(continuation);
             if (idx >= 0) {
                 forkNode.getSubVariations().add(idx, variation);
-                log.trace("Inserted variation BEFORE continuation at index {}: {}",
-                        idx, variation.getName());
             } else {
                 forkNode.getSubVariations().add(variation);
             }
@@ -699,9 +670,8 @@ public class VariationParser {
         }
 
         setupVariationNodes(variation, forkNode);
-        assignNameToVariation(variation, forkNode, null);
+        assignNameToVariation(variation, forkNode);
 
-        log.trace("Variation added successfully: {}", variation.getName());
     }
 
     /**
@@ -726,10 +696,9 @@ public class VariationParser {
 
         moves.get(moves.size() - 1).setNext(null);
 
-        log.trace("Set up {} nodes for variation", moves.size());
     }
 
-    private void assignNameToVariation(Variation variation, ParentNode forkNode, ParentNode nodeToInsertBefore) {
+    private void assignNameToVariation(Variation variation, ParentNode forkNode) {
         Variation parentVariation = variation.getParentVariation();
         if (parentVariation == null) {
             parentVariation = currentVariation;
@@ -757,18 +726,12 @@ public class VariationParser {
      * Восстанавливает состояние из стека
      */
     public void restoreFromVariation() {
-        log.trace("RESTORING FROM VARIATION - stack size: {}", variationStack.size());
 
         if (!variationStack.isEmpty()) {
             VariationContext context = variationStack.pop();
             currentVariation = context.parentVariation;
             currentNode = context.parentNode;
             currentBoard = context.savedBoard.clone();
-
-            log.trace("RESTORED: variation={}, node={}, FEN={}",
-                    currentVariation != null ? currentVariation.getName() : "null",
-                    currentNode != null ? (currentNode.isRoot() ? "ROOT" : currentNode.getSan()) : "null",
-                    currentBoard.getFen());
         }
     }
 
@@ -784,7 +747,6 @@ public class VariationParser {
             try {
                 Board board = new Board();
                 board.loadFromFen(forkNode.getSavedFenAfter());
-                log.trace("Restored board from savedFenAfter: {}", forkNode.getSavedFenAfter());
                 return board;
             } catch (Exception e) {
                 log.warn("Failed to load savedFenAfter: {}", e.getMessage());
@@ -798,7 +760,6 @@ public class VariationParser {
 
                 if (forkNode instanceof MoveNode moveNode) {
                     board.doMove(moveNode.getMove());
-                    log.trace("Restored board from savedFenBefore + move: {}", board.getFen());
                     return board;
                 }
             } catch (Exception e) {
@@ -812,7 +773,6 @@ public class VariationParser {
                 if (owningVar != null) {
                     Board reconstructed = treeBuilder.getBoardReconstructor().reconstruct(owningVar, forkNode);
                     if (reconstructed != null) {
-                        log.trace("Reconstructed board for forkNode: {}", reconstructed.getFen());
                         return reconstructed;
                     }
                 }
@@ -889,6 +849,7 @@ public class VariationParser {
         if (currentNode instanceof MoveNode moveNode) {
             MoveAnnotation ann = MoveAnnotation.fromSymbol(annotationValue);
             if (ann == null) {
+                assert annotationValue != null;
                 String trimmed = annotationValue.trim();
                 ann = MoveAnnotation.fromSymbol(trimmed);
             }
@@ -917,7 +878,6 @@ public class VariationParser {
                 } else {
                     moveNode.setComment(comment.trim());
                 }
-                log.trace("Comment '{}' added to move {}", comment, moveNode.getSan());
             }
         }
     }
@@ -927,13 +887,10 @@ public class VariationParser {
      */
     public void syncWithParser(ParentNode node, Board board, Variation variation) {
         this.currentNode = node;
-        if (board != null) {
+        if (board != null && board != this.currentBoard) {
             this.currentBoard = board.clone();
         }
         this.currentVariation = variation;
-        log.trace("Synced: node={}, variation={}",
-                node != null ? node.getSan() : "null",
-                variation != null ? variation.getName() : "null");
     }
 
     public void clear() {
