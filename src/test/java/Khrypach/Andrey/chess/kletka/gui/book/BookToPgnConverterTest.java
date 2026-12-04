@@ -19,6 +19,8 @@
  */
 package Khrypach.Andrey.chess.kletka.gui.book;
 
+import Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys;
+import Khrypach.Andrey.chess.kletka.gui.languages.LanguageManager;
 import com.github.bhlangonijr.chesslib.Board;
 import com.github.bhlangonijr.chesslib.Piece;
 import com.github.bhlangonijr.chesslib.move.Move;
@@ -41,6 +43,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class BookToPgnConverterTest {
+
+    private final LanguageManager lang = LanguageManager.getInstance();
 
     /** Легальная линия без транспозиций: 8 полуходов, включая рокировку в конце. */
     private static final String[] RUY = {
@@ -181,10 +185,15 @@ class BookToPgnConverterTest {
 
         var result = convert(BookToPgnConverter.Options.defaults(), null, "b.bin");
 
+        // Ожидаемый текст берём из того же ключа, что и конвертер —
+        // тест не зависит от текущего языка (ru/en/zh)
+        String expectedComment = "{"
+                + lang.get(LanguageKeys.BOOK_PGN_COMMENT_FOR_MOVE)
+                + "2... Nf6}";
+
         assertEquals(1, result.transpositions(), result.pgn());
-        assertTrue(result.pgn().contains("{"), result.pgn());
-        assertTrue(result.pgn().contains("2... Nf6}"), result.pgn()); // "см. позицию после 2... Nf6"
-        assertTrue(result.pgn().endsWith("Nc6 {см. позицию после 2... Nf6} *"), result.pgn());
+        assertEquals(1, count(result.pgn(), expectedComment), result.pgn());
+        assertTrue(result.pgn().endsWith("Nc6 " + expectedComment + " *"), result.pgn());
         assertEquals(8, result.nodes(), result.pgn());
         assertTrue(parensBalanced(result.pgn()));
     }
