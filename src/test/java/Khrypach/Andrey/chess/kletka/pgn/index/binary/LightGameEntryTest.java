@@ -27,13 +27,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class LightGameEntryTest {
 
+    /** 13-аргументный конструктор без Elo (whiteElo/blackElo = "?") */
+    private static LightGameEntry light(int id, String white, String black, String result, String year,
+                                        String event, String eco, String opening, int plyCount,
+                                        long offset, int length, boolean deleted, int hash) {
+        return new LightGameEntry(id, white, black, result, year, event, eco, opening, plyCount,
+                offset, length, deleted, hash, "?", "?");
+    }
+
     // ============================================================
     // 1. ТЕСТЫ КОНСТРУКТОРА
     // ============================================================
 
     @Test
     void constructor_shouldHandleNullValues() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1,
                 null,  // white
                 null,  // black
@@ -62,11 +70,13 @@ class LightGameEntryTest {
         assertEquals(200, entry.length());
         assertFalse(entry.deleted());
         assertEquals(12345, entry.hash());
+        assertEquals("?", entry.whiteElo());
+        assertEquals("?", entry.blackElo());
     }
 
     @Test
     void constructor_shouldHandleEmptyStrings() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1,
                 "",
                 "",
@@ -95,7 +105,7 @@ class LightGameEntryTest {
 
     @Test
     void constructor_shouldHandleValidValues() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1,
                 "Carlsen",
                 "Nakamura",
@@ -128,13 +138,13 @@ class LightGameEntryTest {
 
     @Test
     void constructor_shouldHandleDeletedFlag() {
-        LightGameEntry entry1 = new LightGameEntry(
+        LightGameEntry entry1 = light(
                 1, "White", "Black", "1-0", "2024",
                 "Event", "A00", "Opening", 42, 0L, 100, false, 12345
         );
         assertFalse(entry1.deleted());
 
-        LightGameEntry entry2 = new LightGameEntry(
+        LightGameEntry entry2 = light(
                 2, "White", "Black", "1-0", "2024",
                 "Event", "A00", "Opening", 33, 0L, 100, true, 12345
         );
@@ -212,7 +222,7 @@ class LightGameEntryTest {
 
     @Test
     void matches_shouldReturnTrueWhenWhiteMatches() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56,0L, 100, false, 12345
         );
@@ -225,7 +235,7 @@ class LightGameEntryTest {
 
     @Test
     void matches_shouldReturnTrueWhenBlackMatches() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56, 0L, 100, false, 12345
         );
@@ -238,7 +248,7 @@ class LightGameEntryTest {
 
     @Test
     void matches_shouldReturnTrueWhenResultMatches() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56, 0L, 100, false, 12345
         );
@@ -250,7 +260,7 @@ class LightGameEntryTest {
 
     @Test
     void matches_shouldReturnTrueWhenYearMatches() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56,0L, 100, false, 12345
         );
@@ -262,7 +272,7 @@ class LightGameEntryTest {
 
     @Test
     void matches_shouldReturnTrueWhenEventMatches() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56, 0L, 100, false, 12345
         );
@@ -274,7 +284,7 @@ class LightGameEntryTest {
 
     @Test
     void matches_shouldReturnTrueWhenEcoMatches() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56, 0L, 100, false, 12345
         );
@@ -286,7 +296,7 @@ class LightGameEntryTest {
 
     @Test
     void matches_shouldReturnTrueWhenOpeningMatches() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56, 0L, 100, false, 12345
         );
@@ -298,7 +308,7 @@ class LightGameEntryTest {
 
     @Test
     void matches_shouldReturnFalseWhenQueryDoesNotMatch() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56,0, 100, false, 12345
         );
@@ -311,7 +321,7 @@ class LightGameEntryTest {
 
     @Test
     void matches_shouldHandleEmptyQuery() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56, 0L, 100, false, 12345
         );
@@ -322,7 +332,7 @@ class LightGameEntryTest {
 
     @Test
     void matches_shouldHandleQueryWithSpecialCharacters() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56, 0L, 100, false, 12345
         );
@@ -334,7 +344,7 @@ class LightGameEntryTest {
 
     @Test
     void matches_shouldHandleMultipleFieldsMatch() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56, 0L, 100, false, 12345
         );
@@ -356,13 +366,45 @@ class LightGameEntryTest {
 
     }
 
+    @Test
+    void normalizeElo_shouldNormalizeValues() {
+        assertEquals("?", LightGameEntry.normalizeElo(null));
+        assertEquals("?", LightGameEntry.normalizeElo(""));
+        assertEquals("?", LightGameEntry.normalizeElo("   "));
+        assertEquals("2830", LightGameEntry.normalizeElo(" 2830 "));
+    }
+
+    @Test
+    void parseElo_shouldReturnMinusOneForInvalidValues() {
+        assertEquals(-1, LightGameEntry.parseElo(null));
+        assertEquals(-1, LightGameEntry.parseElo(""));
+        assertEquals(-1, LightGameEntry.parseElo("?"));
+        assertEquals(-1, LightGameEntry.parseElo("-"));
+        assertEquals(-1, LightGameEntry.parseElo("0"));
+        assertEquals(-1, LightGameEntry.parseElo("abc"));
+        assertEquals(2830, LightGameEntry.parseElo("2830"));
+    }
+
+    @Test
+    void fromFull_shouldCopyEloFields() {
+        GameIndexEntry full = GameIndexEntry.builder()
+                .id(7).white("A").black("B").result("1-0")
+                .whiteElo("2830").blackElo(null)
+                .build();
+
+        LightGameEntry light = LightGameEntry.fromFull(full);
+
+        assertEquals("2830", light.whiteElo());
+        assertEquals("?", light.blackElo());
+    }
+
     // ============================================================
     // 4. ТЕСТЫ toString()
     // ============================================================
 
     @Test
     void toString_shouldReturnFormattedString() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56, 0L, 100, false, 12345
         );
@@ -380,7 +422,7 @@ class LightGameEntryTest {
 
     @Test
     void toString_shouldHandleEmptyFields() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1, "", "", "*", "", "", "", "", 33, 0L, 0, false, 0
         );
 
@@ -408,7 +450,9 @@ class LightGameEntryTest {
                 999L,
                 888,
                 true,
-                98765
+                98765,
+                "2750",
+                "2700"
         );
 
         assertEquals(42, entry.id());
@@ -424,6 +468,10 @@ class LightGameEntryTest {
         assertEquals(888, entry.length());
         assertTrue(entry.deleted());
         assertEquals(98765, entry.hash());
+        assertEquals("2750", entry.whiteElo());
+        assertEquals("2700", entry.blackElo());
+        assertEquals(2750, entry.whiteEloValue());
+        assertEquals(2700, entry.blackEloValue());
     }
 
     // ============================================================
@@ -432,12 +480,12 @@ class LightGameEntryTest {
 
     @Test
     void equals_shouldReturnTrueForIdenticalEntries() {
-        LightGameEntry entry1 = new LightGameEntry(
+        LightGameEntry entry1 = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56, 0L, 100, false, 12345
         );
 
-        LightGameEntry entry2 = new LightGameEntry(
+        LightGameEntry entry2 = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56, 0L, 100, false, 12345
         );
@@ -448,12 +496,12 @@ class LightGameEntryTest {
 
     @Test
     void equals_shouldReturnFalseForDifferentEntries() {
-        LightGameEntry entry1 = new LightGameEntry(
+        LightGameEntry entry1 = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56, 0L, 100, false, 12345
         );
 
-        LightGameEntry entry2 = new LightGameEntry(
+        LightGameEntry entry2 = light(
                 2, "Kasparov", "Karpov", "0-1", "1985",
                 "Moscow", "E20", "Nimzo-Indian", 56,100L, 200, true, 54321
         );
@@ -464,12 +512,12 @@ class LightGameEntryTest {
 
     @Test
     void equals_shouldReturnFalseForDifferentId() {
-        LightGameEntry entry1 = new LightGameEntry(
+        LightGameEntry entry1 = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56, 0L, 100, false, 12345
         );
 
-        LightGameEntry entry2 = new LightGameEntry(
+        LightGameEntry entry2 = light(
                 2, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56, 0L, 100, false, 12345
         );
@@ -479,7 +527,7 @@ class LightGameEntryTest {
 
     @Test
     void equals_shouldReturnFalseForNull() {
-        LightGameEntry entry = new LightGameEntry(
+        LightGameEntry entry = light(
                 1, "Carlsen", "Nakamura", "1-0", "2024",
                 "WCC 2024", "B52", "Sicilian", 56,  0L, 100, false, 12345
         );

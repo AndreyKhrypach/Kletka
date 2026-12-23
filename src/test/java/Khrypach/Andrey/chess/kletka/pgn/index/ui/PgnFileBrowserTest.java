@@ -137,7 +137,7 @@ class PgnFileBrowserTest {
             """;
 
             // when
-            String body = extractBody(pgn);
+            String body = PgnFileBrowser.extractBody(pgn);
 
             // then
             assertThat(body.trim()).isEqualTo("1. e4 e5 2. Nf3 Nc6 1-0");
@@ -147,7 +147,7 @@ class PgnFileBrowserTest {
         @DisplayName("Должен возвращать пустую строку для null")
         void shouldReturnEmptyForNull() {
             // when
-            String body = extractBody(null);
+            String body = PgnFileBrowser.extractBody(null);
 
             // then
             assertThat(body).isEmpty();
@@ -160,7 +160,7 @@ class PgnFileBrowserTest {
             String pgn = "1. e4 e5 2. Nf3 Nc6 1-0";
 
             // when
-            String body = extractBody(pgn);
+            String body = PgnFileBrowser.extractBody(pgn);
 
             // then
             assertThat(body).isEqualTo(pgn);
@@ -194,29 +194,5 @@ class PgnFileBrowserTest {
             assertThat(PgnFileBrowser.MIN_WINDOW_HEIGHT).isEqualTo(600);
             assertThat(PgnFileBrowser.ABSOLUTE_MAX_HEIGHT).isEqualTo(30000);
         }
-    }
-
-    // ============================================================
-    // ВСПОМОГАТЕЛЬНЫЙ МЕТОД
-    // ============================================================
-
-    private String extractBody(String fullPgn) {
-        if (fullPgn == null || fullPgn.isEmpty()) return "";
-        int lastBracket = fullPgn.lastIndexOf(']');
-        if (lastBracket < 0) return fullPgn;
-
-        int bodyStart = -1;
-        for (int i = lastBracket + 1; i < fullPgn.length() - 1; i++) {
-            if (fullPgn.charAt(i) == '\n' && fullPgn.charAt(i + 1) == '\n') {
-                bodyStart = i + 2;
-                break;
-            }
-        }
-        if (bodyStart < 0) {
-            String after = fullPgn.substring(lastBracket + 1);
-            if (!after.isEmpty() && !after.startsWith("[")) return after;
-            return "";
-        }
-        return fullPgn.substring(bodyStart);
     }
 }

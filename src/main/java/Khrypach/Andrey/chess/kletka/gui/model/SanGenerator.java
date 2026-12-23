@@ -167,7 +167,13 @@ public class SanGenerator {
         Square from = move.getFrom();
         Square to = move.getTo();
 
-        List<Move> legalMoves = board.legalMoves();
+        List<Move> legalMoves;
+        try {
+            legalMoves = board.legalMoves();
+        } catch (Exception e) {
+            log.trace("legalMoves failed in getDisambiguation: {}", e.getMessage());
+            return "";
+        }
         List<Square> candidates = new ArrayList<>();
 
         for (Move legalMove : legalMoves) {

@@ -27,11 +27,12 @@ import Khrypach.Andrey.chess.kletka.pgn.index.model.GameIndexEntry;
  * @param length Длина для загрузки полной записи
  */
 public record LightGameEntry(int id, String white, String black, String result, String year, String event, String eco,
-                             String opening, int plyCount, long offset, int length, boolean deleted, int hash) {
+                             String opening, int plyCount, long offset, int length, boolean deleted, int hash,
+                             String whiteElo, String blackElo) {
 
     public LightGameEntry(int id, String white, String black, String result,
                           String year, String event, String eco, String opening, int plyCount,
-                          long offset, int length, boolean deleted, int hash) {
+                          long offset, int length, boolean deleted, int hash, String whiteElo, String blackElo) {
         this.id = id;
         this.white = white != null ? white : "";
         this.black = black != null ? black : "";
@@ -45,6 +46,8 @@ public record LightGameEntry(int id, String white, String black, String result, 
         this.length = length;
         this.deleted = deleted;
         this.hash = hash;
+        this.whiteElo = normalizeElo(whiteElo);
+        this.blackElo = normalizeElo(blackElo);
     }
 
     /**
@@ -68,14 +71,34 @@ public record LightGameEntry(int id, String white, String black, String result, 
                 entry.getOffset(),
                 entry.getLength(),
                 entry.isDeleted(),
-                entry.getHash()
+                entry.getHash(),
+                LightGameEntry.normalizeElo(entry.getWhiteElo()),
+                LightGameEntry.normalizeElo(entry.getBlackElo())
         );
+    }
+
+    public static String normalizeElo(String value) {
+        if (value == null) return "?";
+        String v = value.trim();
+        return v.isEmpty() ? "?" : v;
+    }
+
+    /** Числовой рейтинг для сортировки: "?"/мусор → -1 (ниже всех реальных). */
+    public int whiteEloValue() { return parseElo(whiteElo); }
+    public int blackEloValue() { return parseElo(blackElo); }
+
+    public static int parseElo(String elo) {
+        if (elo == null) return -1;
+        String v = elo.trim();
+        if (v.isEmpty() || "?".equals(v) || "-".equals(v) || "0".equals(v)) return -1;
+        try { return Integer.parseInt(v); } catch (NumberFormatException e) { return -1; }
     }
 
     /**
      * Проверяет, соответствует ли запись поисковому запросу
      */
     public boolean matches(String query) {
+        if (query == null || query.isBlank()) return true;
         String lowerQuery = query.toLowerCase();
         return white.toLowerCase().contains(lowerQuery) ||
                 black.toLowerCase().contains(lowerQuery) ||

@@ -53,13 +53,13 @@ class LazyPgnIndexTest {
 
         // Создаем тестовые лёгкие записи (12 аргументов)
         testLightEntries = List.of(
-                // id, white, black, result, year, event, eco, opening, offset, length, deleted, hash
+                // id, white, black, result, year, event, eco, opening, plyCount, relOffset, length, deleted, hash, whiteElo, blackElo
                 new LightGameEntry(1, "Carlsen", "Nakamura", "1-0", "2024",
-                        "WCC 2024", "B52", "Sicilian", 76,0L, 100, false, 12345),
+                        "WCC 2024", "B52", "Sicilian", 76, 0L, 100, false, 12345, "2830", "2780"),
                 new LightGameEntry(2, "Nakamura", "Carlsen", "0-1", "2024",
-                        "WCC 2024", "C67", "Ruy Lopez", 60, 100L, 120, false, 12346),
+                        "WCC 2024", "C67", "Ruy Lopez", 60, 100L, 120, false, 12346, "2780", "2830"),
                 new LightGameEntry(3, "Kasparov", "Karpov", "1/2-1/2", "1985",
-                        "Moscow", "E20", "Nimzo-Indian",40,  220L, 90, true, 12347)
+                        "Moscow", "E20", "Nimzo-Indian", 40, 220L, 90, true, 12347, "2700", "2690")
         );
 
         // Создаем бинарный файл
@@ -467,7 +467,8 @@ class LazyPgnIndexTest {
                 80,
                 1024,
                 "testhash",
-                System.currentTimeMillis()
+                System.currentTimeMillis(),
+                2048
         );
 
         assertTrue(header.isValid());
@@ -481,85 +482,63 @@ class LazyPgnIndexTest {
     // ============================================================
 
     private void createTestBinaryIndex(List<LightGameEntry> entries) throws IOException {
+        // 1. Собираем блок данных — его длина нужна для header.dataSize()
+        ByteArrayOutputStream dataBaos = new ByteArrayOutputStream(Math.max(64, entries.size() * 256));
+        try (DataOutputStream dd = new DataOutputStream(dataBaos)) {
+            for (LightGameEntry entry : entries) {
+                dd.writeInt(entry.id());
+                dd.writeLong(entry.offset());
+                dd.writeInt(entry.length());
+                dd.writeInt(1);                              // version
+                dd.writeByte(entry.deleted() ? 1 : 0);
+                dd.writeInt(entry.hash());
+
+                writeString(dd, entry.white());
+                writeString(dd, entry.black());
+                writeString(dd, entry.eco());
+                writeString(dd, entry.result());
+                writeString(dd, entry.year());
+                writeString(dd, entry.event());
+                writeString(dd, "");                         // site
+                writeString(dd, entry.opening());
+                writeString(dd, "");                         // variation
+                dd.writeInt(entry.plyCount());
+                writeString(dd, entry.whiteElo());
+                writeString(dd, entry.blackElo());
+            }
+        }
+        byte[] data = dataBaos.toByteArray();
+
+        // 2. Заголовок (48 байт) + сразу данные. Таблицы смещений в формате нет.
         try (FileChannel channel = FileChannel.open(testIndexFile,
-                StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.READ);
-             ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
+             ByteArrayOutputStream baos = new ByteArrayOutputStream(data.length + 48);
              DataOutputStream dos = new DataOutputStream(baos)) {
 
-            // ========== 1. ЗАГОЛОВОК (48 байт) ==========
-            BinaryIndexHeader header = new BinaryIndexHeader(
+            new BinaryIndexHeader(
                     BinaryIndexConstants.MAGIC,
                     BinaryIndexConstants.VERSION,
                     entries.size(),
                     (int) entries.stream().filter(e -> !e.deleted()).count(),
                     1024,
                     "testhash",
-                    System.currentTimeMillis()
-            );
-            header.write(dos);
+                    System.currentTimeMillis(),
+                    data.length
+            ).write(dos);
+
+            dos.write(data);
             dos.flush();
 
-            // ========== 2. ТАБЛИЦА СМЕЩЕНИЙ ==========
-            long tableOffset = baos.size();
-            for (int i = 0; i < entries.size(); i++) {
-                dos.writeLong(0);
-            }
-            dos.flush();
-
-            // ========== 3. ЗАПИСЫВАЕМ ДАННЫЕ ==========
-            long dataStart = baos.size();
-            long[] actualOffsets = new long[entries.size()];
-
-            for (int i = 0; i < entries.size(); i++) {
-                LightGameEntry entry = entries.get(i);
-                actualOffsets[i] = baos.size() - dataStart;
-
-                dos.writeInt(entry.id());
-                dos.writeLong(entry.offset());
-                dos.writeInt(entry.length());
-                dos.writeInt(1);
-                dos.writeByte(entry.deleted() ? 1 : 0);
-                dos.writeInt(entry.hash());
-
-                writeString(dos, entry.white());
-                writeString(dos, entry.black());
-                writeString(dos, entry.eco());
-                writeString(dos, entry.result());
-                writeString(dos, entry.year());
-                writeString(dos, entry.event());
-                writeString(dos, "");
-                writeString(dos, entry.opening());
-                writeString(dos, "");
-                dos.writeInt(45);
-            }
-
-            dos.flush();
-
-            // ========== 4. ОБНОВЛЯЕМ ТАБЛИЦУ СМЕЩЕНИЙ ==========
-            byte[] allData = baos.toByteArray();
-            ByteBuffer buffer = ByteBuffer.wrap(allData);
-            buffer.position((int) tableOffset);
-            for (long offset : actualOffsets) {
-                buffer.putLong(offset);
-            }
-
-            // ========== 5. ЗАПИСЫВАЕМ В ФАЙЛ С ПРОВЕРКОЙ ==========
-            buffer.position(0);
-            int totalBytes = buffer.remaining();
-            int written = 0;
-
+            ByteBuffer buffer = ByteBuffer.wrap(baos.toByteArray());
+            int total = buffer.remaining();
+            long written = 0;
             while (buffer.hasRemaining()) {
-                written += channel.write(buffer);
+                int n = channel.write(buffer);
+                if (n <= 0) {
+                    throw new IOException("Failed to write index: " + written + " of " + total + " bytes");
+                }
+                written += n;
             }
-
-            // ✅ ПРОВЕРКА: убеждаемся, что записано ровно столько байт, сколько нужно
-            if (written != totalBytes) {
-                throw new IOException(String.format(
-                        "Failed to write entire buffer: wrote %d bytes but expected %d bytes",
-                        written, totalBytes));
-            }
-
-            // ✅ ДОПОЛНИТЕЛЬНАЯ ПРОВЕРКА: принудительно сбрасываем на диск
             channel.force(true);
         }
     }

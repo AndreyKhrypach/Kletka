@@ -6,7 +6,9 @@ import Khrypach.Andrey.chess.kletka.gui.model.Variation;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.event.EventHandler;
 import javafx.scene.Node;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -36,6 +38,11 @@ public class VariationChoiceDialog {
     private static final double DIALOG_WIDTH = 460;
     @Getter
     private static boolean isAnyDialogOpen = false;
+    @Getter
+    private static VariationChoiceDialog activeDialog;
+    private Stage dialogStage;
+    private Scene ownerSceneRef;
+    private EventHandler<MouseEvent> ownerNavFilter;
 
     private Choice selectedChoice = null;
     private final List<Choice> choices;
@@ -51,6 +58,7 @@ public class VariationChoiceDialog {
 
     public Choice showAndWait() {
         Stage dialogStage = new Stage();
+        this.dialogStage = dialogStage;
         dialogStage.initModality(Modality.NONE );
         dialogStage.initStyle(StageStyle.DECORATED);
         dialogStage.setTitle(lang.get(LanguageKeys.DIALOG_VARIATION_TITLE));
@@ -200,20 +208,6 @@ public class VariationChoiceDialog {
         dialogStage.setScene(scene);
         dialogStage.sizeToScene();
 
-        // ========== ЗАЩИТА ОТ КЛИКОВ ПО ОСНОВНОМУ ОКНУ ==========
-        Node ownerRoot = null;
-        if (owner instanceof Stage) {
-            Scene ownerScene = owner.getScene();
-            if (ownerScene != null) {
-                ownerRoot = ownerScene.getRoot();
-            }
-        }
-
-        final Node finalOwnerRoot = ownerRoot;
-        if (finalOwnerRoot != null) {
-            finalOwnerRoot.setMouseTransparent(true);
-        }
-
         // ========== ФОКУС ПРИ ОТКРЫТИИ ==========
         dialogStage.setOnShown(e -> {
             if (!choiceButtons.isEmpty()) {
@@ -221,16 +215,46 @@ public class VariationChoiceDialog {
             }
         });
 
+        // ========== КЛИКИ ПО НАВИГАЦИИ ОСНОВНОГО ОКНА ПРИ ОТКРЫТОМ ДИАЛОГЕ ==========
+        Scene ownerScene = owner != null ? owner.getScene() : null;
+        if (ownerScene != null) {
+            ownerSceneRef = ownerScene;
+            ownerNavFilter = ev -> {
+                String id = findNavButtonId(ev.getTarget());
+                log.debug("[DIALOG] owner mouse pressed: target={}, navId={}",
+                        ev.getTarget() != null ? ev.getTarget().getClass().getSimpleName() : "null",
+                        id);
+                if (id == null) {
+                    return;                    // не навигационная кнопка — не мешаем
+                }
+                ev.consume();
+                if ("nav-next".equals(id)) {
+                    confirmDefault();          // ▶ = вариант по умолчанию (как RIGHT)
+                } else {
+                    cancel();                  // ⏮ ◀ ⏭ = отмена
+                }
+            };
+            ownerScene.addEventFilter(MouseEvent.MOUSE_PRESSED, ownerNavFilter);
+        } else {
+            log.warn("[DIALOG] owner scene is null — nav filter not installed");
+        }
+
         // ========== СНЯТИЕ БЛОКИРОВКИ ПРИ ЛЮБОМ ЗАКРЫТИИ ==========
         isAnyDialogOpen = true;
+        activeDialog = this;
         dialogStage.setOnHidden(e -> {
-            if (finalOwnerRoot != null) {
-                finalOwnerRoot.setMouseTransparent(false);
+            if (ownerSceneRef != null && ownerNavFilter != null) {
+                ownerSceneRef.removeEventFilter(MouseEvent.MOUSE_PRESSED, ownerNavFilter);
+                ownerNavFilter = null;
+                ownerSceneRef = null;
             }
             if (owner != null) {
                 Platform.runLater(owner::requestFocus);
             }
             isAnyDialogOpen = false;
+            if (activeDialog == this) {
+                activeDialog = null;
+            }
         });
 
         // ========== ОДИН ЕДИНСТВЕННЫЙ ВЫЗОВ ==========
@@ -287,5 +311,41 @@ public class VariationChoiceDialog {
         public Choice(String description, Variation variation, boolean isNewVariation) {
             this(variation, description, isNewVariation);
         }
+    }
+
+    /**
+     * Подтверждает вариант по умолчанию (первый в списке) и закрывает диалог.
+     * Аналог RIGHT/Enter на клавиатуре, но для мышиных кнопок навигации.
+     */
+    public void confirmDefault() {
+        if (choices == null || choices.isEmpty()) {
+            return;
+        }
+        selectedChoice = choices.get(0);
+        Platform.runLater(this::closeDialog);
+    }
+
+    public void cancel() {
+        Platform.runLater(this::closeDialog);
+    }
+
+    private void closeDialog() {
+        if (dialogStage != null && dialogStage.isShowing()) {
+            dialogStage.close();
+        }
+    }
+
+    private static String findNavButtonId(javafx.event.EventTarget target) {
+        if (!(target instanceof Node node)) {
+            return null;
+        }
+        Node cur = node;
+        while (cur != null) {
+            if (cur instanceof Button btn && btn.getId() != null && btn.getId().startsWith("nav-")) {
+                return btn.getId();
+            }
+            cur = cur.getParent();
+        }
+        return null;
     }
 }

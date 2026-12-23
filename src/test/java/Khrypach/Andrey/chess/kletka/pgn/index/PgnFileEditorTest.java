@@ -53,6 +53,14 @@ class PgnFileEditorTest {
         editor = new PgnFileEditor(pgnPath, index);
     }
 
+    /** Повторяет нормализацию PgnFileEditor.appendGame(). */
+    private static String norm(String pgn) {
+        String s = pgn;
+        if (!s.contains("[Deleted")) s = "[Deleted \"false\"]\n" + s;
+        if (!s.endsWith("\n")) s += "\n";
+        return s;
+    }
+
     // ============================================================
     // 1. ТЕСТЫ ДЛЯ appendGame()
     // ============================================================
@@ -81,14 +89,14 @@ class PgnFileEditorTest {
             assertThat(entry).isNotNull();
             assertThat(entry.getId()).isEqualTo(1);
             assertThat(entry.getOffset()).isEqualTo(0);
-            assertThat(entry.getLength()).isEqualTo(pgn.getBytes(StandardCharsets.UTF_8).length);
+            assertThat(entry.getLength()).isEqualTo(norm(pgn).getBytes(StandardCharsets.UTF_8).length);
             assertThat(entry.isDeleted()).isFalse();
             assertThat(entry.getVersion()).isEqualTo(1);
 
             // Проверяем, что файл создан
             assertThat(Files.exists(pgnPath)).isTrue();
             String content = Files.readString(pgnPath, StandardCharsets.UTF_8);
-            assertThat(content).isEqualTo(pgn);
+            assertThat(content).isEqualTo(norm(pgn));
         }
 
         @Test
@@ -168,7 +176,7 @@ class PgnFileEditorTest {
             String readContent = editor.readGame(entry);
 
             // then
-            assertThat(readContent).isEqualTo(pgn);
+            assertThat(readContent).isEqualTo(norm(pgn));
         }
 
         @Test
@@ -182,7 +190,7 @@ class PgnFileEditorTest {
             String readContent = editor.readGame(entry.getOffset(), entry.getLength());
 
             // then
-            assertThat(readContent).isEqualTo(pgn);
+            assertThat(readContent).isEqualTo(norm(pgn));
         }
 
         @Test
@@ -390,7 +398,7 @@ class PgnFileEditorTest {
             String originalPgn = "[Event \"Game\"]\n1. e4 e5 1-0\n";
             GameIndexEntry entry = editor.appendGame(originalPgn, 1);
 
-            String newPgn = "[Event \"Game\"]\n1. d4 d5 1-0\n";
+            String newPgn = norm("[Event \"Game\"]\n1. d4 d5 1-0\n");
             assertThat(newPgn.getBytes(StandardCharsets.UTF_8).length)
                     .isEqualTo(entry.getLength());
 
@@ -420,7 +428,7 @@ class PgnFileEditorTest {
             // then
             assertThat(result).isFalse();
             String content = Files.readString(pgnPath, StandardCharsets.UTF_8);
-            assertThat(content).isEqualTo(originalPgn);
+            assertThat(content).isEqualTo(norm(originalPgn));
         }
 
         @Test
@@ -430,7 +438,7 @@ class PgnFileEditorTest {
             String originalPgn = "[Event \"Game\"]\n1. e4 e5 1-0\n";
             GameIndexEntry entry = editor.appendGame(originalPgn, 1);
 
-            String newPgn = "[Event \"Game\"]\n1. d4 d5 1-0\n";
+            String newPgn = norm("[Event \"Game\"]\n1. d4 d5 1-0\n");
             // Проверяем, что длины одинаковые
             assertThat(newPgn.getBytes(StandardCharsets.UTF_8).length)
                     .isEqualTo(entry.getLength());
@@ -484,8 +492,8 @@ class PgnFileEditorTest {
             // 2. Read
             String read1 = editor.readGame(entry1);
             String read2 = editor.readGame(entry2);
-            assertThat(read1).isEqualTo(pgn1);
-            assertThat(read2).isEqualTo(pgn2);
+            assertThat(read1).isEqualTo(norm(pgn1));
+            assertThat(read2).isEqualTo(norm(pgn2));
 
             // 3. Read body
             String body1 = editor.readBody(entry1);
@@ -511,9 +519,8 @@ class PgnFileEditorTest {
                     
                     1. c4 c5 0-1
                     """;
-            if (replacedPgn2.getBytes(StandardCharsets.UTF_8).length == entry2.getLength()) {
-                editor.replaceGameInPlace(entry2, replacedPgn2);
-            }
+            String replacedPgn2Norm = norm(replacedPgn2);
+            assertThat(editor.replaceGameInPlace(entry2, replacedPgn2Norm)).isTrue();
 
             // 6. Read all
             String content = Files.readString(pgnPath, StandardCharsets.UTF_8);

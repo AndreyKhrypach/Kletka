@@ -1194,6 +1194,24 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.BOOK_PGN_CANCELLED, "Conversion cancelled");
         strings.put(LanguageKeys.BOOK_PGN_BUSY, "Book conversion is running — please wait");
         strings.put(LanguageKeys.BOOK_PGN_COMMENT_FOR_MOVE, "see position after ");
+
+        strings.put(LanguageKeys.PGN_BROWSER_COLUMN_WHITE_ELO, "Elo");
+        strings.put(LanguageKeys.PGN_BROWSER_COLUMN_BLACK_ELO, "Elo");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_ELO_LABEL, "Rating:");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_ELO_PROMPT, "from 2400");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_ELO_BOTH, "Both sides");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_ELO_BOTH_TOOLTIP, "Match games where both opponents meet the rating");
+        strings.put(LanguageKeys.PGN_SEARCH_TITLE, "Search Games");
+        strings.put(LanguageKeys.PGN_SEARCH_FIND, "Find");
+        strings.put(LanguageKeys.PGN_SEARCH_CANCEL, "Cancel");
+        strings.put(LanguageKeys.PGN_SEARCH_SORT_HINT, "Sorting: one group active at a time; ↑/↓ are mutually exclusive, click again to clear");
+        strings.put(LanguageKeys.PGN_SEARCH_BUTTON, "\uD83D\uDD0D  Find Games");
+        strings.put(LanguageKeys.PGN_SEARCH_RESET, "Reset");
+        strings.put(LanguageKeys.PGN_SEARCH_STATUS_NONE, "Nothing found");
+        strings.put(LanguageKeys.PGN_SEARCH_STATUS_SEARCHING, "Searching…");
+        strings.put(LanguageKeys.PGN_SEARCH_STATUS_FOUND, "Found %d of %d");
+        strings.put(LanguageKeys.PGN_SEARCH_SORT_LABEL, "Sort: %s");
+        strings.put(LanguageKeys.PGN_SEARCH_ACTIVE_FILTER, "Filter: %s");
     }
 
     private static StringBuilder createShortcutsContent() {

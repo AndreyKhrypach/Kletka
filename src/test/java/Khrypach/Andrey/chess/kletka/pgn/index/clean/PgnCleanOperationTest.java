@@ -190,10 +190,10 @@ class PgnCleanOperationTest {
         int[] lengths = new int[games.length];
 
         for (int i = 0; i < games.length; i++) {
-            offsets[i] = pos;
             byte[] g = games[i].getBytes(StandardCharsets.UTF_8);
-            lengths[i] = g.length + 1; // +1 за \n
-            pos += g.length + 1;       // + \n между партиями
+            offsets[i] = pos;
+            lengths[i] = g.length + 1; // +1 за '\n' после партии
+            pos += g.length + 1;
         }
 
         // Строим .klt через BinaryIndexWriter

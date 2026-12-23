@@ -59,40 +59,7 @@ class PgnBatchOperationTest {
         pgnPath = tempDir.resolve("test.pgn");
         indexManager = new PgnIndexManager();
 
-        // Создаем тестовый PGN файл с 20 партиями
-        StringBuilder sb = new StringBuilder();
-        for (int i = 1; i <= 20; i++) {
-            sb.append("[Event \"Test Game ").append(i).append("\"]\n");
-            sb.append("[White \"Player ").append(i % 2 + 1).append("\"]\n");
-            sb.append("[Black \"Player ").append((i + 1) % 2 + 1).append("\"]\n");
-            sb.append("[Result \"1-0\"]\n");
-            sb.append("[Deleted \"false\"]\n");
-            sb.append("\n");
-            sb.append("1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. O-O\n");
-        }
-        Files.writeString(pgnPath, sb.toString(), StandardCharsets.UTF_8);
-
-        // Создаем индекс
-        List<GameIndexEntry> entries = new ArrayList<>();
-        long offset = 0;
-        int gameLength = sb.toString().length() / 20;
-        for (int i = 1; i <= 20; i++) {
-            entries.add(GameIndexEntry.builder()
-                    .id(i)
-                    .offset(offset)
-                    .length(gameLength)
-                    .version(1)
-                    .deleted(false)
-                    .white("Player " + (i % 2 + 1))
-                    .black("Player " + ((i + 1) % 2 + 1))
-                    .result("1-0")
-                    .build());
-            offset += gameLength;
-        }
-
-        index = indexManager.createIndex(pgnPath, entries);
-        indexManager.saveIndex(pgnPath, index);
-        batchOperation = new PgnBatchOperation(pgnPath, index);
+        writePgnAndIndex(20);
     }
 
     // ============================================================
@@ -251,9 +218,7 @@ class PgnBatchOperationTest {
             // given
             // Сначала создаем достаточно партий в файле
             int totalGames = 2500;
-            createTestPgnFile(totalGames);
-            recreateIndex(totalGames);
-            batchOperation = new PgnBatchOperation(pgnPath, index);
+            writePgnAndIndex(totalGames);
 
             // Теперь удаляем 1100 партий (больше BATCH_SIZE)
             List<GameIndexEntry> entriesToDelete = new ArrayList<>();
@@ -521,39 +486,7 @@ class PgnBatchOperationTest {
             // given
             // Сначала создаем больше партий в файле
             int totalGames = 1500;
-            StringBuilder sb = new StringBuilder();
-            for (int i = 1; i <= totalGames; i++) {
-                sb.append("[Event \"Test Game ").append(i).append("\"]\n");
-                sb.append("[White \"Player ").append(i % 2 + 1).append("\"]\n");
-                sb.append("[Black \"Player ").append((i + 1) % 2 + 1).append("\"]\n");
-                sb.append("[Result \"1-0\"]\n");
-                sb.append("[Deleted \"false\"]\n");
-                sb.append("\n");
-                sb.append("1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. O-O\n");
-            }
-            Files.writeString(pgnPath, sb.toString(), StandardCharsets.UTF_8);
-
-            // Пересоздаем индекс с правильным количеством записей
-            List<GameIndexEntry> entries = new ArrayList<>();
-            long offset = 0;
-            int gameLength = sb.toString().length() / totalGames;
-            for (int i = 1; i <= totalGames; i++) {
-                entries.add(GameIndexEntry.builder()
-                        .id(i)
-                        .offset(offset)
-                        .length(gameLength)
-                        .version(1)
-                        .deleted(false)
-                        .white("Player " + (i % 2 + 1))
-                        .black("Player " + ((i + 1) % 2 + 1))
-                        .result("1-0")
-                        .build());
-                offset += gameLength;
-            }
-
-            index = indexManager.createIndex(pgnPath, entries);
-            indexManager.saveIndex(pgnPath, index);
-            batchOperation = new PgnBatchOperation(pgnPath, index);
+            writePgnAndIndex(totalGames);
 
             // Теперь удаляем партии
             List<GameIndexEntry> entriesToDelete = new ArrayList<>();
@@ -578,41 +511,44 @@ class PgnBatchOperationTest {
         }
     }
 
-    private void createTestPgnFile(int count) throws IOException {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 1; i <= count; i++) {
-            sb.append("[Event \"Test Game ").append(i).append("\"]\n");
-            sb.append("[White \"Player ").append(i % 2 + 1).append("\"]\n");
-            sb.append("[Black \"Player ").append((i + 1) % 2 + 1).append("\"]\n");
-            sb.append("[Result \"1-0\"]\n");
-            sb.append("[Deleted \"false\"]\n");
-            sb.append("\n");
-            sb.append("1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. O-O\n");
-        }
-        Files.writeString(pgnPath, sb.toString(), StandardCharsets.UTF_8);
-    }
+    /**
+     * Пишет .pgn с count партиями и строит .klt с реальными байтовыми offset/length каждой партии.
+     */
+    private void writePgnAndIndex(int count) throws IOException {
+        StringBuilder sb = new StringBuilder(count * 160);
+        List<GameIndexEntry> entries = new ArrayList<>(count);
 
-    private void recreateIndex(int count) throws IOException {
-        List<GameIndexEntry> entries = new ArrayList<>();
         long offset = 0;
-        String content = Files.readString(pgnPath);
-        int gameLength = content.length() / count;
-
         for (int i = 1; i <= count; i++) {
+            String game = "[Event \"Test Game " + i + "\"]\n"
+                    + "[White \"Player " + (i % 2 + 1) + "\"]\n"
+                    + "[Black \"Player " + ((i + 1) % 2 + 1) + "\"]\n"
+                    + "[Result \"1-0\"]\n"
+                    + "[Deleted \"false\"]\n"
+                    + "\n"
+                    + "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. O-O\n";
+
+            int len = game.getBytes(StandardCharsets.UTF_8).length;
+
             entries.add(GameIndexEntry.builder()
                     .id(i)
                     .offset(offset)
-                    .length(gameLength)
+                    .length(len)
                     .version(1)
                     .deleted(false)
                     .white("Player " + (i % 2 + 1))
                     .black("Player " + ((i + 1) % 2 + 1))
                     .result("1-0")
                     .build());
-            offset += gameLength;
+
+            sb.append(game);
+            offset += len;
         }
+
+        Files.writeString(pgnPath, sb.toString(), StandardCharsets.UTF_8);
 
         index = indexManager.createIndex(pgnPath, entries);
         indexManager.saveIndex(pgnPath, index);
+        batchOperation = new PgnBatchOperation(pgnPath, index);
     }
 }

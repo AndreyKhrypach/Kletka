@@ -22,8 +22,9 @@ import Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys;
 import Khrypach.Andrey.chess.kletka.gui.languages.LanguageManager;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnFileEditor;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnIndexManager;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexHeader;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexReader;
 import Khrypach.Andrey.chess.kletka.pgn.index.binary.LazyPgnIndex;
-import Khrypach.Andrey.chess.kletka.pgn.index.binary.LightGameEntry;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.GameIndexEntry;
 import com.github.bhlangonijr.chesslib.Board;
 import com.github.bhlangonijr.chesslib.Piece;
@@ -152,12 +153,16 @@ public final class PgnToBookConverter {
 
         log.info("[BOOK BUILD] Start stats collection: pgn={}, opts={}", pgnPath, options);
 
-        // 1. Загружаем ленивый индекс (все лёгкие записи в памяти)
+        // 1. Индекс в память НЕ грузим — читаем .klt потоково
         PgnIndexManager indexManager = new PgnIndexManager();
-        LazyPgnIndex lazyIndex = indexManager.loadLazyIndex(pgnPath);
-        List<LightGameEntry> games = lazyIndex.getActiveLightEntries();
+        Path kltPath = indexManager.getIndexPath(pgnPath);
+        if (!java.nio.file.Files.exists(kltPath)) {
+            throw new IOException("Index not found for: " + pgnPath);
+        }
 
-        int total = games.size();
+        BinaryIndexReader reader = new BinaryIndexReader();
+        BinaryIndexHeader header = reader.readHeader(kltPath);
+        int total = header.activeCount();
         log.info("[BOOK BUILD] Active games: {}", total);
 
         if (total == 0) {
@@ -168,82 +173,71 @@ public final class PgnToBookConverter {
         // 2. Статистика: key -> (uci -> [wins, losses, draws])
         Map<Long, Map<String, int[]>> stats = new HashMap<>();
 
-        int processed = 0;
-        int skipped = 0;
+        // счётчики: [processed, skipped, noBody, noMoves, setUp, badResult, exceptions]
+        final int[] cnt = new int[7];
 
-        // Диагностика скипов
-        int skipNoBody = 0;
-        int skipNoMoves = 0;
-        int skipSetUp = 0;
-        int skipBadResult = 0;
-        int skipIllegalSan = 0;
-        int skipException = 0;
+        // 3. Один RandomAccessFile на весь цикл, записи — потоково из .klt
+        try (PgnFileEditor editor = new PgnFileEditor(pgnPath, null).batch()) {
+            reader.streamEntries(kltPath, (relOffset, entry) -> {
+                if (entry == null || entry.isDeleted()) return;
 
-        // 3. Один RandomAccessFile на весь цикл
-        try (PgnFileEditor editor = new PgnFileEditor(pgnPath, lazyIndex).batch()) {
-            for (LightGameEntry light : games) {
-                processed++;
+                cnt[0]++;
 
                 try {
-                    GameIndexEntry fullEntry = lazyIndex.getFullEntry(light.id());
-                    if (fullEntry == null || fullEntry.isDeleted()) {
-                        skipped++;
-                        skipException++;
-                        continue;
-                    }
-
-                    String rawPgn = editor.readGame(fullEntry);
+                    String rawPgn = editor.readGame(entry);
                     if (rawPgn == null || rawPgn.isEmpty()) {
-                        skipped++;
-                        skipNoBody++;
-                        continue;
+                        cnt[1]++; cnt[2]++;
+                        return;
                     }
 
                     if (rawPgn.contains("[SetUp \"1\"]")) {
-                        log.debug("[BOOK BUILD] Skip game {} (SetUp/FEN)", light.id());
-                        skipped++;
-                        skipSetUp++;
-                        continue;
+                        log.debug("[BOOK BUILD] Skip game {} (SetUp/FEN)", entry.getId());
+                        cnt[1]++; cnt[4]++;
+                        return;
                     }
 
                     Outcome winner = parseOutcome(rawPgn);
                     String resultTag = extractTag(rawPgn, "Result");
                     if (winner == null && !"1/2-1/2".equals(resultTag)) {
-                        skipped++;
-                        skipBadResult++;
-                        continue;
+                        cnt[1]++; cnt[5]++;
+                        return;
                     }
 
                     String body = extractBody(rawPgn);
                     List<String> sans = extractMainLineSans(body);
 
                     if (sans.isEmpty()) {
-                        log.debug("[BOOK BUILD] Skip game {} (no moves in body)", light.id());
-                        skipped++;
-                        skipNoMoves++;
-                        continue;
+                        log.debug("[BOOK BUILD] Skip game {} (no moves in body)", entry.getId());
+                        cnt[1]++; cnt[3]++;
+                        return;
                     }
 
                     processGame(sans, winner, options, stats);
 
                 } catch (Exception e) {
-                    log.debug("[BOOK BUILD] Failed to process game {}: {}", light.id(), e.getMessage());
-                    skipped++;
-                    skipException++;
+                    log.debug("[BOOK BUILD] Failed to process game {}: {}", entry.getId(), e.getMessage());
+                    cnt[1]++; cnt[6]++;
                 }
 
-                // ========== ПРОГРЕСС ОБРАБОТКИ ПАРТИЙ ==========
-                if (progressCb != null && processed % 1000 == 0) {
-                    progressCb.accept((double) processed / total,
+                if (progressCb != null && cnt[0] % 1000 == 0) {
+                    progressCb.accept((double) cnt[0] / total,
                             String.format(lang.get(LanguageKeys.BOOK_CREATE_BUILDING_PROGRESS),
-                                    processed, total, (int) ((double) processed / total * 100)));
+                                    cnt[0], total, (int) ((double) cnt[0] / total * 100)));
                 }
-            }
+            });
         }
+
+        int processed = cnt[0];
+        int skipped = cnt[1];
+        int skipNoBody = cnt[2];
+        int skipNoMoves = cnt[3];
+        int skipSetUp = cnt[4];
+        int skipBadResult = cnt[5];
+        int skipIllegalSan = 0;
+        int skipException = cnt[6];
 
         log.info("[BOOK BUILD] Skip reasons: noBody={}, noMoves={}, setUp={}, badResult={}, illegalSan={}, exceptions={}",
                 skipNoBody, skipNoMoves, skipSetUp, skipBadResult, skipIllegalSan, skipException);
-
         // ========== ПАРТИИ ОБРАБОТАНЫ ==========
         if (progressCb != null) {
             progressCb.accept(1.0, lang.get(LanguageKeys.BOOK_CREATE_STATUS_PROCESSING_COMPLETE));

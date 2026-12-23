@@ -60,6 +60,9 @@ public class GameIndexEntry implements Serializable {
     private String opening;
     private String variation;
     private int plyCount;
+    // === Рейтинги ("?" = рейтинг отсутствует) ===
+    private String whiteElo;
+    private String blackElo;
 
     /**
      * Проверяет, активна ли запись (не удалена)
@@ -89,6 +92,8 @@ public class GameIndexEntry implements Serializable {
                 .opening(this.opening)
                 .variation(this.variation)
                 .plyCount(this.plyCount)
+                .whiteElo(this.whiteElo)
+                .blackElo(this.blackElo)
                 .build();
     }
 

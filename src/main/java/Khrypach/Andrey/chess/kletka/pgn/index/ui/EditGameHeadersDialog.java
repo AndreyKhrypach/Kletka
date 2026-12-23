@@ -235,7 +235,7 @@ public class EditGameHeadersDialog {
         subroundField.setPromptText("Subround");
 
         yearCombo = new ComboBox<>();
-        for (int y = 1900; y <= 2030; y++) {
+        for (int y = 1000; y <= 2030; y++) {
             yearCombo.getItems().add(y);
         }
         monthCombo = new ComboBox<>();
@@ -575,6 +575,8 @@ public class EditGameHeadersDialog {
             sb.append("[PositionType \"").append(positionType).append("\"]\n");
         }
 
+        sb.append("[Deleted \"false\"]\n");
+
         sb.append("\n");
 
         if (pgnBody != null && !pgnBody.isEmpty()) {
@@ -601,14 +603,16 @@ public class EditGameHeadersDialog {
         Integer year = yearCombo.getValue();
         Integer month = monthCombo.getValue();
         Integer day = dayCombo.getValue();
-        if (year != null && month != null && day != null) {
-            try {
-                return LocalDate.of(year, month, day);
-            } catch (Exception e) {
-                return LocalDate.now();
-            }
+        if (year == null) {
+            return LocalDate.now();
         }
-        return LocalDate.now();
+        int m = (month != null) ? month : 1;
+        int d = (day != null) ? day : 1;
+        try {
+            return LocalDate.of(year, m, d);
+        } catch (Exception e) {
+            return LocalDate.of(year, 1, 1);
+        }
     }
 
     /**

@@ -5,5 +5,5 @@ Priority: optional
 Architecture: amd64
 Maintainer: Andrey Khrypach
 Description: Cross-platform chess analyzer
-Depends: libc6, libjpeg62-turbo
-
+Depends: libc6, libjpeg62-turbo, libgtk-3-0, libgl1, libasound2t64, libxrender1, libxtst6
+Recommends: fonts-dejavu-core, fonts-noto-cjk

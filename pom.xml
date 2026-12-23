@@ -26,7 +26,7 @@
 
     <groupId>Khrypach.Andrey.chess.kletka</groupId>
     <artifactId>Kletka</artifactId>
-    <version>1.9.0</version>
+    <version>2.0.0</version>
     <packaging>jar</packaging>
 
     <name>Kletka Chess Core</name>
@@ -41,15 +41,14 @@
     </licenses>
 
     <properties>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <maven.compiler.encoding>UTF-8</maven.compiler.encoding>
         <chesslib.version>1.3.6</chesslib.version>
-        <junit.version>5.10.1</junit.version>
-        <javafx.version>17.0.19</javafx.version>
-        <app.version>1.9.0</app.version>
+        <junit.version>5.13.4</junit.version>
+        <javafx.version>25.0.1</javafx.version>
+        <app.version>2.0.0</app.version>
         <win.upgrade.uuid>a1b2c3d4-e5f6-7890-abcd-ef1234567890</win.upgrade.uuid>
         <jpackage.type>exe</jpackage.type>
     </properties>
@@ -98,7 +97,7 @@
             <properties>
                 <jpackage.type>deb</jpackage.type>
                 <jpackage.args>
-                    --linux-deb-maintainer "your-email@example.com"
+                    --linux-deb-maintainer "Andrey Khrypach"
                     --linux-menu-group "Games"
                     --linux-shortcut
                     --icon "src/main/resources/icons/linux/256x256/apps/kletka.png"
@@ -113,7 +112,7 @@
             <properties>
                 <jpackage.type>deb</jpackage.type>
                 <jpackage.args>
-                    --linux-deb-maintainer "your-email@example.com"
+                    --linux-deb-maintainer "Andrey Khrypach"
                     --linux-menu-group "Games"
                     --linux-shortcut
                     --icon "src/main/resources/icons/linux/256x256/apps/kletka.png"
@@ -128,7 +127,7 @@
             <properties>
                 <jpackage.type>deb</jpackage.type>
                 <jpackage.args>
-                    --linux-deb-maintainer "your-email@example.com"
+                    --linux-deb-maintainer "Andrey Khrypach"
                     --linux-menu-group "Games"
                     --linux-shortcut
                     --icon "src/main/resources/icons/linux/256x256/apps/kletka.png"
@@ -222,7 +221,7 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.30</version>
+            <version>1.18.48</version>
             <scope>provided</scope>
         </dependency>
 
@@ -307,20 +306,28 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version>
+                <version>3.14.1</version>
                 <configuration>
-                    <source>17</source>
-                    <target>17</target>
+                    <release>${maven.compiler.release}</release>
                     <encoding>UTF-8</encoding>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>1.18.42</version>
+                        </path>
+                    </annotationProcessorPaths>
                 </configuration>
             </plugin>
 
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.1.2</version>
+                <version>3.5.4</version>
                 <configuration>
-                    <argLine>-Dfile.encoding=UTF-8</argLine>
+                    <argLine>-Dfile.encoding=UTF-8 -XX:+EnableDynamicAgentLoading -Xshare:off
+                        --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED
+                    </argLine>
                 </configuration>
             </plugin>
 
@@ -331,32 +338,7 @@
                 <configuration>
                     <mainClass>Khrypach.Andrey.chess.kletka.gui.KletkaGui</mainClass>
                     <options>
-                        <option>--add-exports</option>
-                        <option>javafx.graphics/com.sun.javafx.sg.prism=ALL-UNNAMED</option>
-                        <option>--add-exports</option>
-                        <option>javafx.graphics/com.sun.javafx.util=ALL-UNNAMED</option>
-                        <option>--add-exports</option>
-                        <option>javafx.base/com.sun.javafx.logging=ALL-UNNAMED</option>
-                        <option>--add-exports</option>
-                        <option>javafx.controls/com.sun.javafx.scene.control=ALL-UNNAMED</option>
-                        <option>--add-exports</option>
-                        <option>javafx.media/com.sun.media.jfxmedia=ALL-UNNAMED</option>
-                        <option>--add-exports</option>
-                        <option>javafx.web/com.sun.javafx.webkit=ALL-UNNAMED</option>
-                        <option>--add-exports</option>
-                        <option>javafx.web/com.sun.webkit=ALL-UNNAMED</option>
-                        <option>--add-exports</option>
-                        <option>javafx.graphics/com.sun.prism=ALL-UNNAMED</option>
-                        <option>--add-exports</option>
-                        <option>javafx.graphics/com.sun.glass.ui=ALL-UNNAMED</option>
-                        <option>--add-exports</option>
-                        <option>javafx.graphics/com.sun.javafx.tk=ALL-UNNAMED</option>
-                        <option>--add-opens</option>
-                        <option>java.base/sun.nio.ch=ALL-UNNAMED</option>
-                        <option>--add-opens</option>
-                        <option>java.base/sun.misc=ALL-UNNAMED</option>
-                        <option>--add-opens</option>
-                        <option>java.base/jdk.internal.ref=ALL-UNNAMED</option>
+                        <option>--enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web</option>
                     </options>
                 </configuration>
             </plugin>
@@ -364,7 +346,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
-                <version>3.5.0</version>
+                <version>3.6.0</version>
                 <executions>
                     <execution>
                         <phase>package</phase>
@@ -373,7 +355,8 @@
                         </goals>
                         <configuration>
                             <transformers>
-                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                <transformer
+                                        implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <mainClass>Khrypach.Andrey.chess.kletka.gui.KletkaGui</mainClass>
                                 </transformer>
                             </transformers>
@@ -394,6 +377,29 @@
             </plugin>
 
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>prepare-jpackage-input</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <delete dir="${project.build.directory}/jpackage-input"/>
+                                <mkdir dir="${project.build.directory}/jpackage-input"/>
+                                <copy file="${project.build.directory}/${project.build.finalName}.jar"
+                                      todir="${project.build.directory}/jpackage-input"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.1.0</version>
@@ -407,7 +413,7 @@
                         <configuration>
                             <executable>jpackage</executable>
                             <commandlineArgs>--type ${jpackage.type}
-                                --input target
+                                --input target/jpackage-input
                                 --main-jar ${project.build.finalName}.jar
                                 --main-class Khrypach.Andrey.chess.kletka.gui.KletkaGui
                                 --name Kletka
@@ -418,10 +424,7 @@
                                 --copyright "© 2025 Khrypach Andrey"
                                 --java-options "-XX:MaxRAMPercentage=70.0"
                                 --java-options "-XX:InitialRAMPercentage=20.0"
-                                --java-options "--add-opens=java.base/sun.nio.ch=ALL-UNNAMED"
-                                --java-options "--add-opens=java.base/sun.misc=ALL-UNNAMED"
-                                --java-options "--add-opens=java.base/jdk.internal.ref=ALL-UNNAMED"
-                                --java-options "--add-exports=javafx.graphics/com.sun.javafx.sg.prism=ALL-UNNAMED"
+                                --java-options "--enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web"
                                 ${jpackage.args}
                             </commandlineArgs>
                         </configuration>

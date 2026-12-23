@@ -19,7 +19,6 @@ package Khrypach.Andrey.chess.kletka.gui.book;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import sun.misc.Unsafe;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -28,12 +27,6 @@ import java.io.DataOutputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.RandomAccessFile;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.MappedByteBuffer;
-import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -269,27 +262,10 @@ public class PolyglotBookWriter {
      * Используется только для {@link #createBook} и случаев, когда книга пустая.
      */
     private static void writeEntriesToFile(Path filePath, List<PolyglotEntry> entries) throws IOException {
-        MappedByteBuffer buffer = null;
-
-        try (RandomAccessFile file = new RandomAccessFile(filePath.toFile(), "rw");
-             FileChannel channel = file.getChannel()) {
-
-            long fileSize = (long) entries.size() * ENTRY_SIZE;
-            file.setLength(fileSize);
-
-            buffer = channel.map(FileChannel.MapMode.READ_WRITE, 0, fileSize);
-            buffer.order(ByteOrder.BIG_ENDIAN);
-
+        try (DataOutputStream out = new DataOutputStream(
+                new BufferedOutputStream(Files.newOutputStream(filePath), BUFFER_SIZE))) {
             for (PolyglotEntry entry : entries) {
-                buffer.putLong(entry.key());
-                buffer.putShort(entry.move());
-                buffer.putShort((short) entry.weight());
-                buffer.putInt(entry.learn());
-            }
-            buffer.force();
-        } finally {
-            if (buffer != null) {
-                unmap(buffer);
+                writeEntry(out, entry);
             }
         }
     }
@@ -320,21 +296,5 @@ public class PolyglotBookWriter {
 
         writeEntriesToFile(bookPath, sortedEntries);
         log.info("New book created: {}", bookPath);
-    }
-
-    private static void unmap(ByteBuffer buffer) {
-        if (buffer == null) return;
-
-        try {
-            Field field = Unsafe.class.getDeclaredField("theUnsafe");
-            field.setAccessible(true);
-            Unsafe unsafe = (Unsafe) field.get(null);
-
-            Method method = Unsafe.class.getMethod("invokeCleaner", ByteBuffer.class);
-            method.invoke(unsafe, buffer);
-        } catch (Exception e) {
-            buffer.clear();
-            System.gc();
-        }
     }
 }

@@ -1138,4 +1138,26 @@ public class LanguageKeys {
     public static final String BOOK_PGN_CANCELLED = "book.pgn.canceled";
     public static final String BOOK_PGN_BUSY = "book.pgn.busy";
     public static final String BOOK_PGN_COMMENT_FOR_MOVE = "book.pgn.comment.for.move";
+
+    // elo колнка для пгн браузера
+    public static final String PGN_BROWSER_COLUMN_WHITE_ELO = "pgn.browser.column.white.elo";
+    public static final String PGN_BROWSER_COLUMN_BLACK_ELO = "pgn.browser.column.black.elo";
+    public static final String PGN_BROWSER_SEARCH_ELO_LABEL = "pgn.browser.search.black.elo";
+    public static final String PGN_BROWSER_SEARCH_ELO_PROMPT = "pgn.browser.search.elo.prompt";
+    public static final String PGN_BROWSER_SEARCH_ELO_BOTH = "pgn.browser.search.elo.both";
+    public static final String PGN_BROWSER_SEARCH_ELO_BOTH_TOOLTIP = "pgn.browser.search.elo.both.tooltip";
+
+    // критерии поиска
+    public static final String PGN_SEARCH_TITLE = "pgn.search.title";
+    public static final String PGN_SEARCH_FIND = "pgn.search.find";
+    public static final String PGN_SEARCH_CANCEL = "pgn.search.cancel";
+    public static final String PGN_SEARCH_SORT_HINT = "pgn.search.sort.hint";
+
+    public static final String PGN_SEARCH_BUTTON = "pgn.search.button";
+    public static final String PGN_SEARCH_RESET = "pgn.search.reset";
+    public static final String PGN_SEARCH_STATUS_NONE = "pgn.search.status.none";
+    public static final String PGN_SEARCH_STATUS_SEARCHING = "pgn.search.status.searching";
+    public static final String PGN_SEARCH_STATUS_FOUND = "pgn.search.status.found";
+    public static final String PGN_SEARCH_SORT_LABEL = "pgn.search.status.label";
+    public static final String PGN_SEARCH_ACTIVE_FILTER = "pgn.search.active.filter";
 }

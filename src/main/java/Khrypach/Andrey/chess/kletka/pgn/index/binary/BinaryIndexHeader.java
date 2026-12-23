@@ -36,104 +36,69 @@ import java.nio.charset.StandardCharsets;
  * - Timestamp: 8 байт
  * - Reserved: 8 байт
  */
-public record BinaryIndexHeader(int magic, byte version, int entryCount, int activeCount, long fileSize,
-                                String fileHash, long timestamp) {
+public record BinaryIndexHeader(int magic, byte version, int entryCount, int activeCount,
+                                long fileSize, String fileHash, long timestamp, long dataSize) {
 
-    /**
-     * Создаёт новый заголовок
-     */
     public static BinaryIndexHeader create(int entryCount, int activeCount,
-                                           long fileSize, String fileHash) {
-        return new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                entryCount,
-                activeCount,
-                fileSize,
-                fileHash,
-                System.currentTimeMillis()
-        );
+                                           long fileSize, String fileHash, long dataSize) {
+        return new BinaryIndexHeader(BinaryIndexConstants.MAGIC, BinaryIndexConstants.VERSION,
+                entryCount, activeCount, fileSize, fileHash, System.currentTimeMillis(), dataSize);
     }
 
-    /**
-     * Читает заголовок из потока
-     */
     public static BinaryIndexHeader read(DataInputStream dis) throws IOException {
         int magic = dis.readInt();
-        if (magic != BinaryIndexConstants.MAGIC) {
+        if (magic != BinaryIndexConstants.MAGIC)
             throw new IOException("Invalid magic number: 0x" + Integer.toHexString(magic));
-        }
 
         byte version = dis.readByte();
-        if (version != BinaryIndexConstants.VERSION) {
+        if (version != BinaryIndexConstants.VERSION)
             throw new IOException("Unsupported version: " + version);
-        }
 
-        // Reserved 3 байта
-        dis.readByte();
-        dis.readByte();
-        dis.readByte();
+        dis.readByte(); dis.readByte(); dis.readByte();   // reserved 3
 
         int entryCount = dis.readInt();
         int activeCount = dis.readInt();
         long fileSize = dis.readLong();
 
-        // Читаем хеш как 8 байт (CRC32 в hex)
         byte[] hashBytes = new byte[8];
         dis.readFully(hashBytes);
-        String fileHash = new String(hashBytes, StandardCharsets.UTF_8);
+        String fileHash = new String(hashBytes, StandardCharsets.UTF_8).replace("\0", "");
 
         long timestamp = dis.readLong();
-
-        // Reserved 8 байт
-        dis.readLong();
+        long dataSize = dis.readLong();                    // было reserved
 
         return new BinaryIndexHeader(magic, version, entryCount, activeCount,
-                fileSize, fileHash, timestamp);
+                fileSize, fileHash, timestamp, dataSize);
     }
 
-    /**
-     * Записывает заголовок в поток
-     */
     public void write(DataOutputStream dos) throws IOException {
         dos.writeInt(magic);
         dos.writeByte(version);
-        dos.writeByte(0);
-        dos.writeByte(0);
-        dos.writeByte(0);
+        dos.writeByte(0); dos.writeByte(0); dos.writeByte(0);
         dos.writeInt(entryCount);
         dos.writeInt(activeCount);
         dos.writeLong(fileSize);
 
-        byte[] hashBytes = fileHash.getBytes(StandardCharsets.UTF_8);
-        if (hashBytes.length > 8) {
-            throw new IOException("File hash too long: " + hashBytes.length);
-        }
+        byte[] hashBytes = fileHash == null ? new byte[0] : fileHash.getBytes(StandardCharsets.UTF_8);
+        if (hashBytes.length > 8) throw new IOException("File hash too long: " + hashBytes.length);
         dos.write(hashBytes);
-        // Дополняем нулями до 8 байт
-        for (int i = hashBytes.length; i < 8; i++) {
-            dos.writeByte(0);
-        }
+        for (int i = hashBytes.length; i < 8; i++) dos.writeByte(0);
 
         dos.writeLong(timestamp);
-        dos.writeLong(0); // Reserved
+        dos.writeLong(dataSize);
     }
 
-    /**
-     * Проверяет, что заголовок валидный
-     */
     public boolean isValid() {
         return magic == BinaryIndexConstants.MAGIC &&
                 version == BinaryIndexConstants.VERSION &&
-                entryCount >= 0 &&
-                activeCount >= 0 &&
-                activeCount <= entryCount &&
-                fileSize >= 0;
+                entryCount >= 0 && activeCount >= 0 &&
+                activeCount <= entryCount && fileSize >= 0 && dataSize >= 0;
     }
 
     @Override
     public String toString() {
-        return String.format("BinaryIndexHeader{version=%d, entries=%d, active=%d, fileSize=%d, hash=%s}",
-                version, entryCount, activeCount, fileSize, fileHash);
+        return String.format(
+                "BinaryIndexHeader{version=%d, entries=%d, active=%d, fileSize=%d, hash=%s, dataSize=%d}",
+                version, entryCount, activeCount, fileSize, fileHash, dataSize);
     }
 }

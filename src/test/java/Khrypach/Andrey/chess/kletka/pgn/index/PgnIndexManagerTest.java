@@ -20,6 +20,8 @@
 
 package Khrypach.Andrey.chess.kletka.pgn.index;
 
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexHeader;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexReader;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.GameIndexEntry;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.IndexStatus;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.PgnIndex;
@@ -30,10 +32,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.FileTime;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -387,14 +394,33 @@ class PgnIndexManagerTest {
             PgnIndex index = indexManager.createIndex(pgnPath, List.of(entry));
             indexManager.saveIndex(pgnPath, index);
 
-            // Изменяем содержимое файла
+            // Изменяем содержимое файла и принудительно сдвигаем mtime:
+            // на drvfs/9p (Docker Desktop + Windows-маунт) и на ФС с секундной
+            // гранулярностью LastWriteTime обновляется лениво, и checkIndex
+            // уходит в fast-path (size+mtime), не доходя до сравнения hash
             Files.writeString(pgnPath, "1. d4 d5", StandardCharsets.UTF_8);
+            Files.setLastModifiedTime(pgnPath, FileTime.fromMillis(
+                    Files.getLastModifiedTime(pgnPath).toMillis() + 5_000));
 
             // when
             IndexStatus status = indexManager.checkIndex(pgnPath);
 
             // then
             assertThat(status).isEqualTo(IndexStatus.FILE_CHANGED);
+        }
+
+        @Test
+        @DisplayName("Должен возвращать FILE_CHANGED если размер файла изменился")
+        void shouldReturnFileChangedWhenFileGrew() throws IOException {
+            Path pgnPath = tempDir.resolve("grow.pgn");
+            Files.writeString(pgnPath, "1. e4 e5", StandardCharsets.UTF_8);
+
+            PgnIndex index = indexManager.createIndex(pgnPath, List.of(entry(1)));
+            indexManager.saveIndex(pgnPath, index);
+
+            Files.writeString(pgnPath, "1. e4 e5 2. Nf3 Nc6 3. Bb5", StandardCharsets.UTF_8);
+
+            assertThat(indexManager.checkIndex(pgnPath)).isEqualTo(IndexStatus.FILE_CHANGED);
         }
     }
 
@@ -563,6 +589,143 @@ class PgnIndexManagerTest {
                     .doesNotThrowAnyException();
         }
 
+    }
+
+    // ============================================================
+    // 7.5 ТЕСТЫ ДЛЯ markDeletedBatch()
+    // ============================================================
+
+    @Nested
+    @DisplayName("markDeletedBatch() - Пакетная пометка удаления")
+    class MarkDeletedBatchTests {
+
+        @Test
+        @DisplayName("Должен помечать deleted, увеличивать version и пересчитывать activeCount")
+        void shouldMarkDeletedAndBumpVersion() throws IOException {
+            Path pgnPath = tempDir.resolve("marked.pgn");
+            Files.writeString(pgnPath, "1. e4 e5", StandardCharsets.UTF_8);
+
+            PgnIndex index = indexManager.createIndex(pgnPath,
+                    List.of(entry(1), entry(2), entry(3)));
+            indexManager.saveIndex(pgnPath, index);
+
+            Path kltPath = indexManager.getIndexPath(pgnPath);
+            BinaryIndexReader reader = new BinaryIndexReader();
+            List<Long> relOffsets = reader.findEntries(kltPath, Set.of(1, 3)).stream()
+                    .map(BinaryIndexReader.EntryRef::relOffset)
+                    .toList();
+
+            indexManager.markDeletedBatch(pgnPath, relOffsets);
+
+            BinaryIndexHeader header = reader.readHeader(kltPath);
+            assertThat(header.entryCount()).isEqualTo(3);
+            assertThat(header.activeCount()).isEqualTo(1);
+
+            PgnIndex loaded = indexManager.loadIndex(pgnPath);
+            assertThat(loaded.getEntryById(1).isDeleted()).isTrue();
+            assertThat(loaded.getEntryById(1).getVersion()).isEqualTo(2);
+            assertThat(loaded.getEntryById(3).isDeleted()).isTrue();
+            assertThat(loaded.getEntryById(3).getVersion()).isEqualTo(2);
+            assertThat(loaded.getEntryById(2).isDeleted()).isFalse();
+            assertThat(loaded.getEntryById(2).getVersion()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Повторная пометка той же записи не меняет version и activeCount")
+        void shouldBeIdempotent() throws IOException {
+            Path pgnPath = tempDir.resolve("mark_twice.pgn");
+            Files.writeString(pgnPath, "1. e4 e5", StandardCharsets.UTF_8);
+
+            PgnIndex index = indexManager.createIndex(pgnPath, List.of(entry(1), entry(2)));
+            indexManager.saveIndex(pgnPath, index);
+
+            Path kltPath = indexManager.getIndexPath(pgnPath);
+            BinaryIndexReader reader = new BinaryIndexReader();
+            List<Long> rel = reader.findEntries(kltPath, Set.of(1)).stream()
+                    .map(BinaryIndexReader.EntryRef::relOffset)
+                    .toList();
+
+            indexManager.markDeletedBatch(pgnPath, rel);
+            indexManager.markDeletedBatch(pgnPath, rel);
+
+            BinaryIndexHeader header = reader.readHeader(kltPath);
+            assertThat(header.activeCount()).isEqualTo(1);
+            assertThat(indexManager.loadIndex(pgnPath).getEntryById(1).getVersion()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("Пустой список смещений ничего не меняет")
+        void shouldIgnoreEmptyList() throws IOException {
+            Path pgnPath = tempDir.resolve("mark_empty.pgn");
+            Files.writeString(pgnPath, "1. e4 e5", StandardCharsets.UTF_8);
+
+            PgnIndex index = indexManager.createIndex(pgnPath, List.of(entry(1)));
+            indexManager.saveIndex(pgnPath, index);
+
+            indexManager.markDeletedBatch(pgnPath, List.of());
+
+            assertThat(indexManager.loadIndex(pgnPath).getActiveCount()).isEqualTo(1);
+        }
+    }
+
+    // ============================================================
+    // 7.6 ТЕСТЫ ДЛЯ checkIndex(): версия и старый layout
+    // ============================================================
+
+    @Nested
+    @DisplayName("checkIndex() - Версии формата")
+    class CheckIndexVersionTests {
+
+        @Test
+        @DisplayName("Должен возвращать UNSUPPORTED_VERSION для индекса другой версии")
+        void shouldReturnUnsupportedVersion() throws IOException {
+            Path pgnPath = tempDir.resolve("version.pgn");
+            Files.writeString(pgnPath, "1. e4 e5", StandardCharsets.UTF_8);
+
+            PgnIndex index = indexManager.createIndex(pgnPath, List.of(entry(1)));
+            indexManager.saveIndex(pgnPath, index);
+
+            Path kltPath = indexManager.getIndexPath(pgnPath);
+            try (FileChannel ch = FileChannel.open(kltPath,
+                    StandardOpenOption.READ, StandardOpenOption.WRITE)) {
+                ch.write(ByteBuffer.wrap(new byte[]{1}), 4);   // version = 1
+            }
+
+            assertThat(indexManager.checkIndex(pgnPath))
+                    .isEqualTo(IndexStatus.UNSUPPORTED_VERSION);
+        }
+
+        @Test
+        @DisplayName("Должен возвращать UNSUPPORTED_VERSION для старого layout (dataSize == 0)")
+        void shouldReturnUnsupportedVersionForOldLayout() throws IOException {
+            Path pgnPath = tempDir.resolve("old_layout.pgn");
+            Files.writeString(pgnPath, "1. e4 e5", StandardCharsets.UTF_8);
+
+            PgnIndex index = indexManager.createIndex(pgnPath, List.of(entry(1)));
+            indexManager.saveIndex(pgnPath, index);
+
+            Path kltPath = indexManager.getIndexPath(pgnPath);
+            try (FileChannel ch = FileChannel.open(kltPath,
+                    StandardOpenOption.READ, StandardOpenOption.WRITE)) {
+                ch.write(ByteBuffer.allocate(Long.BYTES), 40);   // dataSize = 0
+            }
+
+            assertThat(indexManager.checkIndex(pgnPath))
+                    .isEqualTo(IndexStatus.UNSUPPORTED_VERSION);
+        }
+    }
+
+    private static GameIndexEntry entry(int id) {
+        return GameIndexEntry.builder()
+                .id(id)
+                .offset(id * 100L)
+                .length(100)
+                .version(1)
+                .deleted(false)
+                .white("Player " + id)
+                .black("Opponent " + id)
+                .result("1-0")
+                .build();
     }
 
     // ============================================================

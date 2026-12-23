@@ -1181,6 +1181,24 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.BOOK_PGN_CANCELLED, "转换已取消");
         strings.put(LanguageKeys.BOOK_PGN_BUSY, "正在转换棋谱库 — 请稍候");
         strings.put(LanguageKeys.BOOK_PGN_COMMENT_FOR_MOVE, "参见后续局面 ");
+
+        strings.put(LanguageKeys.PGN_BROWSER_COLUMN_WHITE_ELO, "Elo");
+        strings.put(LanguageKeys.PGN_BROWSER_COLUMN_BLACK_ELO, "Elo");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_ELO_LABEL, "等级分：");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_ELO_PROMPT, "从 2400");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_ELO_BOTH, "双方");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_ELO_BOTH_TOOLTIP, "只显示双方等级分均不低于该值的对局");
+        strings.put(LanguageKeys.PGN_SEARCH_TITLE, "搜索对局");
+        strings.put(LanguageKeys.PGN_SEARCH_FIND, "查找");
+        strings.put(LanguageKeys.PGN_SEARCH_CANCEL, "取消");
+        strings.put(LanguageKeys.PGN_SEARCH_SORT_HINT, "排序：同一时间仅一个分组生效；↑/↓ 互斥，再次点击可取消排序");
+        strings.put(LanguageKeys.PGN_SEARCH_BUTTON, "\uD83D\uDD0D 查找对局");
+        strings.put(LanguageKeys.PGN_SEARCH_RESET, "重置");
+        strings.put(LanguageKeys.PGN_SEARCH_STATUS_NONE, "未找到任何对局");
+        strings.put(LanguageKeys.PGN_SEARCH_STATUS_SEARCHING, "正在搜索…");
+        strings.put(LanguageKeys.PGN_SEARCH_STATUS_FOUND, "已找到 %d，共 %d");
+        strings.put(LanguageKeys.PGN_SEARCH_SORT_LABEL, "排序：%s");
+        strings.put(LanguageKeys.PGN_SEARCH_ACTIVE_FILTER, "筛选：%s");
     }
 
 

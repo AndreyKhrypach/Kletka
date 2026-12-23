@@ -24,8 +24,7 @@ import Khrypach.Andrey.chess.kletka.gui.languages.LanguageManager;
 import Khrypach.Andrey.chess.kletka.gui.settings.AppPreferences;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnFileEditor;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnIndexManager;
-import Khrypach.Andrey.chess.kletka.pgn.index.binary.LazyPgnIndex;
-import Khrypach.Andrey.chess.kletka.pgn.index.binary.LightGameEntry;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexReader;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.GameIndexEntry;
 import Khrypach.Andrey.chess.kletka.pgn.index.manager.PgnBrowserManager;
 import com.github.bhlangonijr.chesslib.Board;
@@ -124,33 +123,34 @@ public final class MultiGameBookBuilder {
         log.info("[MULTI-BOOK] Building book: pgn={}, selected={}, out={}",
                 pgnPath.getFileName(), selectedIds.size(), outputBook.getFileName());
 
-        // 1. Ленивый индекс (O(1) доступ по id)
+        // 1. Не грузим индекс целиком: берём из .klt только выбранные записи (потоково)
         PgnIndexManager indexManager = new PgnIndexManager();
-        LazyPgnIndex lazyIndex = indexManager.loadLazyIndex(pgnPath);
+        Path kltPath = indexManager.getIndexPath(pgnPath);
+        if (!Files.exists(kltPath)) {
+            throw new IOException("Index not found for: " + pgnPath);
+        }
+
+        Set<Integer> idSet = new HashSet<>();
+        for (Integer id : selectedIds) {
+            if (id != null) idSet.add(id);
+        }
+        List<BinaryIndexReader.EntryRef> refs = new BinaryIndexReader().findEntries(kltPath, idSet);
 
         // 2. Статистика: key -> uci -> [wins, losses, draws]
         Map<Long, Map<String, int[]>> stats = new HashMap<>();
 
         int total = selectedIds.size();
         int processed = 0;
-        int skipped = 0;
+        int skipped = Math.max(0, total - refs.size());   // выбранные, но отсутствующие в индексе
         int truncatedByRepetition = 0;
 
         // 3. Один RandomAccessFile на весь цикл
-        try (PgnFileEditor editor = new PgnFileEditor(pgnPath, lazyIndex).batch()) {
-            for (Integer id : selectedIds) {
-                if (id == null) { skipped++; processed++; continue; }
-
+        try (PgnFileEditor editor = new PgnFileEditor(pgnPath, null).batch()) {
+            for (BinaryIndexReader.EntryRef ref : refs) {
                 processed++;
 
                 try {
-                    LightGameEntry light = lazyIndex.getActiveLightEntry(id);
-                    if (light == null) {
-                        skipped++;
-                        continue;
-                    }
-
-                    GameIndexEntry fullEntry = lazyIndex.getFullEntry(id);
+                    GameIndexEntry fullEntry = ref.entry();
                     if (fullEntry == null || fullEntry.isDeleted()) {
                         skipped++;
                         continue;
@@ -228,7 +228,8 @@ public final class MultiGameBookBuilder {
                     if (truncated) truncatedByRepetition++;
 
                 } catch (Exception e) {
-                    log.debug("[MULTI-BOOK] Failed to process game {}: {}", id, e.getMessage());
+                    log.debug("[MULTI-BOOK] Failed to process game {}: {}",
+                            ref.entry() != null ? ref.entry().getId() : -1, e.getMessage());
                     skipped++;
                 }
 

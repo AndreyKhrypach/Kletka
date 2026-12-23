@@ -88,19 +88,14 @@ public class PgnIndexingFacade {
                     .build());
         }
 
-        PgnIndex index = indexer.indexFile(preparedPath, progressCallback);
+        PgnIndex index = indexer.indexFileStreaming(
+                preparedPath,
+                indexManager.getIndexPath(preparedPath),
+                progressCallback);
         long t2 = System.currentTimeMillis();
 
-        if (progressCallback != null) {
-            progressCallback.accept(IndexingProgress.builder()
-                    .status(lang.get(INDEXING_STEP3))
-                    .totalGames(0)
-                    .processedGames(0)
-                    .build());
-        }
-
-        indexManager.saveIndex(preparedPath, index);
-        long t3 = System.currentTimeMillis();
+        // шаг «saveIndex» больше не нужен: .klt записан целиком
+        // (header + таблица смещений + данные), fileHash/fileSize/entryCount/activeCount — внутри
 
         if (progressCallback != null) {
             progressCallback.accept(IndexingProgress.builder()
@@ -110,8 +105,8 @@ public class PgnIndexingFacade {
                     .build());
         }
 
-        log.info("[INDEX-PERF] prepare={}ms, index={}ms, save={}ms, total={}ms",
-                t1 - t0, t2 - t1, t3 - t2, t3 - t0);
+        log.info("[INDEX-PERF] prepare={}ms, index={}ms, total={}ms",
+                t1 - t0, t2 - t1, t2 - t0);
 
         log.info("Indexing completed: {}", index);
         return index;

@@ -108,7 +108,9 @@ class GameIndexEntryTest {
                     false,  // deleted
                     12345,  // hash
                     "White", "Black", "A00", "1-0", "2024",
-                    "Event", "Site", "Opening", "Variation", 45
+                    "Event", "Site", "Opening", "Variation", 45,
+                    "2100", // whiteElo
+                    "2200"  // blackElo
             );
 
             // then
@@ -186,6 +188,8 @@ class GameIndexEntryTest {
                     .opening("Opening")
                     .variation("Variation")
                     .plyCount(45)
+                    .whiteElo("2100")
+                    .blackElo("2200")
                     .build();
 
             // when
@@ -208,6 +212,8 @@ class GameIndexEntryTest {
             assertThat(deleted.getOpening()).isEqualTo(original.getOpening());
             assertThat(deleted.getVariation()).isEqualTo(original.getVariation());
             assertThat(deleted.getPlyCount()).isEqualTo(original.getPlyCount());
+            assertThat(deleted.getWhiteElo()).isEqualTo(original.getWhiteElo());
+            assertThat(deleted.getBlackElo()).isEqualTo(original.getBlackElo());
         }
 
         @Test
@@ -422,6 +428,8 @@ class GameIndexEntryTest {
                     .opening("Sicilian Defense")
                     .variation("Najdorf")
                     .plyCount(67)
+                    .whiteElo("2850")
+                    .blackElo("2790")
                     .build();
 
             // when - сериализация
@@ -456,6 +464,8 @@ class GameIndexEntryTest {
             assertThat(deserialized.getOpening()).isEqualTo(original.getOpening());
             assertThat(deserialized.getVariation()).isEqualTo(original.getVariation());
             assertThat(deserialized.getPlyCount()).isEqualTo(original.getPlyCount());
+            assertThat(deserialized.getWhiteElo()).isEqualTo(original.getWhiteElo());
+            assertThat(deserialized.getBlackElo()).isEqualTo(original.getBlackElo());
         }
     }
 
@@ -490,6 +500,8 @@ class GameIndexEntryTest {
             assertThat(entry.getOpening()).isEqualTo("Opening");
             assertThat(entry.getVariation()).isEqualTo("Variation");
             assertThat(entry.getPlyCount()).isEqualTo(50);
+            assertThat(entry.getWhiteElo()).isEqualTo("2100");
+            assertThat(entry.getBlackElo()).isEqualTo("2200");
         }
     }
 
@@ -513,6 +525,8 @@ class GameIndexEntryTest {
         entry.setOpening("Opening");
         entry.setVariation("Variation");
         entry.setPlyCount(50);
+        entry.setWhiteElo("2100");
+        entry.setBlackElo("2200");
         return entry;
     }
 

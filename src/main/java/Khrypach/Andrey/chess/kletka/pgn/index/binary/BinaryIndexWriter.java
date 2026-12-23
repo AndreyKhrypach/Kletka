@@ -22,13 +22,13 @@ import Khrypach.Andrey.chess.kletka.pgn.index.model.PgnIndex;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.BufferedOutputStream;
-import java.io.DataOutputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
+import java.io.*;
+import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.*;
 import java.util.List;
+
+import static Khrypach.Andrey.chess.kletka.pgn.index.binary.LightGameEntry.normalizeElo;
 
 /**
  * Запись бинарного индекса
@@ -41,65 +41,46 @@ public class BinaryIndexWriter {
      * Записывает индекс в бинарный файл
      */
     public void write(PgnIndex index, Path outputPath) throws IOException {
-        if (index == null) {
-            throw new IllegalArgumentException("Index cannot be null");
-        }
-
-        if (outputPath == null) {
-            throw new IllegalArgumentException("Output path cannot be null");
-        }
-
-        log.debug("Writing binary index to: {}", outputPath);
+        if (index == null || outputPath == null) throw new IllegalArgumentException("Index/outputPath is null");
 
         List<GameIndexEntry> entries = index.getEntries();
-        if (entries == null) {
-            throw new IllegalArgumentException("Index entries cannot be null");
-        }
+        if (entries == null) throw new IllegalArgumentException("Index entries cannot be null");
 
         int entryCount = entries.size();
         int activeCount = index.getActiveCount();
 
-        if (outputPath.getParent() != null && !Files.exists(outputPath.getParent())) {
-            Files.createDirectories(outputPath.getParent());
-        }
-
-        assert outputPath.getParent() != null;
-        Path tempPath = outputPath.getParent().resolve(outputPath.getFileName() + ".tmp");
+        Path target = outputPath.toAbsolutePath().normalize();
+        Files.createDirectories(target.getParent());          // у абсолютного пути parent всегда есть; no-op если существует
+        Path tempPath = target.resolveSibling(target.getFileName() + ".tmp");
 
         try (FileOutputStream fos = new FileOutputStream(tempPath.toFile());
-             BufferedOutputStream bos = new BufferedOutputStream(fos, 1 << 20);  // 1 MB
+             BufferedOutputStream bos = new BufferedOutputStream(fos, 1 << 20);
              DataOutputStream dos = new DataOutputStream(bos)) {
 
-            // Заголовок
-            BinaryIndexHeader header = BinaryIndexHeader.create(
-                    entryCount, activeCount,
-                    index.getFileSize(), index.getFileHash()
-            );
-            header.write(dos);
+            dos.write(new byte[BinaryIndexConstants.HEADER_SIZE]);       // заглушка заголовка
 
-            // Таблица смещений (заглушки)
-            long offsetTableStart = dos.size();
-            long[] entryOffsets = new long[entryCount];
             for (int i = 0; i < entryCount; i++) {
-                dos.writeLong(0);
-            }
-
-            // Записи
-            long dataStart = dos.size();
-            for (int i = 0; i < entryCount; i++) {
-                entryOffsets[i] = dos.size() - dataStart;
                 writeEntry(dos, entries.get(i));
             }
-
-            // Возврат и заполнение таблицы смещений
             dos.flush();
+
+            long dataSize = dos.size() - BinaryIndexConstants.HEADER_SIZE;
+
+            BinaryIndexHeader header = new BinaryIndexHeader(
+                    BinaryIndexConstants.MAGIC, BinaryIndexConstants.VERSION,
+                    entryCount, activeCount, index.getFileSize(),
+                    index.getFileHash() == null ? "" : index.getFileHash(),
+                    System.currentTimeMillis(), dataSize);
+
+            ByteArrayOutputStream hb = new ByteArrayOutputStream(BinaryIndexConstants.HEADER_SIZE);
+            DataOutputStream hdos = new DataOutputStream(hb);
+            header.write(hdos);
+            hdos.flush();
+
             FileChannel channel = fos.getChannel();
-            channel.position(offsetTableStart);
-
-            for (int i = 0; i < entryCount; i++) {
-                dos.writeLong(entryOffsets[i]);
-            }
-            dos.flush();
+            channel.position(0);
+            writeFully(channel, ByteBuffer.wrap(hb.toByteArray()));
+            channel.force(false);
 
         } catch (IOException e) {
             Files.deleteIfExists(tempPath);
@@ -110,32 +91,32 @@ public class BinaryIndexWriter {
         // ATOMIC_MOVE + REPLACE_EXISTING: на POSIX и Windows работает атомарно,
         // нет окна, когда файла нет. Если ФС не поддерживает — фолбэк.
         try {
-            Files.move(tempPath, outputPath,
+            Files.move(tempPath, target,
                     StandardCopyOption.REPLACE_EXISTING,
                     StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException e) {
             log.warn("Atomic move not supported, falling back: {}", e.getMessage());
-            Files.move(tempPath, outputPath, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(tempPath, target, StandardCopyOption.REPLACE_EXISTING);
         } catch (AccessDeniedException e) {
             log.warn("Atomic move denied (file likely in use), trying delete+move: {}", e.getMessage());
             try {
-                Files.deleteIfExists(outputPath);
+                Files.deleteIfExists(target);
             } catch (AccessDeniedException ex) {
                 Files.deleteIfExists(tempPath);
                 throw new IOException(
-                        "Cannot replace index file because it is still in use: " + outputPath +
+                        "Cannot replace index file because it is still in use: " + target +
                                 ". Close the PGN browser for this file and retry.", ex);
             }
-            Files.move(tempPath, outputPath, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(tempPath, target, StandardCopyOption.REPLACE_EXISTING);
         }
 
-        log.debug("Binary index written: {} bytes", Files.size(outputPath));
+        log.debug("Binary index written: {} bytes", Files.size(target));
     }
 
     /**
      * Записывает одну запись в поток
      */
-    private void writeEntry(DataOutputStream dos, GameIndexEntry entry) throws IOException {
+    public static void writeEntry(DataOutputStream dos, GameIndexEntry entry) throws IOException {
         dos.writeInt(entry.getId());
         dos.writeLong(entry.getOffset());
         dos.writeInt(entry.getLength());
@@ -154,22 +135,39 @@ public class BinaryIndexWriter {
         writeString(dos, entry.getVariation());
 
         dos.writeInt(entry.getPlyCount());
+
+        writeString(dos, normalizeElo(entry.getWhiteElo()));
+        writeString(dos, normalizeElo(entry.getBlackElo()));
+    }
+
+    /** Пишет весь буфер в канал (FileChannel.write может записать меньше). */
+    public static void writeFully(FileChannel channel, ByteBuffer buffer) throws IOException {
+        while (buffer.hasRemaining()) {
+            int written = channel.write(buffer);
+            if (written < 0) {
+                throw new IOException("Unexpected EOF while writing index");
+            }
+            if (written == 0) {
+                // крайне редко, но disk-канал может вернуть 0 — не спин-лупим вслепую
+                Thread.onSpinWait();
+            }
+        }
     }
 
     /**
      * Записывает строку как short длина + UTF-8 байты
      */
-    private void writeString(DataOutputStream dos, String value) throws IOException {
+    private static void writeString(DataOutputStream dos, String value) throws IOException {
         if (value == null) {
             dos.writeShort(0);
             return;
         }
 
         byte[] bytes = value.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        if (bytes.length > Short.MAX_VALUE) {
-            throw new IOException("String too long: %d" + bytes.length);
+        if (bytes.length > 0xFFFF) {
+            throw new IOException("String too long: " + bytes.length);
         }
-        dos.writeShort((short) bytes.length);
+        dos.writeShort(bytes.length);   // DataOutputStream.writeShort пишет младшие 16 бит
         dos.write(bytes);
     }
 }

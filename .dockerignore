@@ -1,0 +1,8 @@
+@'
+.git
+target
+out
+.idea
+*.iml
+'@ | Set-Content .dockerignore -Encoding ascii
+Get-Content .dockerignore

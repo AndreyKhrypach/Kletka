@@ -142,6 +142,8 @@ public class ChessBoardView extends Application {
     private Move pendingDropMove = null;
     private Square pendingDropSquare = null;
 
+    private boolean boardRefreshScheduled = false;
+
     /**
      * Индикатор режима навигации
      */
@@ -1053,6 +1055,10 @@ public class ChessBoardView extends Application {
         tile.setOnMouseClicked(e -> handleTileClick(square));
 
         tile.setOnDragDetected(e -> {
+            if (VariationChoiceDialog.isAnyDialogOpen()) {
+                e.consume();
+                return;
+            }
             // Если активен инструмент ARROW - не даем перетаскивать фигуры
             if (coachTools != null && coachTools.getCurrentTool() == ToolType.ARROW) {
                 return;
@@ -1230,6 +1236,11 @@ public class ChessBoardView extends Application {
     }
 
     private void handleTileClick(Square clickedSquare) {
+        if (VariationChoiceDialog.isAnyDialogOpen()) {
+            log.trace("Variation choice dialog is open — board click ignored");
+            return;
+        }
+
         if (coachTools != null && coachTools.isPanelExpanded()) {
             ToolType tool = coachTools.getCurrentTool();
             if (tool == ToolType.CROSS) {
@@ -1366,22 +1377,8 @@ public class ChessBoardView extends Application {
 
         mainController.updateCurrentGameData();
 
-        navController.restoreBoardFromCurrentNode();
-
         if (analysisPanel != null) {
             updateEngineAfterMove();
-        }
-
-        // ========== ГАРАНТИРУЕМ ОБНОВЛЕНИЕ НОТАЦИИ ==========
-        if (notationView != null) {
-            log.trace("Forcing notation update...");
-            Platform.runLater(() -> {
-                notationView.refreshFromMainLine();
-                notationView.updateNotationDisplayWithVisitor();
-                log.trace("Notation update completed");
-            });
-        } else {
-            log.error("notationView is NULL!");
         }
 
         checkGameEnd();
@@ -1395,19 +1392,11 @@ public class ChessBoardView extends Application {
     }
 
     private void updateEngineAfterMove() {
-        navController.getEngineManager().stopAnalysis();
-
-        try {
-            navController.getEngineManager().sendCommand(UCI_NEW_GAME);
-        } catch (IOException e) {
-            log.debug("Engine doesn't support ucinewgame");
+        if (analysisPanel == null || !analysisPanel.isAnalyzingActive()) {
+            return;
         }
-
-        navController.getEngineManager().sendPosition(chessBoard);
-
-        if (analysisPanel.isAnalyzingActive()) {
-            navController.getEngineManager().startInfiniteAnalysis();
-        }
+        // Единая точка рестарта — навигатор (debounce 200 мс, stop → position → go movetime).
+        navController.sendCurrentPositionToEngine();
     }
 
     private void checkGameEnd() {
@@ -1542,7 +1531,14 @@ public class ChessBoardView extends Application {
     }
 
     public void refreshBoard() {
-        Platform.runLater(this::updateBoardDisplay);
+        if (boardRefreshScheduled) {
+            return;
+        }
+        boardRefreshScheduled = true;
+        Platform.runLater(() -> {
+            boardRefreshScheduled = false;
+            updateBoardDisplay();
+        });
     }
 
     public void flipBoard() {

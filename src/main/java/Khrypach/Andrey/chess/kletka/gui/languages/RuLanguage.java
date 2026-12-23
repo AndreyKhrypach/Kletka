@@ -1194,6 +1194,25 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.BOOK_PGN_CANCELLED, "Конвертация отменена");
         strings.put(LanguageKeys.BOOK_PGN_BUSY, "Идёт конвертация книги в PGN — дождитесь завершения");
         strings.put(LanguageKeys.BOOK_PGN_COMMENT_FOR_MOVE, "см. позицию после ");
+
+        strings.put(LanguageKeys.PGN_BROWSER_COLUMN_WHITE_ELO, "Elo");
+        strings.put(LanguageKeys.PGN_BROWSER_COLUMN_BLACK_ELO, "Elo");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_ELO_LABEL, "Рейтинг:");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_ELO_PROMPT, "от 2400");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_ELO_BOTH, "Оба цвета");
+        strings.put(LanguageKeys.PGN_BROWSER_SEARCH_ELO_BOTH_TOOLTIP, "Искать партии, где рейтинг не ниже у обоих соперников");
+
+        strings.put(LanguageKeys.PGN_SEARCH_TITLE, "Поиск партий");
+        strings.put(LanguageKeys.PGN_SEARCH_FIND, "Найти");
+        strings.put(LanguageKeys.PGN_SEARCH_CANCEL, "Отмена");
+        strings.put(LanguageKeys.PGN_SEARCH_SORT_HINT, "Сортировка: активна одна группа; ↑/↓ взаимоисключающие, повторный клик — снять");
+        strings.put(LanguageKeys.PGN_SEARCH_BUTTON, "\uD83D\uDD0D Найти партии");
+        strings.put(LanguageKeys.PGN_SEARCH_RESET, "Сброс");
+        strings.put(LanguageKeys.PGN_SEARCH_STATUS_NONE, "Ничего не найдено");
+        strings.put(LanguageKeys.PGN_SEARCH_STATUS_SEARCHING, "Ищу…");
+        strings.put(LanguageKeys.PGN_SEARCH_STATUS_FOUND, "Найдено %d из %d");
+        strings.put(LanguageKeys.PGN_SEARCH_SORT_LABEL, "Сортировка: %s");
+        strings.put(LanguageKeys.PGN_SEARCH_ACTIVE_FILTER, "Фильтр: %s");
     }
 
     private static StringBuilder createShortcutsContent() {

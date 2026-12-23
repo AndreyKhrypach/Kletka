@@ -46,6 +46,9 @@ import Khrypach.Andrey.chess.kletka.gui.settings.AppPreferences;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnFileEditor;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnIndexManager;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnIndexingFacade;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexReader;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.LazyPgnIndex;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.LightGameEntry;
 import Khrypach.Andrey.chess.kletka.pgn.index.clean.PgnCleanOperation;
 import Khrypach.Andrey.chess.kletka.pgn.index.manager.PgnBrowserManager;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.GameIndexEntry;
@@ -653,7 +656,10 @@ public class MainController {
         PgnIndexingFacade facade = new PgnIndexingFacade();
         IndexStatus status = facade.checkIndex(pgnPath);
 
-        if (status == IndexStatus.NO_INDEX || status == IndexStatus.FILE_CHANGED) {
+        if (status == IndexStatus.NO_INDEX
+                || status == IndexStatus.FILE_CHANGED
+                || status == IndexStatus.INDEX_CORRUPTED
+                || status == IndexStatus.UNSUPPORTED_VERSION) {
             // Автоматически индексируем, потом строим книгу
             log.debug("Index needed, indexing before book creation");
             indexPgnFileWithProgress(pgnPath, () -> showBookSaveDialogAndBuild(pgnPath));
@@ -711,9 +717,9 @@ public class MainController {
         int totalGamesForProgress;
         try {
             PgnIndexManager indexManager = new PgnIndexManager();
-            PgnIndex lazyIndex = indexManager.loadLazyIndex(pgnPath);
-            totalGamesForProgress = lazyIndex.getActiveCount();
-        } catch (IOException e) {
+            Path kltPath = indexManager.getIndexPath(pgnPath);
+            totalGamesForProgress = new BinaryIndexReader().readHeader(kltPath).activeCount();
+        } catch (Exception e) {
             totalGamesForProgress = 0;
         }
 
@@ -1187,8 +1193,13 @@ public class MainController {
             return;
         }
 
-        // 4. Собираем статистику из индекса
-        List<GameIndexEntry> entries = index.getActiveEntries();
+        // 4. Собираем статистику по ЛЁГКИМ записям (полные не грузим)
+        if (!(index instanceof LazyPgnIndex lazyIndex)) {
+            showNotification(lang.get(DB_INDEX_NOT_LOADED));
+            return;
+        }
+
+        List<LightGameEntry> entries = lazyIndex.getActiveLightEntries();
         if (entries.isEmpty()) {
             showNotification(lang.get(DB_NO_GAMES));
             return;
@@ -1197,13 +1208,13 @@ public class MainController {
         Map<String, Integer> ecoStats = new HashMap<>();
         Map<String, Integer> openingStats = new HashMap<>();
 
-        for (GameIndexEntry entry : entries) {
-            String eco = entry.getEco();
+        for (LightGameEntry entry : entries) {
+            String eco = entry.eco();
             if (eco != null && !eco.isEmpty() && !"?".equals(eco)) {
                 ecoStats.put(eco, ecoStats.getOrDefault(eco, 0) + 1);
             }
 
-            String opening = entry.getOpening();
+            String opening = entry.opening();
             if (opening != null && !opening.isEmpty() && !"?".equals(opening)) {
                 openingStats.put(opening, openingStats.getOrDefault(opening, 0) + 1);
             }
@@ -1371,7 +1382,10 @@ public class MainController {
             PgnIndexingFacade facade = new PgnIndexingFacade();
             IndexStatus status = facade.checkIndex(pgnPath);
 
-            if (status == IndexStatus.NO_INDEX || status == IndexStatus.FILE_CHANGED) {
+            if (status == IndexStatus.NO_INDEX
+                    || status == IndexStatus.FILE_CHANGED
+                    || status == IndexStatus.INDEX_CORRUPTED
+                    || status == IndexStatus.UNSUPPORTED_VERSION) {
                 log.debug("Index needed, starting automatic indexing...");
                 indexPgnFileWithProgress(pgnPath, () -> openPgnWithBrowser(pgnPath));
                 return;
@@ -1516,6 +1530,14 @@ public class MainController {
             Thread.sleep(200);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+        }
+
+        PgnBrowserManager manager = PgnBrowserManager.getInstance();
+        if (manager.isFileOpened(pgnPath)) {
+            PgnFileBrowser browser = manager.getBrowser(pgnPath);
+            if (browser != null) {
+                Platform.runLater(() -> manager.closeBrowser(browser));
+            }
         }
 
         new Thread(() -> {
@@ -2265,7 +2287,8 @@ public class MainController {
             if (Files.exists(indexPath)) {
                 // ========== ИНДЕКС ЕСТЬ — БЫСТРЫЙ ПУТЬ ==========
                 updateExistingIndex(indexManager, pgnPath, gameData, plainPgn, year);
-                refreshBrowserForPath(pgnPath);
+                // браузер обновляется инкрементально (onEntryAppended) внутри updateExistingIndex;
+                // полная перезагрузка индекса здесь не нужна
             } else {
                 // ========== ИНДЕКСА НЕТ — ПОЛНАЯ ИНДЕКСАЦИЯ С ПРОГРЕССОМ ==========
                 log.debug("No index found for {}, running FULL indexing with progress", pgnPath);
@@ -2353,17 +2376,12 @@ public class MainController {
      * Обновляет существующий индекс (быстрый путь).
      */
     private void updateExistingIndex(PgnIndexManager indexManager, Path pgnPath,
-                                     GameData gameData, String plainPgn, String year)
-            throws IOException {
+                                     GameData gameData, String plainPgn, String year) throws IOException {
 
-        // 1. Освобождаем mmap, если браузер открыт
-        releaseBrowserIndexIfOpen(pgnPath);
-
-        PgnIndex index = indexManager.loadIndex(pgnPath);
-        int newId = index.getNextId();
+        int newId = indexManager.nextId(pgnPath);
 
         GameIndexEntry newEntry;
-        try (PgnFileEditor editor = new PgnFileEditor(pgnPath, index)) {
+        try (PgnFileEditor editor = new PgnFileEditor(pgnPath, null)) {
             newEntry = editor.appendGame(plainPgn, newId);
         }
 
@@ -2377,16 +2395,20 @@ public class MainController {
         newEntry.setOpening(gameData.opening());
         newEntry.setVariation(gameData.variation());
         newEntry.setPlyCount(parsePlyCount(gameData.plyCount()));
+        newEntry.setWhiteElo(LightGameEntry.normalizeElo(gameData.whiteElo()));
+        newEntry.setBlackElo(LightGameEntry.normalizeElo(gameData.blackElo()));
         newEntry.setHash(HashUtils.hashString(plainPgn));
 
-        index.addEntry(newEntry);
-        index.refreshCache();
-        indexManager.saveIndex(pgnPath, index);
+        indexManager.appendEntry(pgnPath, newEntry);
 
-        // 2. Перезагружаем браузер (чтобы таблица снова работала)
-        refreshBrowserIfOpen(pgnPath);
-
-        log.debug("Index updated (fast path): added game ID {}", newId);
+        PgnBrowserManager manager = PgnBrowserManager.getInstance();
+        if (manager.isFileOpened(pgnPath)) {
+            PgnFileBrowser browser = manager.getBrowser(pgnPath);
+            if (browser != null && browser.isShowing()) {
+                browser.onEntryAppended(newEntry);
+            }
+        }
+        log.debug("Index updated (append): added game ID {}", newId);
     }
 
     public void loadNextGameFromBrowser() {
@@ -3592,7 +3614,8 @@ public class MainController {
 
         if (status == IndexStatus.NO_INDEX
                 || status == IndexStatus.FILE_CHANGED
-                || status == IndexStatus.INDEX_CORRUPTED) {
+                || status == IndexStatus.INDEX_CORRUPTED
+                || status == IndexStatus.UNSUPPORTED_VERSION) {
 
             // Индексируем как при открытии в браузере — с прогрессом, без вопросов
             indexPgnFileWithProgress(sourcePgn, () -> startCleanOperation(sourcePgn));
@@ -3833,17 +3856,6 @@ public class MainController {
                 browser.releaseIndexChannel();
                 log.debug("Released index channel for open browser: {}", pgnPath.getFileName());
             }
-        }
-    }
-
-    /**
-     * Перезагружает браузер для указанного пути (без загрузки партии).
-     */
-    private void refreshBrowserIfOpen(Path pgnPath) {
-        PgnBrowserManager manager = PgnBrowserManager.getInstance();
-        PgnFileBrowser browser = manager.getBrowser(pgnPath);
-        if (browser != null && browser.isShowing()) {
-            browser.refresh(false);
         }
     }
 

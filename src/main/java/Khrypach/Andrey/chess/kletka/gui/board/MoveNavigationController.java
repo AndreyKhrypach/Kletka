@@ -220,8 +220,8 @@ public class MoveNavigationController {
             } else {
                 Board startBoard = new Board();
                 if (startWithBlack) startBoard.setSideToMove(Side.BLACK);
-                boardView.refreshBoard();
                 boardView.setBoard(startBoard);
+                boardView.refreshBoard();
             }
         }
 
@@ -678,9 +678,10 @@ public class MoveNavigationController {
             ));
         }
 
-        // ========== ЕСЛИ ДИАЛОГ УЖЕ ОТКРЫТ — ОТКЛАДЫВАЕМ ==========
-        if (VariationChoiceDialog.isAnyDialogOpen()) {
-            Platform.runLater(() -> Platform.runLater(() -> showBranchChoiceDialog(node, variations, nextIsWhite)));
+        // ========== ЕСЛИ ДИАЛОГ УЖЕ ОТКРЫТ — ПОДТВЕРЖДАЕМ ВАРИАНТ ПО УМОЛЧАНИЮ ==========
+        VariationChoiceDialog activeDialog = VariationChoiceDialog.getActiveDialog();
+        if (activeDialog != null) {
+            activeDialog.confirmDefault();
             return;
         }
 
@@ -807,14 +808,6 @@ public class MoveNavigationController {
                 boardView.notifyPositionChanged();
             }
 
-            // ========== ПРИНУДИТЕЛЬНОЕ ОБНОВЛЕНИЕ ОТОБРАЖЕНИЯ ==========
-            if (notationView != null) {
-                Platform.runLater(() -> {
-                    notationView.refreshFromMainLine();
-                    notationView.updateNotationDisplayWithVisitor();
-                    log.trace("Notation updated after navigation to: {}", targetNode.getSan());
-                });
-            }
             return;
         }
 
@@ -843,15 +836,6 @@ public class MoveNavigationController {
 
         if (boardView != null) {
             boardView.notifyPositionChanged();
-        }
-
-        // ========== ПРИНУДИТЕЛЬНОЕ ОБНОВЛЕНИЕ ОТОБРАЖЕНИЯ ==========
-        if (notationView != null) {
-            Platform.runLater(() -> {
-                notationView.refreshFromMainLine();
-                notationView.updateNotationDisplayWithVisitor();
-                log.trace("Notation updated after navigation (fallback) to: {}", targetNode.getSan());
-            });
         }
     }
 
@@ -926,11 +910,7 @@ public class MoveNavigationController {
 
         if (notationView != null) {
             log.trace("Updating notation...");
-            Platform.runLater(() -> {
-                notationView.refreshFromMainLine();
-                notationView.updateNotationDisplayWithVisitor();
-                log.trace("Notation updated");
-            });
+            updateNotationView();
         } else {
             log.error("notationView is NULL in applySnapshot!");
         }
@@ -941,16 +921,7 @@ public class MoveNavigationController {
      * Используется для простых ходов, когда структура вариантов не меняется
      */
     private void refreshDisplay() {
-        if (notationView != null) {
-            log.trace("refreshDisplay called");
-            Platform.runLater(() -> {
-                notationView.refreshFromMainLine();
-                notationView.updateNotationDisplayWithVisitor();
-                log.trace("refreshDisplay completed");
-            });
-        } else {
-            log.error("notationView is NULL in refreshDisplay");
-        }
+        updateNotationView();
     }
 
     /**
@@ -1037,10 +1008,7 @@ public class MoveNavigationController {
 
                     // ========== ПРИНУДИТЕЛЬНОЕ ОБНОВЛЕНИЕ ВИЗИТЕРА ==========
                     if (notationView != null) {
-                        Platform.runLater(() -> {
-                            notationView.refreshFromMainLine();
-                            notationView.updateNotationDisplayWithVisitor();
-                        });
+                        notationView.requestLayout();
                     }
                 }
             }
@@ -1078,8 +1046,6 @@ public class MoveNavigationController {
         notifyTreeChanged();
 
         if (notationView != null) {
-            notationView.refreshFromMainLine();
-            notationView.updateNotationDisplayWithVisitor();
             notationView.requestLayout();
         }
     }
@@ -1259,10 +1225,8 @@ public class MoveNavigationController {
      */
     private void updateNotationView() {
         if (notationView != null) {
-            log.trace("updateNotationView called");
             Platform.runLater(() -> {
                 notationView.refreshFromMainLine();
-                notationView.updateNotationDisplayWithVisitor();
                 log.trace("updateNotationView completed");
             });
         } else {
@@ -1378,6 +1342,11 @@ public class MoveNavigationController {
         Button lastBtn = createNavButton("⏭", languageManager.get(NAV_TOOLTIP_LAST));
 
         double buttonWidth = 60;
+
+        firstBtn.setId("nav-first");
+        prevBtn.setId("nav-prev");
+        nextBtn.setId("nav-next");
+        lastBtn.setId("nav-last");
         firstBtn.setPrefWidth(buttonWidth);
         prevBtn.setPrefWidth(buttonWidth);
         nextBtn.setPrefWidth(buttonWidth);
@@ -1764,7 +1733,6 @@ public class MoveNavigationController {
         // Обновляем отображение нотации
         if (notationView != null) {
             notationView.refreshFromMainLine();
-            notationView.updateNotationDisplayWithVisitor();
         }
 
         // Обновляем индикатор в UI
@@ -1971,10 +1939,7 @@ public class MoveNavigationController {
 
         // Обновляем нотацию
         if (notationView != null) {
-            Platform.runLater(() -> {
-                notationView.refreshFromMainLine();
-                notationView.updateNotationDisplayWithVisitor();
-            });
+            updateNotationView();
         }
 
         log.debug("Cleared {} annotations/comments from tree", removed);

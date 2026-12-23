@@ -22,171 +22,69 @@ import Khrypach.Andrey.chess.kletka.pgn.index.model.PgnIndex;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
+import java.io.*;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.Set;
 
-/**
- * Чтение бинарного индекса
- */
 public class BinaryIndexReader {
+
+    private static final int HEADER_RESERVED_BYTES = 3;
 
     private static final Logger log = LoggerFactory.getLogger(BinaryIndexReader.class);
 
-    /**
-     * Читает ВСЕ записи в память (для совместимости)
-     */
-    public PgnIndex read(Path inputPath) throws IOException {
-        log.debug("Reading full binary index from: {}", inputPath);
-
-        // Читаем в память, чтобы не держать mmap (Windows блокирует move/delete)
-        byte[] fileBytes;
-
-        try (FileChannel channel = FileChannel.open(inputPath, StandardOpenOption.READ)) {
-            long size = channel.size();
-            if (size > Integer.MAX_VALUE) {
-                throw new IOException("Index file too large: " + size);
-            }
-            fileBytes = new byte[(int) size];
-            ByteBuffer buf = ByteBuffer.wrap(fileBytes);
-            while (buf.hasRemaining()) {
-                if (channel.read(buf) < 0) break;
-            }
-
-            ByteBuffer buffer = ByteBuffer.wrap(fileBytes);
-
-            // Читаем заголовок
-            int magic = buffer.getInt();
-            if (magic != BinaryIndexConstants.MAGIC) {
-                throw new IOException("Invalid magic number: 0x" + Integer.toHexString(magic));
-            }
-
-            byte version = buffer.get();
-            if (version != BinaryIndexConstants.VERSION) {
-                throw new IOException("Unsupported version: " + version);
-            }
-
-            // Reserved 3 байта
-            skip(buffer, 3);
-
-            int entryCount = buffer.getInt();
-            int activeCount = buffer.getInt();
-            long fileSize = buffer.getLong();
-
-            byte[] hashBytes = new byte[8];
-            buffer.get(hashBytes);
-            String fileHash = new String(hashBytes, java.nio.charset.StandardCharsets.UTF_8);
-
-            // ЧИТАЕМ timestamp
-            long timestamp = buffer.getLong();  // Читаем timestamp (не пропускаем!)
-            skip(buffer, 8);    // Reserved (пропускаем)
-
-            // Читаем таблицу смещений
-            long[] entryOffsets = new long[entryCount];
-            for (int i = 0; i < entryCount; i++) {
-                entryOffsets[i] = buffer.getLong();
-            }
-
-            long dataStart = buffer.position();
-
-            // Читаем все записи
-            List<GameIndexEntry> entries = new ArrayList<>(entryCount);
-            for (int i = 0; i < entryCount; i++) {
-                buffer.position((int) (dataStart + entryOffsets[i]));
-                GameIndexEntry entry = readEntryFromBuffer(buffer);
-                entries.add(entry);
-            }
-
-            PgnIndex index = PgnIndex.builder()
-                    .version(PgnIndex.FORMAT_VERSION)
-                    .fileHash(fileHash)
-                    .fileSize(fileSize)
-                    .gameCount(entryCount)
-                    .activeCount(activeCount)
-                    .entries(entries)
-                    .build();
-
-            index.refreshCache();
-
-            log.debug("Full index read: {} entries, timestamp: {}", entries.size(), timestamp);
-            return index;
-        }
+    public interface EntrySink {
+        void accept(long relOffset, GameIndexEntry entry) throws IOException;
     }
 
-    /**
-     * Читает ЛЁГКИЙ индекс (только для отображения и поиска).
-     * ВАЖНО: читает файл в память через FileChannel.read и закрывает канал.
-     * НЕ использует mmap — на Windows mmap держит файл, и move/delete .klt
-     * падает с AccessDeniedException, пока MappedByteBuffer не собран GC.
-     */
+    public record EntryRef(long relOffset, GameIndexEntry entry) {
+    }
+
+    // ==================== FULL READ ====================
+
+    public PgnIndex read(Path inputPath) throws IOException {
+        log.debug("Reading full binary index from: {}", inputPath);
+        byte[] fileBytes = readAllBytes(inputPath);
+        ByteBuffer buffer = ByteBuffer.wrap(fileBytes);
+        BinaryIndexHeader header = parseHeader(buffer);
+
+        List<GameIndexEntry> entries = new ArrayList<>(header.entryCount());
+        for (int i = 0; i < header.entryCount(); i++) {
+            entries.add(readEntryFromBuffer(buffer));
+        }
+
+        PgnIndex index = PgnIndex.builder()
+                .version(PgnIndex.FORMAT_VERSION)
+                .fileHash(header.fileHash())
+                .fileSize(header.fileSize())
+                .gameCount(header.entryCount())
+                .activeCount(header.activeCount())
+                .entries(entries)
+                .build();
+        index.refreshCache();
+        return index;
+    }
+
+    // ==================== LAZY ====================
+
     public LazyPgnIndex readLazy(Path inputPath) throws IOException {
         log.debug("Reading lazy binary index from: {}", inputPath);
-
-        // ========== ЧИТАЕМ ФАЙЛ В ПАМЯТЬ, КАНАЛ ЗАКРЫВАЕМ ==========
-        byte[] fileBytes;
-        try (FileChannel channel = FileChannel.open(inputPath, StandardOpenOption.READ)) {
-            long size = channel.size();
-            if (size > Integer.MAX_VALUE) {
-                throw new IOException("Index file too large: " + size + " bytes");
-            }
-            fileBytes = new byte[(int) size];
-            ByteBuffer buf = ByteBuffer.wrap(fileBytes);
-            while (buf.hasRemaining()) {
-                if (channel.read(buf) < 0) {
-                    break;
-                }
-            }
-        }
-        // Канал закрыт — на Windows файл больше не заблокирован
-
+        byte[] fileBytes = readAllBytes(inputPath);
         ByteBuffer buffer = ByteBuffer.wrap(fileBytes);
+        BinaryIndexHeader header = parseHeader(buffer);
 
-        // ========== 1. ЗАГОЛОВОК ==========
-        int magic = buffer.getInt();
-        if (magic != BinaryIndexConstants.MAGIC) {
-            throw new IOException("Invalid magic number: 0x" + Integer.toHexString(magic));
-        }
-
-        byte version = buffer.get();
-        if (version != BinaryIndexConstants.VERSION) {
-            throw new IOException("Unsupported version: " + version);
-        }
-
-        skip(buffer, 3);   // reserved
-
-        int entryCount = buffer.getInt();
-        int activeCount = buffer.getInt();
-        long fileSize = buffer.getLong();
-
-        byte[] hashBytes = new byte[8];
-        buffer.get(hashBytes);
-        String fileHash = new String(hashBytes, java.nio.charset.StandardCharsets.UTF_8);
-
-        long timestamp = buffer.getLong();
-        skip(buffer, 8);   // reserved
-
-        BinaryIndexHeader header = new BinaryIndexHeader(
-                magic, version, entryCount, activeCount, fileSize, fileHash, timestamp
-        );
-
-        // ========== 2. ТАБЛИЦА СМЕЩЕНИЙ ==========
-        long[] entryOffsets = new long[entryCount];
-        for (int i = 0; i < entryCount; i++) {
-            entryOffsets[i] = buffer.getLong();
-        }
-
-        long dataStart = buffer.position();
-
-        // ========== 3. ЛЁГКИЕ ЗАПИСИ ==========
+        long dataStart = BinaryIndexConstants.HEADER_SIZE;
+        int entryCount = header.entryCount();
         List<LightGameEntry> lightEntries = new ArrayList<>(entryCount);
 
         for (int i = 0; i < entryCount; i++) {
-            buffer.position((int) (dataStart + entryOffsets[i]));
+            long relOffset = buffer.position() - dataStart;
 
             int id = buffer.getInt();
             long offset = buffer.getLong();
@@ -201,177 +99,171 @@ public class BinaryIndexReader {
             String result = readString(buffer);
             String year = readString(buffer);
             String event = readString(buffer);
-            skipString(buffer);
+            skipString(buffer);                        // site
             String opening = readString(buffer);
-            skipString(buffer);
+            skipString(buffer);                        // variation
             int plyCount = buffer.getInt();
+            String whiteElo = readString(buffer);
+            String blackElo = readString(buffer);
 
-            if (log.isTraceEnabled()) {
-                log.trace("Reading entry: id={}, offset={}, length={}, version={}, deleted={}, plyCount={}",
-                        id, offset, length, versionEntry, deleted, plyCount);
-            }
-
-            LightGameEntry light = new LightGameEntry(
-                    id, white, black, result, year, event, eco, opening, plyCount,
-                    entryOffsets[i], length, deleted, hash
-            );
-            lightEntries.add(light);
+            lightEntries.add(new LightGameEntry(id, white, black, result, year, event, eco, opening,
+                    plyCount, relOffset, length, deleted, hash, whiteElo, blackElo));
         }
 
         log.debug("Lazy index read: {} light entries", lightEntries.size());
-
-        // ========== channel = null — LazyPgnIndex не держит файл ==========
         return new LazyPgnIndex(header, null, buffer, dataStart, lightEntries);
     }
 
-    /**
-     * Потоковое чтение всех записей из .klt БЕЗ загрузки в память списка LightGameEntry.
-     * Читает заголовок → таблицу offset'ов (entryCount × 8 байт) → записи БЛОКАМИ по 1 МБ.
-     * Память: ~(entryCount × 8) + 1 МБ. На 11.7M партий ≈ 95 МБ.
-     *
-     * @param kltPath путь к .klt
-     * @param consumer вызывается для КАЖДОЙ записи (включая deleted — фильтруйте сами)
-     */
-    public void streamEntries(Path kltPath, Consumer<GameIndexEntry> consumer) throws IOException {
-        log.debug("Streaming binary index from: {}", kltPath);
+    // ==================== STREAMING ====================
 
-        final int BLOCK_SIZE = 1 << 20; // 1 МБ
+    public void streamEntries(Path kltPath, EntrySink sink) throws IOException {
+        try (CountingInputStream cis = new CountingInputStream(
+                new BufferedInputStream(Files.newInputStream(kltPath), 1 << 20));
+             DataInputStream dis = new DataInputStream(cis)) {
 
-        try (FileChannel channel = FileChannel.open(kltPath, StandardOpenOption.READ)) {
-            long fileSize = channel.size();
-
-            // ========== 1. ЗАГОЛОВОК ==========
-            ByteBuffer headerBuf = ByteBuffer.allocate(BinaryIndexConstants.HEADER_SIZE);
-            readFully(channel, headerBuf);  // flip уже сделан
-
-            int magic = headerBuf.getInt();
-            if (magic != BinaryIndexConstants.MAGIC) {
-                throw new IOException("Invalid magic: 0x" + Integer.toHexString(magic));
-            }
-            byte version = headerBuf.get();
-            if (version != BinaryIndexConstants.VERSION) {
-                throw new IOException("Unsupported version: " + version);
-            }
-            skip(headerBuf, 3);   // reserved
-
-            int entryCount = headerBuf.getInt();
-            skip(headerBuf, 4);   // activeCount — при потоковом чтении не нужен
-            skip(headerBuf, 8);   // fileSize
-            skip(headerBuf, 8);   // hash
-            skip(headerBuf, 8);   // timestamp
-            skip(headerBuf, 8);   // reserved
-
-            if (entryCount <= 0) {
-                log.debug("Empty index, nothing to stream");
-                return;
-            }
-
-            // ========== 2. ТАБЛИЦА OFFSET'ОВ ==========
-            long offsetsBytes = (long) entryCount * 8L;
-            if (offsetsBytes > Integer.MAX_VALUE - 16) {
-                throw new IOException("Index too large for in-memory offset table: " + offsetsBytes);
-            }
-            ByteBuffer offsetsBuf = ByteBuffer.allocate((int) offsetsBytes);
-            readFully(channel, offsetsBuf);  // flip уже сделан
-
-            long dataStart = BinaryIndexConstants.HEADER_SIZE + offsetsBytes;
-
-            // ========== 3. БЛОЧНОЕ ЧТЕНИЕ С ГАРАНТИЕЙ ЦЕЛОСТНОСТИ ЗАПИСИ ==========
-            ByteBuffer blockBuf = ByteBuffer.allocate(BLOCK_SIZE);
-            long blockStart = -1;
-            int blockLength = 0;
-
-            for (int i = 0; i < entryCount; i++) {
-                long relOffset = offsetsBuf.getLong(i * 8);
-                long entryOffset = dataStart + relOffset;
-
-                // ===== ДЛИНА ЗАПИСИ: разница со следующим offset'ом =====
-                long nextRelOffset = (i + 1 < entryCount)
-                        ? offsetsBuf.getLong((i + 1) * 8)
-                        : (fileSize - dataStart);
-                long entryLength = nextRelOffset - relOffset;
-
-                if (entryLength < 0 || entryLength > Integer.MAX_VALUE) {
-                    throw new IOException(String.format(
-                            "Invalid entry length at i=%d: %d (rel=%d, nextRel=%d)",
-                            i, entryLength, relOffset, nextRelOffset));
-                }
-
-                // ===== ЗАПИСЬ ДОЛЖНА ЦЕЛИКОМ ВЛЕЗАТЬ В БЛОК =====
-                boolean fits = (blockStart >= 0)
-                        && (entryOffset >= blockStart)
-                        && (entryOffset + entryLength <= blockStart + blockLength);
-
-                if (!fits) {
-                    blockBuf.clear();
-                    long remaining = fileSize - entryOffset;
-                    int toRead = (int) Math.min(Math.max(BLOCK_SIZE, entryLength), remaining);
-
-                    channel.position(entryOffset);
-                    int read = 0;
-                    while (read < toRead && blockBuf.hasRemaining()) {
-                        int n = channel.read(blockBuf);
-                        if (n < 0) break;
-                        read += n;
-                    }
-                    blockBuf.flip();
-                    blockStart = entryOffset;
-                    blockLength = read;
-
-                    if (entryLength > blockLength) {
-                        throw new IOException(String.format(
-                                "Entry %d (len=%d) does not fit in block (read=%d) at offset %d",
-                                i, entryLength, blockLength, entryOffset));
-                    }
-                }
-
-                // ===== ПОЗИЦИОНИРУЕМСЯ И ЧИТАЕМ =====
-                blockBuf.position((int) (entryOffset - blockStart));
-                GameIndexEntry entry = readEntryFromBuffer(blockBuf);
-                consumer.accept(entry);
+            BinaryIndexHeader header = readHeaderFromStream(dis);
+            for (int i = 0; i < header.entryCount(); i++) {
+                long rel = cis.count() - BinaryIndexConstants.HEADER_SIZE;
+                GameIndexEntry entry = readEntryFromStream(dis);
+                sink.accept(rel, entry);
             }
         }
-
-        log.debug("Streaming completed");
     }
 
-    /**
-     * Быстро читает только заголовок .klt (48 байт) и возвращает количество партий.
-     * Используется для инициализации прогресс-бара ДО начала обработки.
-     */
+    /** Как findEntry, но читает запись целиком (со всеми строками). */
+    public EntryRef findEntryFull(Path kltPath, int id) throws IOException {
+        try (CountingInputStream cis = new CountingInputStream(
+                new BufferedInputStream(Files.newInputStream(kltPath), 1 << 20));
+             DataInputStream dis = new DataInputStream(cis)) {
+
+            BinaryIndexHeader header = readHeaderFromStream(dis);
+            for (int i = 0; i < header.entryCount(); i++) {
+                long rel = cis.count() - BinaryIndexConstants.HEADER_SIZE;
+                GameIndexEntry entry = readEntryFromStream(dis);
+                if (entry.getId() == id) return new EntryRef(rel, entry);
+            }
+        }
+        return null;
+    }
+
+    public List<EntryRef> findEntries(Path kltPath, Set<Integer> ids) throws IOException {
+        List<EntryRef> out = new ArrayList<>();
+        if (ids == null || ids.isEmpty()) return out;
+
+        try (CountingInputStream cis = new CountingInputStream(
+                new BufferedInputStream(Files.newInputStream(kltPath), 1 << 20));
+             DataInputStream dis = new DataInputStream(cis)) {
+
+            BinaryIndexHeader header = readHeaderFromStream(dis);
+            for (int i = 0; i < header.entryCount(); i++) {
+                long rel = cis.count() - BinaryIndexConstants.HEADER_SIZE;
+                GameIndexEntry entry = readEntrySlimFromStream(dis);
+                if (ids.contains(entry.getId())) out.add(new EntryRef(rel, entry));
+            }
+        }
+        return out;
+    }
+
+    // ==================== HEADER ====================
+
+    public BinaryIndexHeader readHeader(Path inputPath) throws IOException {
+        try (FileChannel channel = FileChannel.open(inputPath, StandardOpenOption.READ)) {
+            ByteBuffer buf = ByteBuffer.allocate(BinaryIndexConstants.HEADER_SIZE);
+            readFully(channel, buf);
+
+            int magic = buf.getInt();
+            if (magic != BinaryIndexConstants.MAGIC)
+                throw new IOException("Invalid magic number: 0x" + Integer.toHexString(magic));
+
+            byte version = buf.get();
+            skipReserved(buf);
+            int entryCount = buf.getInt();
+            int activeCount = buf.getInt();
+            long fileSize = buf.getLong();
+            byte[] hashBytes = new byte[8];
+            buf.get(hashBytes);
+            String fileHash = new String(hashBytes, StandardCharsets.UTF_8).replace("\0", "");
+            long timestamp = buf.getLong();
+            long dataSize = buf.getLong();
+
+            return new BinaryIndexHeader(magic, version, entryCount, activeCount,
+                    fileSize, fileHash, timestamp, dataSize);
+        }
+    }
+
     public int readEntryCount(Path kltPath) throws IOException {
-        try (FileChannel channel = FileChannel.open(kltPath, StandardOpenOption.READ)) {
-            ByteBuffer headerBuf = ByteBuffer.allocate(BinaryIndexConstants.HEADER_SIZE);
-            readFully(channel, headerBuf);
+        return readHeader(kltPath).entryCount();
+    }
 
-            int magic = headerBuf.getInt();
-            if (magic != BinaryIndexConstants.MAGIC) {
-                throw new IOException("Invalid magic: 0x" + Integer.toHexString(magic));
-            }
-            byte version = headerBuf.get();
-            if (version != BinaryIndexConstants.VERSION) {
-                throw new IOException("Unsupported version: " + version);
-            }
-            skip(headerBuf, 3); // reserved
+    // ==================== INTERNALS ====================
 
-            return headerBuf.getInt(); // entryCount
+    private byte[] readAllBytes(Path inputPath) throws IOException {
+        try (FileChannel channel = FileChannel.open(inputPath, StandardOpenOption.READ)) {
+            long size = channel.size();
+            if (size > Integer.MAX_VALUE) throw new IOException("Index file too large: " + size);
+            byte[] fileBytes = new byte[(int) size];
+            ByteBuffer buf = ByteBuffer.wrap(fileBytes);
+            while (buf.hasRemaining()) {
+                if (channel.read(buf) < 0) break;
+            }
+            return fileBytes;
         }
     }
 
-    /** Дочитывает буфер до конца (read может вернуть меньше, чем capacity). */
+    private BinaryIndexHeader parseHeader(ByteBuffer buffer) throws IOException {
+        int magic = buffer.getInt();
+        if (magic != BinaryIndexConstants.MAGIC)
+            throw new IOException("Invalid magic number: 0x" + Integer.toHexString(magic));
+
+        byte version = buffer.get();
+        if (version != BinaryIndexConstants.VERSION)
+            throw new IOException("Unsupported version: " + version);
+
+        skipReserved(buffer);
+        int entryCount = buffer.getInt();
+        int activeCount = buffer.getInt();
+        long fileSize = buffer.getLong();
+        byte[] hashBytes = new byte[8];
+        buffer.get(hashBytes);
+        String fileHash = new String(hashBytes, StandardCharsets.UTF_8).replace("\0", "");
+        long timestamp = buffer.getLong();
+        long dataSize = buffer.getLong();
+
+        return new BinaryIndexHeader(magic, version, entryCount, activeCount,
+                fileSize, fileHash, timestamp, dataSize);
+    }
+
+    private BinaryIndexHeader readHeaderFromStream(DataInputStream dis) throws IOException {
+        int magic = dis.readInt();
+        if (magic != BinaryIndexConstants.MAGIC)
+            throw new IOException("Invalid magic: 0x" + Integer.toHexString(magic));
+
+        byte version = dis.readByte();
+        if (version != BinaryIndexConstants.VERSION)
+            throw new IOException("Unsupported version: " + version);
+
+        dis.readByte(); dis.readByte(); dis.readByte();
+
+        int entryCount = dis.readInt();
+        int activeCount = dis.readInt();
+        long fileSize = dis.readLong();
+        byte[] hashBytes = new byte[8];
+        dis.readFully(hashBytes);
+        String fileHash = new String(hashBytes, StandardCharsets.UTF_8).replace("\0", "");
+        long timestamp = dis.readLong();
+        long dataSize = dis.readLong();
+
+        return new BinaryIndexHeader(magic, version, entryCount, activeCount,
+                fileSize, fileHash, timestamp, dataSize);
+    }
+
     private void readFully(FileChannel channel, ByteBuffer buf) throws IOException {
         while (buf.hasRemaining()) {
-            if (channel.read(buf) < 0) {
-                throw new IOException("Unexpected EOF while reading index");
-            }
+            if (channel.read(buf) < 0) throw new IOException("Unexpected EOF while reading index");
         }
         buf.flip();
     }
 
-    /**
-     * Порядок полей ДОЛЖЕН совпадать с разбором в {@link #readLazy(Path)}
-     * и с BinaryIndexWriter. При изменении формата — правьте все три места.
-     * Читает одну запись из позиционированного буфера. */
     private GameIndexEntry readEntryFromBuffer(ByteBuffer buffer) {
         int id = buffer.getInt();
         long offset = buffer.getLong();
@@ -390,6 +282,8 @@ public class BinaryIndexReader {
         String opening = readString(buffer);
         String variation = readString(buffer);
         int plyCount = buffer.getInt();
+        String whiteElo = readString(buffer);
+        String blackElo = readString(buffer);
 
         return GameIndexEntry.builder()
                 .id(id).offset(offset).length(length).version(version)
@@ -397,35 +291,136 @@ public class BinaryIndexReader {
                 .white(white).black(black).eco(eco).result(result)
                 .year(year).event(event).site(site)
                 .opening(opening).variation(variation).plyCount(plyCount)
+                .whiteElo(whiteElo).blackElo(blackElo)
                 .build();
     }
 
-    /**
-     * Читает строку из буфера
-     */
-    private String readString(ByteBuffer buffer) {
-        short length = buffer.getShort();
-        if (length == 0) return "";
+    private GameIndexEntry readEntryFromStream(DataInputStream dis) throws IOException {
+        int id = dis.readInt();
+        long offset = dis.readLong();
+        int length = dis.readInt();
+        int version = dis.readInt();
+        boolean deleted = dis.readByte() == 1;
+        int hash = dis.readInt();
 
+        String white = readString(dis);
+        String black = readString(dis);
+        String eco = readString(dis);
+        String result = readString(dis);
+        String year = readString(dis);
+        String event = readString(dis);
+        String site = readString(dis);
+        String opening = readString(dis);
+        String variation = readString(dis);
+        int plyCount = dis.readInt();
+        String whiteElo = readString(dis);
+        String blackElo = readString(dis);
+
+        return GameIndexEntry.builder()
+                .id(id).offset(offset).length(length).version(version)
+                .deleted(deleted).hash(hash)
+                .white(white).black(black).eco(eco).result(result)
+                .year(year).event(event).site(site)
+                .opening(opening).variation(variation).plyCount(plyCount)
+                .whiteElo(whiteElo).blackElo(blackElo)
+                .build();
+    }
+
+    private String readString(ByteBuffer buffer) {
+        int length = Short.toUnsignedInt(buffer.getShort());
+        if (length == 0) return "";
+        if (length > buffer.remaining()) {
+            throw new IllegalStateException("Corrupted index: invalid string length=" + length
+                    + " at pos=" + (buffer.position() - 2));
+        }
         byte[] bytes = new byte[length];
         buffer.get(bytes);
-        return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+        return new String(bytes, StandardCharsets.UTF_8);
     }
 
-    /** Пропускает n байт без чтения и без аллокаций. */
-    private static void skip(ByteBuffer buffer, int bytes) {
-        buffer.position(buffer.position() + bytes);
+    private static String readString(DataInputStream dis) throws IOException {
+        int length = dis.readUnsignedShort();
+        if (length == 0) return "";
+        byte[] bytes = new byte[length];
+        dis.readFully(bytes);
+        return new String(bytes, StandardCharsets.UTF_8);
+    }
+
+    private static void skipReserved(ByteBuffer buffer) throws IOException {
+        if (buffer.remaining() < HEADER_RESERVED_BYTES) {
+            throw new IOException("Unexpected EOF while reading index header");
+        }
+        buffer.position(buffer.position() + HEADER_RESERVED_BYTES);
+    }
+
+    private static void skipString(ByteBuffer buffer) {
+        int length = Short.toUnsignedInt(buffer.getShort());
+        if (length == 0) return;
+        if (length > buffer.remaining()) {
+            throw new IllegalStateException("Corrupted index: invalid string length=" + length
+                    + " at pos=" + (buffer.position() - 2));
+        }
+        buffer.position(buffer.position() + length);
+    }
+
+    /** Пропускает строку в DataInputStream (short length + UTF-8 байты). */
+    private static void skipString(DataInputStream dis) throws IOException {
+        int length = dis.readUnsignedShort();
+        if (length > 0) {
+            dis.skipNBytes(length);   // Java 12+, кинет EOFException, если данных меньше
+        }
     }
 
     /**
-     * Пропускает строку в формате индекса (short length + UTF-8 байты).
-     * Для полей, которые есть в файле, но не нужны модели
-     * (site, variation в лёгких записях) — без создания String.
+     * Читает только фиксированные поля записи (id/offset/length/deleted/hash),
+     * остальные поля (строки и plyCount) пропускает.
+     * Используется, когда нужен только поиск по id / патч флага.
      */
-    private static void skipString(ByteBuffer buffer) {
-        int length = Short.toUnsignedInt(buffer.getShort());
-        if (length > 0) {
-            buffer.position(buffer.position() + length);
+    private GameIndexEntry readEntrySlimFromStream(DataInputStream dis) throws IOException {
+        int id = dis.readInt();
+        long offset = dis.readLong();
+        int length = dis.readInt();
+        dis.readInt();                       // version — не нужен
+        boolean deleted = dis.readByte() == 1;
+        int hash = dis.readInt();
+
+        skipString(dis);                     // white
+        skipString(dis);                     // black
+        skipString(dis);                     // eco
+        skipString(dis);                     // result
+        skipString(dis);                     // year
+        skipString(dis);                     // event
+        skipString(dis);                     // site
+        skipString(dis);                     // opening
+        skipString(dis);                     // variation
+        dis.readInt();                       // plyCount
+        skipString(dis);                     // whiteElo
+        skipString(dis);                     // blackElo
+
+        return GameIndexEntry.builder()
+                .id(id).offset(offset).length(length)
+                .deleted(deleted).hash(hash)
+                .build();
+    }
+
+    private static final class CountingInputStream extends FilterInputStream {
+        private long count;
+        CountingInputStream(InputStream in) { super(in); }
+        @Override public int read() throws IOException {
+            int b = super.read();
+            if (b >= 0) count++;
+            return b;
         }
+        @Override public int read(byte[] b, int off, int len) throws IOException {
+            int n = super.read(b, off, len);
+            if (n > 0) count += n;
+            return n;
+        }
+        @Override public long skip(long n) throws IOException {
+            long skipped = super.skip(n);
+            if (skipped > 0) count += skipped;
+            return skipped;
+        }
+        long count() { return count; }
     }
 }

@@ -275,6 +275,8 @@ public class LazyPgnIndex extends PgnIndex {
         String opening = readString();
         String variation = readString();
         int plyCount = buffer.getInt();
+        String whiteElo = readString();
+        String blackElo = readString();
 
         return GameIndexEntry.builder()
                 .id(id)
@@ -293,6 +295,8 @@ public class LazyPgnIndex extends PgnIndex {
                 .opening(opening)
                 .variation(variation)
                 .plyCount(plyCount)
+                .whiteElo(whiteElo)
+                .blackElo(blackElo)
                 .build();
     }
 

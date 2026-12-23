@@ -26,6 +26,8 @@ import Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys;
 import Khrypach.Andrey.chess.kletka.gui.languages.LanguageManager;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnFileEditor;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnIndexManager;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexReader;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.LightGameEntry;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.GameIndexEntry;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.PgnIndex;
 import Khrypach.Andrey.chess.kletka.pgn.index.util.HashUtils;
@@ -64,57 +66,47 @@ public class PgnGameOperation {
      * Физически заменяет [Deleted "false"] на [Deleted " true"] в PGN-файле.
      */
     public OperationResult deleteGame(int gameId) throws IOException {
-        log.info("Deleting game ID: {}", gameId);
+        Path kltPath = indexManager.getIndexPath(pgnPath);
+        BinaryIndexReader.EntryRef ref = new BinaryIndexReader().findEntryFull(kltPath, gameId);
+        if (ref == null)
+            throw new IllegalArgumentException(String.format(lang.get(PGN_BROWSER_GAME_NOT_FOUND_OR_DELETED), gameId));
+        if (ref.entry().isDeleted())
+            throw new IllegalArgumentException(String.format(lang.get(PGN_BROWSER_MSG_GAME_DELETED), gameId));
 
-        reloadIndex();
+        String pgnContent = editor.readGame(ref.entry());
+        String updated = replaceDeletedTag(pgnContent);
 
-        // ========== ИСПОЛЬЗУЕМ getEntryById ВМЕСТО getActiveEntryById ==========
-        GameIndexEntry oldEntry = index.getEntryById(gameId);
-        if (oldEntry == null) {
-            throw new IllegalArgumentException(String.format(
-                    lang.get(PGN_BROWSER_GAME_NOT_FOUND_OR_DELETED), gameId
-            ));
+        if (!editor.replaceGameInPlace(ref.entry(), updated)) {
+            log.warn("In-place replace failed (length mismatch) for game {} — appending deleted version", gameId);
+
+            int newDeletedId = indexManager.nextId(pgnPath);
+            GameIndexEntry newDeletedEntry;
+            try (PgnFileEditor batchEditor = new PgnFileEditor(pgnPath, null).batch()) {
+                newDeletedEntry = batchEditor.appendGame(updated, newDeletedId);
+            }
+
+            newDeletedEntry.setWhite(ref.entry().getWhite());
+            newDeletedEntry.setBlack(ref.entry().getBlack());
+            newDeletedEntry.setEco(ref.entry().getEco());
+            newDeletedEntry.setResult(ref.entry().getResult());
+            newDeletedEntry.setYear(ref.entry().getYear());
+            newDeletedEntry.setEvent(ref.entry().getEvent());
+            newDeletedEntry.setSite(ref.entry().getSite());
+            newDeletedEntry.setOpening(ref.entry().getOpening());
+            newDeletedEntry.setVariation(ref.entry().getVariation());
+            newDeletedEntry.setPlyCount(ref.entry().getPlyCount());
+            newDeletedEntry.setWhiteElo(ref.entry().getWhiteElo());
+            newDeletedEntry.setBlackElo(ref.entry().getBlackElo());
+            newDeletedEntry.setDeleted(true);
+            newDeletedEntry.setHash(HashUtils.hashString(updated));
+
+            indexManager.appendEntry(pgnPath, newDeletedEntry);
         }
 
-        if (oldEntry.isDeleted()) {
-            throw new IllegalArgumentException(String.format(
-                    lang.get(PGN_BROWSER_MSG_GAME_DELETED), gameId
-            ));
-        }
+        indexManager.markDeletedBatch(pgnPath, java.util.List.of(ref.relOffset()));
 
-        String pgnContent = editor.readGame(oldEntry);
-        log.trace("Original content length: {} bytes", pgnContent.length());
-
-        String updatedPgnContent = replaceDeletedTag(pgnContent);
-        log.trace("Updated content length: {} bytes", updatedPgnContent.length());
-
-        boolean replaced = editor.replaceGameInPlace(oldEntry, updatedPgnContent);
-
-        GameIndexEntry deletedEntry;
-        if (replaced) {
-            log.trace("Successfully replaced in place at offset {}", oldEntry.getOffset());
-            deletedEntry = oldEntry.markDeleted();
-            deletedEntry.setHash(HashUtils.hashString(updatedPgnContent));
-        } else {
-            log.warn("In-place replace failed (length mismatch), appending new version");
-            GameIndexEntry newVersion = editor.updateGame(gameId, updatedPgnContent);
-            deletedEntry = newVersion.markDeleted();
-        }
-
-        // ========== ОБНОВЛЯЕМ ИНДЕКС ==========
-        index.updateEntry(deletedEntry);
-        indexManager.saveIndex(pgnPath, index);
-        index.refreshCache();
-
-        log.info("Game {} marked as deleted", gameId);
-
-        return new OperationResult(
-                OperationType.DELETE,
-                gameId,
-                oldEntry,
-                deletedEntry,
-                String.format(lang.get(PGN_OP_DELETE_SUCCESS), gameId)
-        );
+        return new OperationResult(OperationType.DELETE, gameId, ref.entry(), ref.entry().markDeleted(),
+                String.format(lang.get(PGN_OP_DELETE_SUCCESS), gameId));
     }
 
     /**
@@ -160,38 +152,19 @@ public class PgnGameOperation {
     /**
      * Добавляет новую партию в конец файла.
      */
-    public OperationResult addGame(String pgnContent) throws IllegalArgumentException {
-        log.info("Adding new game");
-
+    public OperationResult addGame(String pgnContent) {
         try {
-            reloadIndex();
-            //this.index = indexManager.loadIndex(pgnPath);
-            int testId = index.getNextId();
-            log.info("Next ID: {}", testId);
             GameData gameData = parser.parse(pgnContent);
-            if (gameData == null ||
-                    gameData.whitePlayer() == null ||
-                    gameData.whitePlayer().equals("?")) {
+            if (gameData == null || gameData.whitePlayer() == null || gameData.whitePlayer().equals("?"))
                 throw new IllegalArgumentException("Invalid PGN content");
-            }
 
-            int newId = index.getNextId();
+            int newId = indexManager.nextId(pgnPath);
             GameIndexEntry newEntry = editor.appendGame(pgnContent, newId);
-            updateHeaders(newEntry, pgnContent);
+            updateHeaders(newEntry, pgnContent);        // + elo (см. ниже)
+            indexManager.appendEntry(pgnPath, newEntry);
 
-            recalculateBodyOffset(newEntry, pgnContent);
-
-            index.addEntry(newEntry);
-            indexManager.saveIndex(pgnPath, index);
-            index.refreshCache();
-
-            return new OperationResult(
-                    OperationType.ADD,
-                    newId,
-                    null,
-                    newEntry,
-                    String.format(lang.get(PGN_OP_ADD_SUCCESS), newId)
-            );
+            return new OperationResult(OperationType.ADD, newId, null, newEntry,
+                    String.format(lang.get(PGN_OP_ADD_SUCCESS), newId));
         } catch (Exception e) {
             throw new IllegalArgumentException("Invalid PGN content: " + e.getMessage(), e);
         }
@@ -244,67 +217,45 @@ public class PgnGameOperation {
     public OperationResult duplicateGame(int gameId) throws IOException {
         log.info("Duplicating game ID: {}", gameId);
 
-        reloadIndex();
+        Path kltPath = indexManager.getIndexPath(pgnPath);
+        BinaryIndexReader.EntryRef ref = new BinaryIndexReader().findEntryFull(kltPath, gameId);
 
-        GameIndexEntry sourceEntry = index.getEntryById(gameId);
-        if (sourceEntry == null) {
+        if (ref == null) {
             throw new IllegalArgumentException(String.format(
                     lang.get(LanguageKeys.PGN_BROWSER_GAME_NOT_FOUND_OR_DELETED), gameId
             ));
         }
 
-        if (sourceEntry.isDeleted()) {
+        if (ref.entry().isDeleted()) {
             throw new IllegalArgumentException(String.format(
                     lang.get(PGN_BROWSER_MSG_GAME_DELETED), gameId
             ));
         }
 
-        // ========== ДОБАВЛЯЕМ ЛОГИРОВАНИЕ ==========
-        int newId = index.getNextId();
-        log.info("Next ID for duplicate: {}", newId);
+        String pgnContent = editor.readGame(ref.entry());
 
-        if (newId <= 0) {
-            throw new IllegalStateException("Invalid next ID: " + newId);
-        }
-
-        String pgnContent = editor.readGame(sourceEntry);
-
+        int newId = indexManager.nextId(pgnPath);
         GameIndexEntry newEntry = editor.appendGame(pgnContent, newId);
 
-        newEntry.setWhite(sourceEntry.getWhite());
-        newEntry.setBlack(sourceEntry.getBlack());
-        newEntry.setEco(sourceEntry.getEco());
-        newEntry.setResult(sourceEntry.getResult());
-        newEntry.setYear(sourceEntry.getYear());
-        newEntry.setEvent(sourceEntry.getEvent());
-        newEntry.setSite(sourceEntry.getSite());
-        newEntry.setOpening(sourceEntry.getOpening());
-        newEntry.setVariation(sourceEntry.getVariation());
-        newEntry.setPlyCount(sourceEntry.getPlyCount());
+        GameIndexEntry s = ref.entry();
+        newEntry.setWhite(s.getWhite());
+        newEntry.setBlack(s.getBlack());
+        newEntry.setEco(s.getEco());
+        newEntry.setResult(s.getResult());
+        newEntry.setYear(s.getYear());
+        newEntry.setEvent(s.getEvent());
+        newEntry.setSite(s.getSite());
+        newEntry.setOpening(s.getOpening());
+        newEntry.setVariation(s.getVariation());
+        newEntry.setPlyCount(s.getPlyCount());
+        newEntry.setWhiteElo(s.getWhiteElo());
+        newEntry.setBlackElo(s.getBlackElo());
         newEntry.setHash(HashUtils.hashString(pgnContent));
 
-        index.addEntry(newEntry);
-        indexManager.saveIndex(pgnPath, index);
-        index.refreshCache();
+        indexManager.appendEntry(pgnPath, newEntry);
 
-        log.info("Game {} duplicated as ID: {}", gameId, newId);
-
-        return new OperationResult(
-                OperationType.DUPLICATE,
-                newId,
-                sourceEntry,
-                newEntry,
-                String.format(lang.get(PGN_OP_DUPLICATE_SUCCESS), gameId, newId)
-        );
-    }
-
-    /**
-     * Обновляет индекс из файла
-     */
-    public void reloadIndex() throws IOException {
-        this.index = indexManager.loadIndex(pgnPath);
-        // Обновляем editor с новым индексом
-        this.editor.setIndex(this.index);
+        return new OperationResult(OperationType.DUPLICATE, newId, ref.entry(), newEntry,
+                String.format(lang.get(PGN_OP_DUPLICATE_SUCCESS), gameId, newId));
     }
 
     private void updateHeaders(GameIndexEntry entry, String pgnContent) {
@@ -322,6 +273,8 @@ public class PgnGameOperation {
                 entry.setOpening(gameData.opening());
                 entry.setVariation(gameData.variation());
                 entry.setPlyCount(parsePlyCount(gameData.plyCount()));
+                entry.setWhiteElo(LightGameEntry.normalizeElo(gameData.whiteElo()));
+                entry.setBlackElo(LightGameEntry.normalizeElo(gameData.blackElo()));
             }
         } catch (Exception e) {
             log.warn("Failed to parse headers for entry {}: {}", entry.getId(), e.getMessage());

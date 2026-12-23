@@ -770,7 +770,7 @@ public class HtmlTreeVisitor implements VariationTreeVisitor<String> {
                 .variation.depth-8 { padding-left: 2px; }
                 .variation.depth-9 { padding-left: 1px; }
                 .variation.depth-10 { padding-left: 0px; }
-                .variation { display: inline-block; white-space: normal; word-wrap: break-word; max-width: 100%%; contain: layout style paint; }
+                .variation { display: inline-block; white-space: normal; word-wrap: break-word; max-width: 100%%; contain: layout style; }
                 .variation-content { display: inline; white-space: normal; word-wrap: break-word; }
                 .tree-symbol { color: #8b5a2b; font-weight: bold; font-family: 'Consolas', monospace; font-size: 12px; display: inline; white-space: nowrap; }
                 .move-number { color: #6b5a3b; font-weight: normal; display: inline; white-space: nowrap; }

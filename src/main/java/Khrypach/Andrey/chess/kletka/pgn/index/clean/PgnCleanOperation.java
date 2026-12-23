@@ -103,50 +103,44 @@ public class PgnCleanOperation {
                      new OutputStreamWriter(new FileOutputStream(tmpPath.toFile()), StandardCharsets.UTF_8),
                      1 << 20)) {
 
-            reader.streamEntries(kltPath, entry -> {
-                try {
-                    // ========== ОТМЕНА ==========
-                    if (cancelled != null && cancelled.get()) {
-                        throw new PgnCleanCancelledException();
+            reader.streamEntries(kltPath, (relOffset, entry) -> {
+                // ========== ОТМЕНА ==========
+                if (cancelled != null && cancelled.get()) {
+                    throw new PgnCleanCancelledException();
+                }
+
+                // ========== ЧТЕНИЕ ПАРТИИ ==========
+                byte[] buf = new byte[entry.getLength()];
+                sourceRaf.seek(entry.getOffset());
+                sourceRaf.readFully(buf);
+                String pgnText = new String(buf, StandardCharsets.UTF_8);
+
+                // ========== ОЧИСТКА ==========
+                PgnCommentCleaner.CleanResult r = PgnCommentCleaner.clean(pgnText);
+
+                // ========== ЗАПИСЬ ==========
+                String trimmed = r.cleanedBody().replaceAll("\\s+$", "");
+                writer.write(trimmed);
+                writer.write("\n\n");
+
+                // ========== СЧЁТЧИКИ ==========
+                counters[0]++;
+                counters[1] += r.removedComments();
+                counters[2] += r.removedNags();
+                counters[3] += r.removedSuffixes();
+
+                // ========== ПРОГРЕСС (не чаще раза в 250 мс) ==========
+                if (progress != null) {
+                    long now = System.currentTimeMillis();
+                    if (now - lastProgressMs[0] >= 250) {
+                        lastProgressMs[0] = now;
+                        progress.accept(IndexingProgress.builder()
+                                .status(String.format(lang.get(CLEAN_PGN_STATUS_PROCESSING),
+                                        counters[0], totalGames))
+                                .totalGames(totalGames)
+                                .processedGames(counters[0])
+                                .build());
                     }
-
-                    // ========== ЧТЕНИЕ ПАРТИИ ==========
-                    byte[] buf = new byte[entry.getLength()];
-                    sourceRaf.seek(entry.getOffset());
-                    sourceRaf.readFully(buf);
-                    String pgnText = new String(buf, StandardCharsets.UTF_8);
-
-                    // ========== ОЧИСТКА ==========
-                    PgnCommentCleaner.CleanResult r = PgnCommentCleaner.clean(pgnText);
-
-                    // ========== ЗАПИСЬ ==========
-                    String trimmed = r.cleanedBody().replaceAll("\\s+$", "");
-                    writer.write(trimmed);
-                    writer.write("\n\n");
-
-                    // ========== СЧЁТЧИКИ ==========
-                    counters[0]++;
-                    counters[1] += r.removedComments();
-                    counters[2] += r.removedNags();
-                    counters[3] += r.removedSuffixes();
-
-                    // ========== ПРОГРЕСС (не чаще раза в 250 мс) ==========
-                    if (progress != null) {
-                        long now = System.currentTimeMillis();
-                        if (now - lastProgressMs[0] >= 250) {
-                            lastProgressMs[0] = now;
-                            // total[0] пока неизвестен — покажем сколько обработано
-                            progress.accept(IndexingProgress.builder()
-                                    .status(String.format(lang.get(CLEAN_PGN_STATUS_PROCESSING),
-                                            counters[0], totalGames))
-                                    .totalGames(totalGames)
-                                    .processedGames(counters[0])
-                                    .build());
-                        }
-                    }
-
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
                 }
             });
 

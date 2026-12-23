@@ -26,11 +26,22 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: 'liberica'
-          java-version: '17'
+          java-version: '25'
           java-package: 'jdk+fx'
 
-      - name: Install WiX Toolset
-        run: choco install wixtoolset -y
+      - name: Install WiX Toolset 5 (required by JDK 25 jpackage)
+        shell: pwsh
+        run: |
+          "DOTNET_ROLL_FORWARD=LatestMajor" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $env:DOTNET_ROLL_FORWARD = "LatestMajor"
+          dotnet tool install --global wix --version 5.0.2
+          $wixDir = "$env:USERPROFILE\.dotnet\tools"
+          $wixDir | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $env:Path = "$wixDir;$env:Path"
+          wix extension add --global WixToolset.Util.wixext/5.0.2
+          wix extension add --global WixToolset.UI.wixext/5.0.2
+          wix --version
+          wix extension list -g
 
       - name: Build with Maven
         run: mvn clean package -P windows
@@ -164,7 +175,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: 'liberica'
-          java-version: '17'
+          java-version: '25'
           java-package: 'jdk+fx'
 
       - name: Set version
