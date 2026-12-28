@@ -65,12 +65,10 @@ import lombok.Setter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static Khrypach.Andrey.chess.kletka.engine.UciConstants.UCI_NEW_GAME;
 import static Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys.*;
 import static Khrypach.Andrey.chess.kletka.gui.model.SanGenerator.countAttackersViaReflection;
 
@@ -640,23 +638,6 @@ public class ChessBoardView extends Application {
             }
         });
 
-        // Ctrl+Shift+V — Import from Clipboard
-        KeyCombination ctrlShiftV = new KeyCodeCombination(KeyCode.V,
-                KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN);
-        scene.getAccelerators().put(ctrlShiftV, () -> {
-            if (mainController != null) {
-                Platform.runLater(mainController::importPgnFromClipboard);
-            }
-        });
-
-        // Ctrl+E — Export Current Game
-        KeyCombination ctrlE = new KeyCodeCombination(KeyCode.E, KeyCombination.CONTROL_DOWN);
-        scene.getAccelerators().put(ctrlE, () -> {
-            if (mainController != null) {
-                Platform.runLater(mainController::exportCurrentGameToPgn);
-            }
-        });
-
         // ========== Ctrl+Alt+E — Очистить комментарии в PGN-файле ==========
         KeyCombination ctrlAltE = new KeyCodeCombination(KeyCode.E,
                 KeyCombination.CONTROL_DOWN, KeyCombination.ALT_DOWN);
@@ -695,6 +676,22 @@ public class ChessBoardView extends Application {
         scene.getAccelerators().put(ctrlR, () -> {
             if (mainController != null) {
                 Platform.runLater(mainController::refreshPgnBrowser);
+            }
+        });
+
+        // Ctrl+I — Конвертировать PGN в базу .kbf
+        KeyCombination ctrlI = new KeyCodeCombination(KeyCode.I, KeyCombination.CONTROL_DOWN);
+        scene.getAccelerators().put(ctrlI, () -> {
+            if (mainController != null && !(scene.getFocusOwner() instanceof TextInputControl)) {
+                Platform.runLater(mainController::importPgnToDatabase);
+            }
+        });
+
+        // Ctrl+G — Открыть KletkaGigaBase
+        KeyCombination ctrlG = new KeyCodeCombination(KeyCode.G, KeyCombination.CONTROL_DOWN);
+        scene.getAccelerators().put(ctrlG, () -> {
+            if (mainController != null && !(scene.getFocusOwner() instanceof TextInputControl)) {
+                Platform.runLater(mainController::openGigabase);
             }
         });
 

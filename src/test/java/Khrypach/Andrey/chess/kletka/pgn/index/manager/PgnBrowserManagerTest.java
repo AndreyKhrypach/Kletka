@@ -20,8 +20,8 @@
 
 package Khrypach.Andrey.chess.kletka.pgn.index.manager;
 
+import Khrypach.Andrey.chess.kletka.browser.GameDataSource;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.GameIndexEntry;
-import Khrypach.Andrey.chess.kletka.pgn.index.model.PgnIndex;
 import Khrypach.Andrey.chess.kletka.pgn.index.ui.PgnFileBrowser;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,7 +61,8 @@ class PgnBrowserManagerTest {
         // ✅ СОЗДАЕМ МОК БРАУЗЕРА
         mockBrowser = mock(PgnFileBrowser.class);
         when(mockBrowser.getPgnPath()).thenReturn(testPgnPath);
-        when(mockBrowser.getCurrentIndex()).thenReturn(createTestIndex());
+        GameDataSource dataSource = createTestDataSource();
+        when(mockBrowser.getDataSource()).thenReturn(dataSource);
     }
 
     @AfterEach
@@ -74,24 +75,13 @@ class PgnBrowserManagerTest {
     // ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ
     // ============================================================
 
-    private PgnIndex createTestIndex() {
-        PgnIndex index = new PgnIndex();
-        index.setVersion(PgnIndex.FORMAT_VERSION);
-        index.setFileHash("testhash");
-        index.setFileSize(1024);
-
-        GameIndexEntry entry = GameIndexEntry.builder()
-                .id(1)
-                .white("Player 1")
-                .black("Player 2")
-                .result("1-0")
-                .offset(0)
-                .length(100)
-                .deleted(false)
-                .build();
-        index.addEntry(entry);
-        index.refreshCache();
-        return index;
+    private GameDataSource createTestDataSource() throws IOException {
+        GameDataSource ds = mock(GameDataSource.class);
+        when(ds.supportsPaste()).thenReturn(true);
+        when(ds.readGames(anyList(), any())).thenReturn(List.of("1. e4 e5 *"));
+        when(ds.getActiveCount()).thenReturn(1);
+        when(ds.getGameCount()).thenReturn(1);
+        return ds;
     }
 
     private GameIndexEntry createTestEntry(int id, String white, String black) {
@@ -306,8 +296,10 @@ class PgnBrowserManagerTest {
             GameIndexEntry entry = createTestEntry(1, "Player", "Opponent");
             setClipboardContent(sourcePath, List.of(entry), List.of("1. e4 e5 *"));
 
+            GameDataSource targetSource = createTestDataSource();
             PgnFileBrowser targetBrowser = mock(PgnFileBrowser.class);
             when(targetBrowser.getPgnPath()).thenReturn(targetPath);
+            when(targetBrowser.getDataSource()).thenReturn(targetSource);
 
             // when
             boolean result = manager.canPaste(targetBrowser);

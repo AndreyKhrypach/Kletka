@@ -18,6 +18,8 @@
 
 package Khrypach.Andrey.chess.kletka.gui.book;
 
+import Khrypach.Andrey.chess.kletka.browser.GameDataSource;
+import Khrypach.Andrey.chess.kletka.browser.pgn.PgnFileDataSource;
 import Khrypach.Andrey.chess.kletka.gui.book.enums.Outcome;
 import Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys;
 import Khrypach.Andrey.chess.kletka.gui.languages.LanguageManager;
@@ -55,6 +57,10 @@ public final class MultiGameBookBuilder {
     private static final Logger log = LoggerFactory.getLogger(MultiGameBookBuilder.class);
     private static final LanguageManager lang = LanguageManager.getInstance();
 
+    private static final int RESULT_SKIPPED = 0;
+    private static final int RESULT_PROCESSED = 1;
+    private static final int RESULT_TRUNCATED = 2;
+
     private MultiGameBookBuilder() {}
 
     public record BuildResult(
@@ -68,6 +74,187 @@ public final class MultiGameBookBuilder {
         public boolean isEmpty() {
             return entriesWritten == 0;
         }
+    }
+
+    /**
+     * Универсальная точка входа: строит книгу из выбранных партий источника.
+     * PGN-файл — как раньше (по id через .klt-индекс); .kbf и прочее — через readGame.
+     */
+    public static BuildResult buildForSource(GameDataSource source,
+                                             Collection<GameIndexEntry> selected,
+                                             Path outputBook,
+                                             PgnToBookConverter.BuildOptions options,
+                                             BiConsumer<Double, String> progressCb) throws IOException {
+        if (source == null) {
+            throw new IllegalArgumentException("No data source");
+        }
+        if (selected == null || selected.isEmpty()) {
+            throw new IllegalArgumentException("No games selected");
+        }
+        if (selected.size() > PgnBrowserManager.MAX_MULTI_GAME_LOAD) {
+            throw new IllegalArgumentException(
+                    "Too many games: " + selected.size()
+                            + " (max " + PgnBrowserManager.MAX_MULTI_GAME_LOAD + ")");
+        }
+
+        if (source instanceof PgnFileDataSource) {
+            List<Integer> ids = new ArrayList<>(selected.size());
+            for (GameIndexEntry e : selected) {
+                if (e != null) ids.add(e.getId());
+            }
+            return build(source.getSourcePath(), ids, outputBook, options, progressCb);
+        }
+
+        return buildFromSource(source, selected, outputBook, options, progressCb);
+    }
+
+    /** Строит книгу, читая партии по одной через {@link GameDataSource#readGame}. */
+    private static BuildResult buildFromSource(GameDataSource source,
+                                               Collection<GameIndexEntry> selected,
+                                               Path outputBook,
+                                               PgnToBookConverter.BuildOptions options,
+                                               BiConsumer<Double, String> progressCb) throws IOException {
+        long start = System.currentTimeMillis();
+
+        List<GameIndexEntry> entries = new ArrayList<>(selected.size());
+        for (GameIndexEntry e : selected) {
+            if (e != null && !e.isDeleted()) entries.add(e);
+        }
+
+        int total = entries.size();
+        if (total == 0) {
+            return new BuildResult(0, 0, 0, 0, 0, System.currentTimeMillis() - start);
+        }
+
+        log.info("[MULTI-BOOK] Building from {}: selected={}, out={}",
+                source.getTitleTag(), total, outputBook.getFileName());
+
+        Map<Long, Map<String, int[]>> stats = new HashMap<>();
+        int processed = 0;
+        int skipped = 0;
+        int truncatedByRepetition = 0;
+        int done = 0;
+
+        for (GameIndexEntry entry : entries) {
+            String rawPgn = null;
+            try {
+                rawPgn = source.readGame(entry);
+            } catch (IOException ex) {
+                log.debug("[MULTI-BOOK] Read failed for id={}: {}", entry.getId(), ex.getMessage());
+            }
+
+            int rc = processOne(rawPgn, options, stats);
+            if (rc == RESULT_SKIPPED) {
+                skipped++;
+            } else {
+                processed++;
+                if (rc == RESULT_TRUNCATED) truncatedByRepetition++;
+            }
+
+            done++;
+            if (progressCb != null && done % 100 == 0) {
+                progressCb.accept((double) done / total,
+                        String.format(lang.get(LanguageKeys.BOOK_BUILD_PROCESSING), done, total));
+            }
+        }
+
+        List<PolyglotEntry> entriesOut = writeBook(stats, options, outputBook, progressCb);
+
+        long elapsed = System.currentTimeMillis() - start;
+        log.info("[MULTI-BOOK] Done from {}: requested={}, processed={}, skipped={}, truncated={}, entries={}, {} ms",
+                source.getTitleTag(), total, processed, skipped, truncatedByRepetition,
+                entriesOut.size(), elapsed);
+
+        return new BuildResult(total, processed, skipped, truncatedByRepetition,
+                entriesOut.size(), elapsed);
+    }
+
+    /**
+     * Разбирает одну партию и добавляет статистику в {@code stats}.
+     * @return RESULT_SKIPPED / RESULT_PROCESSED / RESULT_TRUNCATED
+     */
+    private static int processOne(String rawPgn,
+                                  PgnToBookConverter.BuildOptions options,
+                                  Map<Long, Map<String, int[]>> stats) {
+        if (rawPgn == null || rawPgn.isEmpty()) return RESULT_SKIPPED;
+
+        // SetUp/FEN пропускаем — книга исказится
+        if (rawPgn.contains("[SetUp \"1\"]")) return RESULT_SKIPPED;
+
+        Outcome winner = PgnToBookConverter.parseOutcome(rawPgn);
+        if (winner == Outcome.UNKNOWN) winner = Outcome.DRAW;
+
+        String body = PgnToBookConverter.extractBody(rawPgn);
+        List<String> sans = PgnToBookConverter.extractMainLineSans(body);
+        if (sans.isEmpty()) return RESULT_SKIPPED;
+
+        Board board = new Board();
+        Map<Long, Integer> positionCounts = new HashMap<>();
+        int ply = 0;
+        boolean truncated = false;
+
+        for (String san : sans) {
+            if (ply >= options.maxPly()) break;
+
+            Move move = PgnToBookConverter.sanToMove(board, san);
+            if (move == null) break;
+
+            long key = ZobristHasher.calculateWithoutCache(board);
+
+            int count = positionCounts.getOrDefault(key, 0);
+            if (count >= 2) {
+                truncated = true;
+                break;
+            }
+            positionCounts.put(key, count + 1);
+
+            String uci = moveToUci(move);
+            int[] counters = stats
+                    .computeIfAbsent(key, k -> new HashMap<>())
+                    .computeIfAbsent(uci, u -> new int[3]);
+
+            switch (winner) {
+                case WHITE_WIN -> {
+                    if (board.getSideToMove() == Side.WHITE) counters[0]++;
+                    else counters[1]++;
+                }
+                case BLACK_WIN -> {
+                    if (board.getSideToMove() == Side.BLACK) counters[0]++;
+                    else counters[1]++;
+                }
+                case DRAW -> counters[2]++;
+                default -> { /* UNKNOWN уже заменён на DRAW */ }
+            }
+
+            board.doMove(move);
+            ply++;
+        }
+
+        return truncated ? RESULT_TRUNCATED : RESULT_PROCESSED;
+    }
+
+    /** Сборка PolyglotEntry + запись файла (общий хвост для обоих источников). */
+    private static List<PolyglotEntry> writeBook(Map<Long, Map<String, int[]>> stats,
+                                                 PgnToBookConverter.BuildOptions options,
+                                                 Path outputBook,
+                                                 BiConsumer<Double, String> progressCb) throws IOException {
+        if (progressCb != null) {
+            progressCb.accept(0.90, lang.get(LanguageKeys.BOOK_BUILD_ASSEMBLING));
+        }
+
+        List<PolyglotEntry> entries = PgnToBookConverter.buildEntries(stats, options);
+
+        if (!entries.isEmpty()) {
+            if (progressCb != null) {
+                progressCb.accept(0.95, lang.get(LanguageKeys.BOOK_BUILD_WRITING));
+            }
+            PolyglotBookWriter.createBook(outputBook, entries);
+        }
+
+        if (progressCb != null) {
+            progressCb.accept(1.0, lang.get(LanguageKeys.BOOK_BUILD_DONE));
+        }
+        return entries;
     }
 
     /**
@@ -156,76 +343,9 @@ public final class MultiGameBookBuilder {
                         continue;
                     }
 
-                    String rawPgn = editor.readGame(fullEntry);
-                    if (rawPgn == null || rawPgn.isEmpty()) {
-                        skipped++;
-                        continue;
-                    }
-
-                    // SetUp/FEN пропускаем — книга исказится
-                    if (rawPgn.contains("[SetUp \"1\"]")) {
-                        skipped++;
-                        continue;
-                    }
-
-                    Outcome winner = PgnToBookConverter.parseOutcome(rawPgn);
-                    if (winner == Outcome.UNKNOWN) {
-                        winner = Outcome.DRAW;
-                    }
-
-                    String body = PgnToBookConverter.extractBody(rawPgn);
-                    List<String> sans = PgnToBookConverter.extractMainLineSans(body);
-
-                    if (sans.isEmpty()) {
-                        skipped++;
-                        continue;
-                    }
-
-                    // ========== СВОЙ ЦИКЛ С ПРОВЕРКОЙ ПОВТОРЕНИЙ ==========
-                    Board board = new Board();
-                    Map<Long, Integer> positionCounts = new HashMap<>();
-                    int ply = 0;
-                    boolean truncated = false;
-                    Outcome finalWinner = winner;   // для switch
-
-                    for (String san : sans) {
-                        if (ply >= options.maxPly()) break;
-
-                        Move move = PgnToBookConverter.sanToMove(board, san);
-                        if (move == null) break;
-
-                        long key = ZobristHasher.calculateWithoutCache(board);
-
-                        int count = positionCounts.getOrDefault(key, 0);
-                        if (count >= 2) {
-                            truncated = true;
-                            break;
-                        }
-                        positionCounts.put(key, count + 1);
-
-                        String uci = moveToUci(move);
-                        int[] counters = stats
-                                .computeIfAbsent(key, k -> new HashMap<>())
-                                .computeIfAbsent(uci, u -> new int[3]);
-
-                        switch (finalWinner) {
-                            case WHITE_WIN -> {
-                                if (board.getSideToMove() == Side.WHITE) counters[0]++;
-                                else counters[1]++;
-                            }
-                            case BLACK_WIN -> {
-                                if (board.getSideToMove() == Side.BLACK) counters[0]++;
-                                else counters[1]++;
-                            }
-                            case DRAW -> counters[2]++;
-                            default -> { /* UNKNOWN уже заменён на DRAW */ }
-                        }
-
-                        board.doMove(move);
-                        ply++;
-                    }
-
-                    if (truncated) truncatedByRepetition++;
+                    int rc = processOne(editor.readGame(fullEntry), options, stats);
+                    if (rc == RESULT_SKIPPED) skipped++;
+                    else if (rc == RESULT_TRUNCATED) truncatedByRepetition++;
 
                 } catch (Exception e) {
                     log.debug("[MULTI-BOOK] Failed to process game {}: {}",
@@ -241,24 +361,7 @@ public final class MultiGameBookBuilder {
             }
         }
 
-        if (progressCb != null) {
-            progressCb.accept(0.90, lang.get(LanguageKeys.BOOK_BUILD_ASSEMBLING));
-        }
-
-        // 4. Сборка PolyglotEntry (без записи)
-        List<PolyglotEntry> entries = PgnToBookConverter.buildEntries(stats, options);
-
-        // 5. Запись файла
-        if (!entries.isEmpty()) {
-            if (progressCb != null) {
-                progressCb.accept(0.95, lang.get(LanguageKeys.BOOK_BUILD_WRITING));
-            }
-            PolyglotBookWriter.createBook(outputBook, entries);
-        }
-
-        if (progressCb != null) {
-            progressCb.accept(1.0, lang.get(LanguageKeys.BOOK_BUILD_DONE));
-        }
+        List<PolyglotEntry> entries = writeBook(stats, options, outputBook, progressCb);
 
         long elapsed = System.currentTimeMillis() - start;
         log.debug("[MULTI-BOOK] Done: requested={}, processed={}, skipped={}, truncatedByRepetition={}, entries={}, elapsed={}ms",

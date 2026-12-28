@@ -83,9 +83,8 @@ public class PgnFilePreparer {
         boolean inGame = false;
 
         // ========== ОТКРЫВАЕМ ПОТОКИ ==========
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(Files.newInputStream(pgnPath), StandardCharsets.UTF_8),
-                BUFFER_SIZE);
+        try (BufferedReader reader = PgnEncodingConverter.openReader(pgnPath,
+                new BufferedInputStream(Files.newInputStream(pgnPath), BUFFER_SIZE));
              BufferedWriter writer = new BufferedWriter(
                      new OutputStreamWriter(Files.newOutputStream(tempPath), StandardCharsets.UTF_8),
                      BUFFER_SIZE)) {

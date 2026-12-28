@@ -39,7 +39,8 @@ public class EnLanguage implements Language {
         // File menu
         strings.put(LanguageKeys.MENU_FILE_NEW_GAME, "New Game");
         strings.put(LanguageKeys.MENU_FILE_SETUP_POSITION, "Setup Position...");
-        strings.put(LanguageKeys.MENU_FILE_OPEN_PGN, "Open PGN...");
+        strings.put(LanguageKeys.MENU_FILE_OPEN_PGN, "Open…");
+        strings.put(LanguageKeys.FILE_FILTER_BOOK, "Polyglot book (*.bin)");
         strings.put(LanguageKeys.MENU_FILE_SAVE_PGN, "Save PGN...");
         strings.put(LanguageKeys.MENU_FILE_EXIT, "Exit");
 
@@ -58,7 +59,7 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.MENU_DATABASE_SEARCH, "Search Database");
         strings.put(LanguageKeys.MENU_DATABASE_STATS, "Opening Statistics");
         strings.put(LanguageKeys.MENU_DATABASE_OPEN_LAST, "Open Last Database");
-        strings.put(LanguageKeys.MENU_DATABASE_IMPORT, "Import PGN");
+        strings.put(LanguageKeys.MENU_DATABASE_IMPORT, "Convert PGN to .kbf database…");
         strings.put(LanguageKeys.MENU_DATABASE_INFO, "Database Info");
 
         // === Database Messages ===
@@ -1179,6 +1180,8 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.PREFERENCES_SELECT_GAMES_DIR, "Select directory for saving games");
         strings.put(LanguageKeys.PREFERENCES_POSITIONS_DIRECTORY, "Positions directory");
         strings.put(LanguageKeys.PREFERENCES_SELECT_POSITIONS_DIR, "Select directory for saving positions");
+        strings.put(LanguageKeys.PREFERENCES_GIGABASE_DIRECTORY, "KletkaGigaBase folder");
+        strings.put(LanguageKeys.PREFERENCES_SELECT_GIGABASE_DIR, "Select KletkaGigaBase folder");
 
         // ======== Конвертация полиглот книги в пгн формат ========
         strings.put(LanguageKeys.MENU_BOOKS_SAVE_AS_PGN, "Save book as PGN…");
@@ -1212,6 +1215,80 @@ public class EnLanguage implements Language {
         strings.put(LanguageKeys.PGN_SEARCH_STATUS_FOUND, "Found %d of %d");
         strings.put(LanguageKeys.PGN_SEARCH_SORT_LABEL, "Sort: %s");
         strings.put(LanguageKeys.PGN_SEARCH_ACTIVE_FILTER, "Filter: %s");
+
+        strings.put(LanguageKeys.FILE_FILTER_PGN_BASE, "PGN / KBF base (*.pgn, *.kbf)");
+        strings.put(LanguageKeys.IMPORT_DIALOG_TITLE, "Select a PGN file to convert to .kbf");
+        strings.put(LanguageKeys.IMPORT_PROGRESS_TITLE, "Converting PGN to .kbf…");
+        strings.put(LanguageKeys.IMPORT_PROGRESS_STARTING, "Preparing…");
+        strings.put(LanguageKeys.IMPORT_PROGRESS_STATUS, "Games: %d, skipped: %d");
+        strings.put(LanguageKeys.IMPORT_PROGRESS_DETAIL, "%.0f%% | %.0f games/s | ETA: %s");
+        strings.put(LanguageKeys.IMPORT_SUCCESS_TITLE, "Conversion complete");
+        strings.put(LanguageKeys.IMPORT_SUCCESS,
+                "Converted games: %d (skipped %d)%nFile: %s%nSize: %.1f MB%nTime: %.1f s");
+        strings.put(LanguageKeys.IMPORT_CANCELLED, "Conversion cancelled");
+        strings.put(LanguageKeys.IMPORT_ERROR_TITLE, "Conversion error");
+        strings.put(LanguageKeys.IMPORT_ERROR, "Failed to convert: %s");
+        strings.put(LanguageKeys.IMPORT_OPEN_AFTER_TITLE, "Base created");
+        strings.put(LanguageKeys.IMPORT_OPEN_AFTER, "Open the created base \"%s\" in the browser?");
+        strings.put(LanguageKeys.IMPORT_AUTO_THRESHOLD,
+                "File %s is too large for PGN (%s) — converting to .kbf");
+        strings.put(LanguageKeys.IMPORT_PHASE_INDEXES, "Creating indexes…");
+        strings.put(LanguageKeys.IMPORT_PHASE_ANALYZE, "Analyzing database…");
+        strings.put(LanguageKeys.IMPORT_PHASE_VACUUM, "Compacting database…");
+
+        strings.put(LanguageKeys.MENU_DATABASE_OPEN_GIGABASE, "Open KletkaGigaBase");
+        strings.put(LanguageKeys.MENU_DATABASE_COMPRESS, "Compress database…");
+        strings.put(LanguageKeys.MENU_DATABASE_UNPACK, "Extract database…");
+        strings.put(LanguageKeys.FILE_FILTER_KBF, "Kletka database (*.kbf)");
+        strings.put(LanguageKeys.FILE_FILTER_KBA, "Kletka base archive (*.kba)");
+
+        strings.put(LanguageKeys.COMPRESS_DIALOG_TITLE, "Select a .kbf database to compress");
+        strings.put(LanguageKeys.COMPRESS_PROGRESS_TITLE, "Compressing database…");
+        strings.put(LanguageKeys.COMPRESS_PHASE_VACUUM, "Preparing database (VACUUM)…");
+        strings.put(LanguageKeys.COMPRESS_PHASE_COMPRESS, "正在用 zstd-%d 压缩…");
+        strings.put(LanguageKeys.COMPRESS_LEVEL_TITLE, "压缩级别");
+        strings.put(LanguageKeys.COMPRESS_LEVEL_HEADER, "文件: %s");
+        strings.put(LanguageKeys.COMPRESS_LEVEL_LABEL, "zstd 级别:");
+        strings.put(LanguageKeys.COMPRESS_LEVEL_HINT,
+                "19 — 快速 (~4–5 MB/s)，体积大 4–6%\n"
+                        + "22 — 最大 (~1.8 MB/s)，体积最小");
+        strings.put(LanguageKeys.COMPRESS_LEVEL_OK, "压缩");
+        strings.put(LanguageKeys.COMPRESS_PROGRESS_STATUS, "%.0f%%");
+        strings.put(LanguageKeys.COMPRESS_SUCCESS_TITLE, "Compression complete");
+        strings.put(LanguageKeys.COMPRESS_SUCCESS,
+                "Archive: %s (from %s after VACUUM)%nOriginal .kbf: %s (ratio ×%.2f)%nParts: %d%nFile: %s%nTime: %.1f s");
+        strings.put(LanguageKeys.COMPRESS_CANCELLED, "Compression cancelled");
+        strings.put(LanguageKeys.COMPRESS_ERROR_TITLE, "Compression error");
+        strings.put(LanguageKeys.COMPRESS_ERROR, "Failed to compress database: %s");
+        strings.put(LanguageKeys.COMPRESS_NO_SPACE_TITLE, "Not enough disk space");
+        strings.put(LanguageKeys.COMPRESS_NO_SPACE, "Required %s free space, available %s");
+        strings.put(LanguageKeys.COMPRESS_OVERWRITE_HEADER, "File already exists");
+        strings.put(LanguageKeys.COMPRESS_OVERWRITE_CONTENT, "Overwrite %s?");
+
+        strings.put(LanguageKeys.UNPACK_DIALOG_TITLE, "Select a .kba archive");
+        strings.put(LanguageKeys.UNPACK_PROGRESS_TITLE, "Extracting database…");
+        strings.put(LanguageKeys.UNPACK_PHASE_UNPACK, "Decompressing zstd…");
+        strings.put(LanguageKeys.UNPACK_PROGRESS_STATUS, "%.0f%%");
+        strings.put(LanguageKeys.UNPACK_SUCCESS_TITLE, "Extraction complete");
+        strings.put(LanguageKeys.UNPACK_SUCCESS, "Database: %s%nFile: %s%nTime: %.1f s");
+        strings.put(LanguageKeys.UNPACK_CANCELLED, "Extraction cancelled");
+        strings.put(LanguageKeys.UNPACK_ERROR_TITLE, "Extraction error");
+        strings.put(LanguageKeys.UNPACK_ERROR, "Failed to extract database: %s");
+        strings.put(LanguageKeys.UNPACK_OPEN_AFTER_TITLE, "Open database?");
+        strings.put(LanguageKeys.UNPACK_OPEN_AFTER, "Open %s in browser?");
+
+        strings.put(LanguageKeys.GIGABASE_NOT_FOUND_TITLE, "KletkaGigaBase not found");
+        strings.put(LanguageKeys.GIGABASE_NOT_FOUND,
+                "No .kbf file in folder:%n%s%n%nPut KletkaGigaBase*.kbf into this folder (or change it in preferences).");
+
+        strings.put(LanguageKeys.IMPORT_PHASE_INDEXES_ITEM, "Index %d of %d: %s");
+        strings.put(LanguageKeys.IMPORT_PHASE_INDEXES_ETA, "≈ %d min %02d s left");
+
+        strings.put(LanguageKeys.IMPORT_EXISTS_TITLE, "Database already exists");
+        strings.put(LanguageKeys.IMPORT_EXISTS,
+                "File %s already exists.%nRename, delete or move it, then repeat the conversion.");
+        strings.put(LanguageKeys.GIGABASE_CHOOSE_FOLDER, "Locate the database folder now?");
+        strings.put(LanguageKeys.GIGABASE_CHOOSE_BUTTON, "Choose folder…");
     }
 
     private static StringBuilder createShortcutsContent() {
@@ -1221,17 +1298,15 @@ public class EnLanguage implements Language {
         shortcutsContent.append("═══════════════════════════════════════\n");
         shortcutsContent.append("📁 File:\n");
         shortcutsContent.append("  Ctrl+N - New game\n");
-        shortcutsContent.append("  Ctrl+O - Open PGN\n");
+        shortcutsContent.append("  Ctrl+O - Open (PGN / KBF / Polyglot .bin / archive .kba)\n");
         shortcutsContent.append("  Ctrl+S - Save PGN\n");
-        shortcutsContent.append("  Ctrl+E - Export current game\n");
-        shortcutsContent.append("  Save Current Position to PGN\n");
-        shortcutsContent.append("  Ctrl+Shift+V - Import from clipboard\n");
+        shortcutsContent.append("  Ctrl+Shift+E - Save current position to PGN\n");
         shortcutsContent.append("  Ctrl+P - Set up position\n");
         shortcutsContent.append("  Alt+F4 - Exit\n");
 
         // 📝 Edit
         shortcutsContent.append("\n📝 Edit:\n");
-        shortcutsContent.append("  Ctrl+Shift+P - Копировать позицию\n");
+        shortcutsContent.append("  Ctrl+Shift+P - Copy position\n");
         shortcutsContent.append("  Ctrl+Z - Undo marker\n");
         shortcutsContent.append("  Ctrl+Y - Redo marker\n");
         shortcutsContent.append("  Ctrl+Alt+E - Remove comments in PGN file\n");
@@ -1277,9 +1352,8 @@ public class EnLanguage implements Language {
 
         // 🗄️ Database
         shortcutsContent.append("\n🗄️ Database:\n");
-        shortcutsContent.append("  Ctrl+D - Connect to database\n");
-        shortcutsContent.append("  Ctrl+I - Import to database\n");
-        shortcutsContent.append("  Ctrl+Shift+F - Search database\n");
+        shortcutsContent.append("  Ctrl+I - Convert PGN to .kbf database\n");
+        shortcutsContent.append("  Ctrl+G - Open KletkaGigaBase\n");
 
         // 🪟 Windows
         shortcutsContent.append("\n🪟 Windows:\n");

@@ -39,7 +39,8 @@ public class RuLanguage implements Language {
         // Пункты меню File
         strings.put(LanguageKeys.MENU_FILE_NEW_GAME, "Новая партия");
         strings.put(LanguageKeys.MENU_FILE_SETUP_POSITION, "Расставить позицию...");
-        strings.put(LanguageKeys.MENU_FILE_OPEN_PGN, "Открыть PGN...");
+        strings.put(LanguageKeys.MENU_FILE_OPEN_PGN, "Открыть…");
+        strings.put(LanguageKeys.FILE_FILTER_BOOK, "Книга Polyglot (*.bin)");
         strings.put(LanguageKeys.MENU_FILE_SAVE_PGN, "Сохранить PGN...");
         strings.put(LanguageKeys.MENU_FILE_EXIT, "Выход");
 
@@ -77,7 +78,7 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.MENU_DATABASE_SEARCH, "Поиск по базе");
         strings.put(LanguageKeys.MENU_DATABASE_STATS, "Статистика дебютов");
         strings.put(LanguageKeys.MENU_DATABASE_OPEN_LAST, "Открыть последнюю базу");
-        strings.put(LanguageKeys.MENU_DATABASE_IMPORT, "Импортировать PGN");
+        strings.put(LanguageKeys.MENU_DATABASE_IMPORT, "Конвертировать PGN в базу .kbf…");
         strings.put(LanguageKeys.MENU_DATABASE_INFO, "Информация о базе");
 
         // === Сообщения базы данных ===
@@ -1179,6 +1180,8 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.PREFERENCES_SELECT_GAMES_DIR, "Выберите папку для сохранения партий");
         strings.put(LanguageKeys.PREFERENCES_POSITIONS_DIRECTORY, "Папка позиций");
         strings.put(LanguageKeys.PREFERENCES_SELECT_POSITIONS_DIR, "Выберите папку для сохранения позиций");
+        strings.put(LanguageKeys.PREFERENCES_GIGABASE_DIRECTORY, "Папка KletkaGigaBase");
+        strings.put(LanguageKeys.PREFERENCES_SELECT_GIGABASE_DIR, "Выберите папку KletkaGigaBase");
 
         // ======== Конвертация полиглот книги в пгн формат ========
         strings.put(LanguageKeys.MENU_BOOKS_SAVE_AS_PGN, "Сохранить книгу как PGN…");
@@ -1213,6 +1216,82 @@ public class RuLanguage implements Language {
         strings.put(LanguageKeys.PGN_SEARCH_STATUS_FOUND, "Найдено %d из %d");
         strings.put(LanguageKeys.PGN_SEARCH_SORT_LABEL, "Сортировка: %s");
         strings.put(LanguageKeys.PGN_SEARCH_ACTIVE_FILTER, "Фильтр: %s");
+
+        strings.put(LanguageKeys.FILE_FILTER_PGN_BASE, "PGN / база KBF (*.pgn, *.kbf)");
+        strings.put(LanguageKeys.IMPORT_DIALOG_TITLE, "Выберите PGN-файл для конвертации в .kbf");
+        strings.put(LanguageKeys.IMPORT_PROGRESS_TITLE, "Конвертация PGN в .kbf…");
+        strings.put(LanguageKeys.IMPORT_PROGRESS_STARTING, "Подготовка…");
+        strings.put(LanguageKeys.IMPORT_PROGRESS_STATUS, "Партий: %d, пропущено: %d");
+        strings.put(LanguageKeys.IMPORT_PROGRESS_DETAIL, "%.0f%% | %.0f партий/с | осталось: %s");
+        strings.put(LanguageKeys.IMPORT_SUCCESS_TITLE, "Конвертация завершена");
+        strings.put(LanguageKeys.IMPORT_SUCCESS,
+                "Конвертировано партий: %d (пропущено %d)%nФайл: %s%nРазмер: %.1f МБ%nВремя: %.1f с");
+        strings.put(LanguageKeys.IMPORT_CANCELLED, "Конвертация отменена");
+        strings.put(LanguageKeys.IMPORT_ERROR_TITLE, "Ошибка конвертации");
+        strings.put(LanguageKeys.IMPORT_ERROR, "Не удалось конвертировать: %s");
+        strings.put(LanguageKeys.IMPORT_OPEN_AFTER_TITLE, "База создана");
+        strings.put(LanguageKeys.IMPORT_OPEN_AFTER, "Открыть созданную базу «%s» в браузере?");
+        strings.put(LanguageKeys.IMPORT_AUTO_THRESHOLD,
+                "Файл %s слишком большой для PGN (%s) — конвертируем в .kbf");
+        strings.put(LanguageKeys.IMPORT_PHASE_INDEXES, "Создание индексов…");
+        strings.put(LanguageKeys.IMPORT_PHASE_ANALYZE, "Анализ базы…");
+        strings.put(LanguageKeys.IMPORT_PHASE_VACUUM, "Сжатие базы…");
+
+        strings.put(LanguageKeys.MENU_DATABASE_OPEN_GIGABASE, "Открыть KletkaGigaBase");
+        strings.put(LanguageKeys.MENU_DATABASE_COMPRESS, "Сжать базу данных…");
+        strings.put(LanguageKeys.MENU_DATABASE_UNPACK, "Распаковать базу…");
+        strings.put(LanguageKeys.FILE_FILTER_KBF, "База Kletka (*.kbf)");
+        strings.put(LanguageKeys.FILE_FILTER_KBA, "Архив базы Kletka (*.kba)");
+
+        strings.put(LanguageKeys.COMPRESS_DIALOG_TITLE, "Выберите базу .kbf для сжатия");
+        strings.put(LanguageKeys.COMPRESS_PROGRESS_TITLE, "Сжатие базы…");
+        strings.put(LanguageKeys.COMPRESS_PHASE_VACUUM, "Подготовка базы (VACUUM)…");
+        strings.put(LanguageKeys.COMPRESS_PHASE_COMPRESS, "Сжатие zstd-%d…");
+        strings.put(LanguageKeys.COMPRESS_LEVEL_TITLE, "Уровень сжатия");
+        strings.put(LanguageKeys.COMPRESS_LEVEL_HEADER, "Файл: %s");
+        strings.put(LanguageKeys.COMPRESS_LEVEL_LABEL, "Уровень zstd:");
+        strings.put(LanguageKeys.COMPRESS_LEVEL_HINT,
+                "19 — быстро (~4–5 МБ/с), размер на 4–6 % больше\n"
+                        + "22 — максимум (~1.8 МБ/с), минимальный размер");
+        strings.put(LanguageKeys.COMPRESS_LEVEL_OK, "Сжать");
+        strings.put(LanguageKeys.COMPRESS_PROGRESS_STATUS, "%.0f%%");
+        strings.put(LanguageKeys.COMPRESS_SUCCESS_TITLE, "Сжатие завершено");
+        strings.put(LanguageKeys.COMPRESS_SUCCESS,
+                "Архив: %s (из %s после VACUUM)%nИсходный .kbf: %s (сжатие ×%.2f)%nЧастей: %d%nФайл: %s%nВремя: %.1f с");
+        strings.put(LanguageKeys.COMPRESS_CANCELLED, "Сжатие отменено");
+        strings.put(LanguageKeys.COMPRESS_ERROR_TITLE, "Ошибка сжатия");
+        strings.put(LanguageKeys.COMPRESS_ERROR, "Не удалось сжать базу: %s");
+        strings.put(LanguageKeys.COMPRESS_NO_SPACE_TITLE, "Недостаточно места на диске");
+        strings.put(LanguageKeys.COMPRESS_NO_SPACE,
+                "Требуется %s свободного места, доступно %s");
+        strings.put(LanguageKeys.COMPRESS_OVERWRITE_HEADER, "Файл уже существует");
+        strings.put(LanguageKeys.COMPRESS_OVERWRITE_CONTENT,
+                "Перезаписать %s?");
+
+        strings.put(LanguageKeys.UNPACK_DIALOG_TITLE, "Выберите архив .kba");
+        strings.put(LanguageKeys.UNPACK_PROGRESS_TITLE, "Распаковка базы…");
+        strings.put(LanguageKeys.UNPACK_PHASE_UNPACK, "Распаковка zstd…");
+        strings.put(LanguageKeys.UNPACK_PROGRESS_STATUS, "%.0f%%");
+        strings.put(LanguageKeys.UNPACK_SUCCESS_TITLE, "Распаковка завершена");
+        strings.put(LanguageKeys.UNPACK_SUCCESS, "База: %s%nФайл: %s%nВремя: %.1f с");
+        strings.put(LanguageKeys.UNPACK_CANCELLED, "Распаковка отменена");
+        strings.put(LanguageKeys.UNPACK_ERROR_TITLE, "Ошибка распаковки");
+        strings.put(LanguageKeys.UNPACK_ERROR, "Не удалось распаковать базу: %s");
+        strings.put(LanguageKeys.UNPACK_OPEN_AFTER_TITLE, "Открыть базу?");
+        strings.put(LanguageKeys.UNPACK_OPEN_AFTER, "Открыть %s в браузере?");
+
+        strings.put(LanguageKeys.GIGABASE_NOT_FOUND_TITLE, "KletkaGigaBase не найдена");
+        strings.put(LanguageKeys.GIGABASE_NOT_FOUND,
+                "В папке нет файла .kbf:%n%s%n%nПоместите базу KletkaGigaBase*.kbf в эту папку (или укажите другую в настройках).");
+
+        strings.put(LanguageKeys.IMPORT_PHASE_INDEXES_ITEM, "Индекс %d из %d: %s");
+        strings.put(LanguageKeys.IMPORT_PHASE_INDEXES_ETA, "Осталось ≈ %d мин %02d с");
+
+        strings.put(LanguageKeys.IMPORT_EXISTS_TITLE, "База уже существует");
+        strings.put(LanguageKeys.IMPORT_EXISTS,
+                "Файл %s уже существует.%nПереименуйте, удалите или переместите его и повторите конвертацию.");
+        strings.put(LanguageKeys.GIGABASE_CHOOSE_FOLDER, "Указать папку с базой сейчас?");
+        strings.put(LanguageKeys.GIGABASE_CHOOSE_BUTTON, "Указать папку…");
     }
 
     private static StringBuilder createShortcutsContent() {
@@ -1222,11 +1301,9 @@ public class RuLanguage implements Language {
         shortcutsContent.append("═══════════════════════════════════════\n");
         shortcutsContent.append("📁 Файл:\n");
         shortcutsContent.append("  Ctrl+N - Новая партия\n");
-        shortcutsContent.append("  Ctrl+O - Открыть PGN\n");
+        shortcutsContent.append("  Ctrl+O - Открыть (PGN / KBF / книга .bin / архив .kba)\n");
         shortcutsContent.append("  Ctrl+S - Сохранить PGN\n");
-        shortcutsContent.append("  Ctrl+E - Экспорт текущей партии\n");
         shortcutsContent.append("  Ctrl+Shift+E - Сохранение текущей позиции в Pgn\n");
-        shortcutsContent.append("  Ctrl+Shift+V - Импорт из буфера обмена\n");
         shortcutsContent.append("  Ctrl+P - Расстановка позиции\n");
         shortcutsContent.append("  Alt+F4 - Выход\n");
 
@@ -1278,9 +1355,8 @@ public class RuLanguage implements Language {
 
         // 🗄️ База данных
         shortcutsContent.append("\n🗄️ База данных:\n");
-        shortcutsContent.append("  Ctrl+D - Подключиться к БД\n");
-        shortcutsContent.append("  Ctrl+I - Импорт в БД\n");
-        shortcutsContent.append("  Ctrl+Shift+F - Поиск в БД\n");
+        shortcutsContent.append("  Ctrl+I - Конвертировать PGN в базу .kbf\n");
+        shortcutsContent.append("  Ctrl+G - Открыть KletkaGigaBase\n");
 
         // 🪟 Окна
         shortcutsContent.append("\n🪟 Окна:\n");

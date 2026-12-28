@@ -18,12 +18,18 @@
 
 package Khrypach.Andrey.chess.kletka.gui.book;
 
+import Khrypach.Andrey.chess.kletka.browser.kbf.SqliteDataSource;
 import Khrypach.Andrey.chess.kletka.gui.settings.AppPreferences;
+import Khrypach.Andrey.chess.kletka.kbf.KbfMeta;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnIndexingFacade;
 import Khrypach.Andrey.chess.kletka.pgn.index.manager.PgnBrowserManager;
+import Khrypach.Andrey.chess.kletka.pgn.index.model.GameIndexEntry;
+import Khrypach.Andrey.chess.kletka.pgn.index.search.SearchCriteria;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -31,6 +37,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MultiGameBookBuilderTest {
@@ -297,6 +304,52 @@ class MultiGameBookBuilderTest {
         try (parser) {
             parser.open(outputBook);
             assertTrue(parser.getTotalEntries() > 0);
+        }
+    }
+
+    @Test
+    @DisplayName("Две партии из .kbf дают непустую Polyglot-книгу")
+    void shouldBuildFromKbf(@TempDir Path dir) throws IOException {
+        Path kbf = dir.resolve("mini.kbf");
+        try (SqliteDataSource ds = SqliteDataSource.create(kbf, KbfMeta.defaultMeta("2.0.0", "mini"))) {
+            ds.appendGame("[Event \"Cup\"]\n[White \"A\"]\n[Black \"B\"]\n[Result \"1-0\"]\n\n1. e4 e5 2. Nf3 Nc6 1-0\n");
+            ds.appendGame("[Event \"Cup\"]\n[White \"C\"]\n[Black \"D\"]\n[Result \"0-1\"]\n\n1. e4 c5 2. Nf3 d6 0-1\n");
+
+            List<GameIndexEntry> all = ds.query(SearchCriteria.empty(), 0, 10);
+            Path book = dir.resolve("mini.MultiGames");
+
+            var r = MultiGameBookBuilder.buildForSource(
+                    ds, all, book,
+                    PgnToBookConverter.BuildOptions.forMultiGame(), null);
+
+            assertThat(r.gamesRequested()).isEqualTo(2);
+            assertThat(r.gamesProcessed()).isEqualTo(2);
+            assertThat(r.gamesSkipped()).isZero();
+            assertThat(r.entriesWritten()).isGreaterThan(0);
+            assertThat(Files.exists(book)).isTrue();
+
+            // стартовая позиция книги — 1. e4 (обе партии)
+            var parser = new PolyglotBookParser();
+            parser.open(book);
+            assertThat(parser.getTotalEntries()).isEqualTo(r.entriesWritten());
+            parser.close();
+        }
+    }
+
+    @Test
+    @DisplayName("Партия с SetUp/FEN пропускается")
+    void shouldSkipSetUpGames(@TempDir Path dir) throws IOException {
+        Path kbf = dir.resolve("fen.kbf");
+        try (SqliteDataSource ds = SqliteDataSource.create(kbf, KbfMeta.defaultMeta("2.0.0", "fen"))) {
+            ds.appendGame("[Event \"Cup\"]\n[White \"A\"]\n[Black \"B\"]\n[Result \"1-0\"]\n"
+                    + "[SetUp \"1\"]\n[FEN \"4k3/8/8/8/8/8/4P3/4K3 w - - 0 1\"]\n\n1. e4 1-0\n");
+
+            var all = ds.query(SearchCriteria.empty(), 0, 10);
+            var r = MultiGameBookBuilder.buildForSource(ds, all, dir.resolve("fen.bin"),
+                    PgnToBookConverter.BuildOptions.forMultiGame(), null);
+
+            assertThat(r.gamesSkipped()).isEqualTo(1);
+            assertThat(r.entriesWritten()).isZero();
         }
     }
 }

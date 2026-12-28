@@ -20,13 +20,11 @@
 
 package Khrypach.Andrey.chess.kletka.pgn.index.manager;
 
+import Khrypach.Andrey.chess.kletka.browser.GameDataSource;
+import Khrypach.Andrey.chess.kletka.browser.GameDataSourceFactory;
 import Khrypach.Andrey.chess.kletka.database.model.GameData;
 import Khrypach.Andrey.chess.kletka.gui.languages.LanguageManager;
-import Khrypach.Andrey.chess.kletka.pgn.index.PgnFileEditor;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.GameIndexEntry;
-import Khrypach.Andrey.chess.kletka.pgn.index.model.PgnIndex;
-import Khrypach.Andrey.chess.kletka.pgn.index.operation.BatchOperationResult;
-import Khrypach.Andrey.chess.kletka.pgn.index.operation.PgnBatchOperation;
 import Khrypach.Andrey.chess.kletka.pgn.index.ui.PgnFileBrowser;
 import Khrypach.Andrey.chess.kletka.pgn.index.ui.ProgressDialog;
 import javafx.application.Platform;
@@ -38,6 +36,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Consumer;
@@ -75,7 +74,7 @@ public class PgnBrowserManager {
 
     /**
      * -- GETTER --
-     *  Получает содержимое буфера
+     * Получает содержимое буфера
      */
     // === Буфер обмена ===
     @Getter
@@ -94,10 +93,19 @@ public class PgnBrowserManager {
 
     // ========== ОТКРЫТИЕ БРАУЗЕРА ==========
 
+    public PgnFileBrowser openBrowser(Path pgnPath, Consumer<GameData> onGameSelected) {
+        try {
+            return openBrowser(GameDataSourceFactory.open(pgnPath), onGameSelected);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     /**
      * Открывает новый браузер для указанного PGN файла.
      */
-    public PgnFileBrowser openBrowser(Path pgnPath, Consumer<GameData> onGameSelected) {
+    public PgnFileBrowser openBrowser(GameDataSource source, Consumer<GameData> onGameSelected) {
+        Path pgnPath = source.getSourcePath();
         log.info("Opening browser for: {}", pgnPath);
 
         // 1. Проверяем, не открыт ли уже этот файл
@@ -117,12 +125,13 @@ public class PgnBrowserManager {
 
         // 3. Создаем новый браузер с owner
         boolean isFirst = browsers.isEmpty();
-        PgnFileBrowser browser = new PgnFileBrowser(pgnPath, ownerStage);
+        PgnFileBrowser browser = new PgnFileBrowser(source, ownerStage);
 
-        // 4. Устанавливаем callback для авто-загрузки
+        // 4. Автозагрузка первой партии — ТОЛЬКО для первого браузера и ТОЛЬКО один раз
         if (isFirst) {
             browser.setOnDataLoaded(() -> {
-                log.debug("First browser data loaded, loading first game...");
+                browser.setOnDataLoaded(null);   // снимаем сразу: следующие refresh() партию не грузят
+                log.debug("First browser data loaded, loading first game (once)...");
                 browser.loadFirstGame();
             });
         }
@@ -313,20 +322,7 @@ public class PgnBrowserManager {
                 return;
             }
 
-            List<String> pgnContents = new ArrayList<>();
-            try (PgnFileEditor editor = new PgnFileEditor(
-                    sourceBrowser.getPgnPath(), sourceBrowser.getCurrentIndex())) {
-                for (GameIndexEntry entry : activeEntries) {
-                    try {
-                        String pgn = editor.readGame(entry);
-                        if (pgn != null && !pgn.isEmpty()) {
-                            pgnContents.add(pgn);
-                        }
-                    } catch (Exception e) {
-                        log.error("Failed to read game {}: {}", entry.getId(), e.getMessage());
-                    }
-                }
-            }
+            List<String> pgnContents = sourceBrowser.getDataSource().readGames(activeEntries, null);
 
             if (pgnContents.isEmpty()) {
                 log.warn("No PGN content read for copying");
@@ -360,42 +356,27 @@ public class PgnBrowserManager {
             log.warn("Cannot copy empty list");
             return;
         }
-
         if (entries.size() > MAX_COPY_GAMES) {
-            throw new IllegalArgumentException(
-                    String.format(lang.get(PGN_BROWSER_COPY_LIMIT), MAX_COPY_GAMES)
-            );
+            throw new IllegalArgumentException(String.format(lang.get(PGN_BROWSER_COPY_LIMIT), MAX_COPY_GAMES));
         }
 
-        int total = entries.size();
-        boolean showProgress = total > 100;
+        final int total = entries.size();
+        progressDialog.updateProgress(0, lang.get(PGN_BROWSER_COPY_PREPARING),
+                String.format(lang.get(PGN_BROWSER_COPY_TOTAL), total));
 
-        if (showProgress) {
-            progressDialog.updateProgress(0, lang.get(PGN_BROWSER_COPY_PREPARING),
-                    String.format(lang.get(PGN_BROWSER_COPY_TOTAL), total));
-        }
+        List<String> pgnContents = sourceBrowser.getDataSource().readGames(entries, done ->
+                progressDialog.updateProgress((double) done / total,
+                        lang.get(PGN_BROWSER_COPY_PREPARING),
+                        String.format(lang.get(PGN_BROWSER_COPY_TOTAL), done)));
 
-        // Собираем записи в буфер
-        clipboardContent = new ClipboardContent(
-                sourceBrowser.getPgnPath(),
-                new ArrayList<>(entries),
-                entries.size(),
-                System.currentTimeMillis()
-        );
+        clipboardContent = new ClipboardContent(sourceBrowser.getPgnPath(), new ArrayList<>(entries), pgnContents);
 
-        if (showProgress) {
-            progressDialog.updateProgress(1.0,
-                    String.format(lang.get(PGN_BROWSER_COPY_COMPLETE), total),
-                    String.format(lang.get(PGN_BROWSER_COPY_SOURCE), sourceBrowser.getPgnPath().getFileName()));
-            // Задержка, чтобы пользователь увидел завершение
-            Thread.sleep(500);
-            progressDialog.close();
-        }
+        progressDialog.updateProgress(1.0,
+                String.format(lang.get(PGN_BROWSER_COPY_COMPLETE), pgnContents.size()),
+                String.format(lang.get(PGN_BROWSER_COPY_SOURCE), sourceBrowser.getPgnPath().getFileName()));
+        Thread.sleep(500);
+        progressDialog.close();
 
-        log.debug("Copied {} games (big amount)from {}", entries.size(),
-                sourceBrowser.getPgnPath().getFileName());
-
-        // Обновляем состояние кнопок во всех браузерах
         updateAllPasteButtons();
     }
 
@@ -417,7 +398,13 @@ public class PgnBrowserManager {
         }
 
         // Проверяем, существует ли исходный файл
-        return java.nio.file.Files.exists(clipboardContent.sourceFile());
+        if (!java.nio.file.Files.exists(clipboardContent.sourceFile())) {
+            return false;
+        }
+
+        // Целевой источник должен поддерживать вставку (.kbf — нет)
+        GameDataSource targetSource = targetBrowser.getDataSource();
+        return targetSource != null && targetSource.supportsPaste();
     }
 
     /**
@@ -428,34 +415,17 @@ public class PgnBrowserManager {
             log.warn("pasteGames: invalid parameters");
             return 0;
         }
-
         try {
             List<String> activePgns = content.pgnContents().stream()
                     .filter(pgn -> pgn != null && !pgn.isEmpty())
-                    .collect(Collectors.toList());
-
+                    .toList();
             if (activePgns.isEmpty()) {
                 log.warn("No valid PGN content to paste");
                 return 0;
             }
 
-            PgnBatchOperation batchOp = new PgnBatchOperation(
-                    targetBrowser.getPgnPath(),
-                    targetBrowser.getCurrentIndex()
-            );
-
-            BatchOperationResult result = batchOp.pasteGamesBatch(activePgns, null);
-
-            // ========== ОБНОВЛЯЕМ ИНДЕКС В БРАУЗЕРЕ ==========
-            PgnIndex updatedIndex = batchOp.getIndex();
-            if (updatedIndex != null) {
-                targetBrowser.setCurrentIndex(updatedIndex);
-                log.info("Index updated after paste: {} active entries",
-                        updatedIndex.getActiveCount());
-            }
-
-            log.info("Pasted {} games", result.successful());
-            return result.successful();
+            targetBrowser.getDataSource().pasteGames(activePgns, null);
+            return activePgns.size();
 
         } catch (Exception e) {
             log.error("Failed to paste games", e);
@@ -492,114 +462,38 @@ public class PgnBrowserManager {
 
         log.info("Pasting {} games into {}", total, targetPath.getFileName());
 
-        PgnIndex targetIndex = targetBrowser.getCurrentIndex();
-        if (targetIndex == null) {
-            throw new IllegalStateException(
-                    String.format(lang.get(PGN_BROWSER_NO_INDEX), targetPath)
-            );
+        List<String> pgnContents = content.pgnContents().stream()
+                .filter(p -> p != null && !p.isEmpty())
+                .toList();
+
+        if (pgnContents.isEmpty()) {
+            throw new IllegalStateException(lang.get(PGN_BROWSER_MSG_CLIPBOARD_EMPTY));
         }
 
-        // ========== ИСПОЛЬЗУЕМ BATCH ОПЕРАЦИЮ ==========
-        PgnBatchOperation batchOp = new PgnBatchOperation(targetPath, targetIndex);
-
-        // Собираем все PGN содержимое в список
-        List<String> pgnContents = new ArrayList<>(total);
-
-        try (PgnFileEditor sourceEditor = new PgnFileEditor(content.sourceFile(), null)) {
-            // Читаем все партии из исходного файла
+        final int[] inserted = {0};
+        targetBrowser.getDataSource().pasteGames(pgnContents, done -> {
             if (showProgress) {
-                progressDialog.updateProgress(0.1,
-                        lang.get(PGN_BROWSER_PASTE_READING),
-                        String.format(lang.get(PGN_BROWSER_PASTE_READING_PROGRESS), 0, total));
+                Platform.runLater(() -> progressDialog.updateProgress(
+                        0.4 + 0.6 * done / pgnContents.size(),
+                        String.format(lang.get(PGN_BROWSER_PASTE_PROGRESS), done, pgnContents.size()),
+                        String.format(lang.get(PGN_BROWSER_PASTE_ADDED), done)));
             }
+        });
+        inserted[0] = pgnContents.size();
 
-            int readCount = 0;
-            for (GameIndexEntry entry : content.entries()) {
-                try {
-                    String pgnContent = sourceEditor.readGame(entry);
-                    pgnContents.add(pgnContent);
-                    readCount++;
+        Platform.runLater(targetBrowser::refresh);
 
-                    if (showProgress && readCount % 100 == 0) {
-                        double progress = 0.1 + (0.3 * (double) readCount / total);
-                        progressDialog.updateProgress(progress,
-                                String.format(lang.get(PGN_BROWSER_PASTE_PROGRESS), readCount, total),
-                                String.format(lang.get(PGN_BROWSER_PASTE_ADDED), readCount));
-                    }
-                } catch (IOException e) {
-                    if (e.getMessage().contains("No space left on device") ||
-                            e.getMessage().contains("Not enough space")) {
-                        throw new IOException(
-                                String.format(lang.get(PGN_BROWSER_DISK_SPACE_INSUFFICIENT), readCount)
-                        );
-                    }
-                    throw e;
-                }
-            }
-
-            if (showProgress) {
-                progressDialog.updateProgress(0.4,
-                        lang.get(PGN_BROWSER_PASTE_WRITING),
-                        String.format(lang.get(PGN_BROWSER_PASTE_TOTAL), total));
-            }
-
-            // ========== ПАКЕТНАЯ ВСТАВКА ==========
-            BatchOperationResult result = batchOp.pasteGamesBatch(pgnContents, processed -> {
-                if (showProgress) {
-                    double progress = 0.4 + (0.6 * (double) processed / total);
-                    Platform.runLater(() -> progressDialog.updateProgress(progress,
-                            String.format(lang.get(PGN_BROWSER_PASTE_PROGRESS), processed, total),
-                            String.format(lang.get(PGN_BROWSER_PASTE_ADDED), processed)));
-                }
-            });
-
-            // ========== ОБНОВЛЯЕМ ИНДЕКС В БРАУЗЕРЕ ==========
-            PgnIndex updatedIndex = batchOp.getIndex();
-            if (updatedIndex != null) {
-                targetBrowser.setCurrentIndex(updatedIndex);
-                log.info("Index updated after batch paste: {} active entries",
-                        updatedIndex.getActiveCount());
-            }
-
-            // ========== ОБНОВЛЕНИЕ UI ==========
-            if (result.successful() > 0) {
-                // Индекс уже сохранен в batchOp, просто обновляем кэш
-                targetIndex.refreshCache();
-                Platform.runLater(targetBrowser::refresh);
-            }
-
-            if (showProgress) {
-                progressDialog.updateProgress(1.0,
-                        String.format(lang.get(PGN_BROWSER_PASTE_COMPLETE), result.successful()),
-                        String.format(lang.get(PGN_BROWSER_PASTE_TARGET), targetPath.getFileName()));
-                Thread.sleep(500);
-                progressDialog.close();
-            }
-
-            clearClipboard();
-            log.info("Successfully pasted {} games (batch)", result.successful());
-
-            // Если были ошибки - бросаем исключение с деталями
-            if (!result.isComplete()) {
-                throw new IOException(String.format(lang.get(PGN_BROWSER_PASTE_PARTIAL),
-                        result.successful(), result.totalRequested(), result.failed()));
-            }
-
-            return result.successful();
-
-        } catch (Exception e) {
-            String errorMessage = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-            if (!errorMessage.contains(lang.get(PGN_BROWSER_DISK_SPACE_ERROR))) {
-                errorMessage = String.format(lang.get(PGN_BROWSER_PASTE_INTERRUPTED),
-                        pgnContents.size(), e.getMessage());
-            }
-
-            if (progressDialog != null) {
-                progressDialog.close();
-            }
-
-            throw new IOException(errorMessage);
+        if (showProgress) {
+            progressDialog.updateProgress(1.0,
+                    String.format(lang.get(PGN_BROWSER_PASTE_COMPLETE), inserted[0]),
+                    String.format(lang.get(PGN_BROWSER_PASTE_TARGET), targetPath.getFileName()));
+            Thread.sleep(500);
+            progressDialog.close();
         }
+
+        clearClipboard();
+        log.info("Successfully pasted {} games", inserted[0]);
+        return inserted[0];
     }
 
     /**

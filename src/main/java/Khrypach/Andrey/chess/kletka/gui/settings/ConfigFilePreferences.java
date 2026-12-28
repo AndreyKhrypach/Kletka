@@ -50,6 +50,9 @@ public class ConfigFilePreferences {
     public static final String KEY_LAST_OPEN_DIRECTORY = "open.last.directory";
     public static final String KEY_GAMES_DIRECTORY = "games.directory";
     public static final String KEY_POSITIONS_DIRECTORY = "positions.directory";
+    public static final String KEY_GIGABASE_DIRECTORY = "base.gigabase.directory";
+    private static final String GIGABASE_DIR_NAME = "KletkaGigaBase";
+    public static final String KEY_GIGABASE_FILE = "base.gigabase.file";
 
     private static ConfigFilePreferences instance;
     private final Properties properties = new Properties();
@@ -198,7 +201,7 @@ public class ConfigFilePreferences {
 
         Path configDir = getConfigDirectory();
         Path basesDir = configDir.resolve("bases");
-        Path booksDir = configDir.resolve("books");
+        Path booksDir = configDir.resolve("book");
         Path gamesDir = basesDir.resolve("games");
         Path positionsDir = basesDir.resolve("positions");
 
@@ -212,7 +215,7 @@ public class ConfigFilePreferences {
         // ========== ПУТИ ПО УМОЛЧАНИЮ ==========
         properties.setProperty(KEY_LAST_OPEN_DIRECTORY, basesDir.toString());  // ← Открытие
         properties.setProperty(KEY_LAST_SAVE_DIRECTORY, basesDir.toString());  // ← Сохранение
-        properties.setProperty(KEY_BOOK_DIRECTORY, booksDir.resolve("book").toString());
+        properties.setProperty(KEY_BOOK_DIRECTORY, booksDir.toString());
         properties.setProperty(KEY_GAMES_DIRECTORY, gamesDir.toString());
         properties.setProperty(KEY_POSITIONS_DIRECTORY, positionsDir.toString());
     }
@@ -416,6 +419,43 @@ public class ConfigFilePreferences {
                 log.error("Failed to create positions directory: {}", path, e);
             }
         }
+    }
+
+    public String getGigabaseDirectory() {
+        String dir = properties.getProperty(KEY_GIGABASE_DIRECTORY);
+        Path def = getConfigDirectory().resolve(BASES_DIR_NAME).resolve(GIGABASE_DIR_NAME);
+        if (dir == null || dir.isEmpty()) {
+            return ensureDirectoryExists(def).toString();
+        }
+        return ensureDirectoryExists(Paths.get(dir), def).toString();
+    }
+
+    public void setGigabaseDirectory(String path) {
+        if (path != null && !path.isEmpty()) {
+            Path dirPath = Paths.get(path);
+            try {
+                if (!Files.exists(dirPath)) {
+                    Files.createDirectories(dirPath);
+                }
+                properties.setProperty(KEY_GIGABASE_DIRECTORY, dirPath.toString());
+                saveProperties();
+            } catch (IOException e) {
+                log.error("Failed to create gigabase directory: {}", path, e);
+            }
+        }
+    }
+
+    public String getGigabaseFile() {
+        return properties.getProperty(KEY_GIGABASE_FILE, null);
+    }
+
+    public void setGigabaseFile(String path) {
+        if (path != null && !path.isEmpty()) {
+            properties.setProperty(KEY_GIGABASE_FILE, path);
+        } else {
+            properties.remove(KEY_GIGABASE_FILE);
+        }
+        saveProperties();
     }
 
     private Path ensureDirectoryExists(Path target) {

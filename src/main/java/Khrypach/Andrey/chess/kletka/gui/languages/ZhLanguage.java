@@ -39,7 +39,8 @@ public class ZhLanguage implements Language {
         // ========== FILE MENU ==========
         strings.put(LanguageKeys.MENU_FILE_NEW_GAME, "新对局");
         strings.put(LanguageKeys.MENU_FILE_SETUP_POSITION, "摆子...");
-        strings.put(LanguageKeys.MENU_FILE_OPEN_PGN, "打开PGN...");
+        strings.put(LanguageKeys.MENU_FILE_OPEN_PGN, "打开…");
+        strings.put(LanguageKeys.FILE_FILTER_BOOK, "Polyglot 书籍 (*.bin)");
         strings.put(LanguageKeys.MENU_FILE_SAVE_PGN, "保存PGN...");
         strings.put(LanguageKeys.MENU_FILE_EXIT, "退出");
 
@@ -75,7 +76,7 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.MENU_DATABASE_SEARCH, "搜索数据库");
         strings.put(LanguageKeys.MENU_DATABASE_STATS, "开局统计");
         strings.put(LanguageKeys.MENU_DATABASE_OPEN_LAST, "打开最近的数据库");
-        strings.put(LanguageKeys.MENU_DATABASE_IMPORT, "导入PGN");
+        strings.put(LanguageKeys.MENU_DATABASE_IMPORT, "将 PGN 转换为 .kbf 数据库…");
         strings.put(LanguageKeys.MENU_DATABASE_INFO, "数据库信息");
 
         // ========== DATABASE MESSAGES ==========
@@ -1166,6 +1167,8 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.PREFERENCES_SELECT_GAMES_DIR, "选择保存对局的目录");
         strings.put(LanguageKeys.PREFERENCES_POSITIONS_DIRECTORY, "局面目录");
         strings.put(LanguageKeys.PREFERENCES_SELECT_POSITIONS_DIR, "选择保存局面的目录");
+        strings.put(LanguageKeys.PREFERENCES_GIGABASE_DIRECTORY, "KletkaGigaBase 文件夹");
+        strings.put(LanguageKeys.PREFERENCES_SELECT_GIGABASE_DIR, "选择 KletkaGigaBase 文件夹");
 
         // ======== Конвертация полиглот книги в пгн формат ========
         strings.put(LanguageKeys.MENU_BOOKS_SAVE_AS_PGN, "将棋谱库另存为 PGN…");
@@ -1199,8 +1202,80 @@ public class ZhLanguage implements Language {
         strings.put(LanguageKeys.PGN_SEARCH_STATUS_FOUND, "已找到 %d，共 %d");
         strings.put(LanguageKeys.PGN_SEARCH_SORT_LABEL, "排序：%s");
         strings.put(LanguageKeys.PGN_SEARCH_ACTIVE_FILTER, "筛选：%s");
-    }
 
+        strings.put(LanguageKeys.FILE_FILTER_PGN_BASE, "PGN / KBF 数据库 (*.pgn, *.kbf)");
+        strings.put(LanguageKeys.IMPORT_DIALOG_TITLE, "选择要转换为 .kbf 的 PGN 文件");
+        strings.put(LanguageKeys.IMPORT_PROGRESS_TITLE, "正在将 PGN 转换为 .kbf…");
+        strings.put(LanguageKeys.IMPORT_PROGRESS_STARTING, "准备中…");
+        strings.put(LanguageKeys.IMPORT_PROGRESS_STATUS, "对局：%d，跳过：%d");
+        strings.put(LanguageKeys.IMPORT_PROGRESS_DETAIL, "%.0f%% | %.0f 局/秒 | 剩余：%s");
+        strings.put(LanguageKeys.IMPORT_SUCCESS_TITLE, "转换完成");
+        strings.put(LanguageKeys.IMPORT_SUCCESS,
+                "已转换对局: %d（跳过 %d）%n文件: %s%n大小: %.1f MB%n耗时: %.1f 秒");
+        strings.put(LanguageKeys.IMPORT_CANCELLED, "转换已取消");
+        strings.put(LanguageKeys.IMPORT_ERROR_TITLE, "转换错误");
+        strings.put(LanguageKeys.IMPORT_ERROR, "转换失败: %s");
+        strings.put(LanguageKeys.IMPORT_OPEN_AFTER_TITLE, "数据库已创建");
+        strings.put(LanguageKeys.IMPORT_OPEN_AFTER, "在浏览器中打开新建的数据库「%s」吗？");
+        strings.put(LanguageKeys.IMPORT_AUTO_THRESHOLD, "文件 %s 对 PGN 来说太大（%s）— 正在转换为 .kbf");
+        strings.put(LanguageKeys.IMPORT_PHASE_INDEXES, "正在创建索引…");
+        strings.put(LanguageKeys.IMPORT_PHASE_ANALYZE, "正在分析数据库…");
+        strings.put(LanguageKeys.IMPORT_PHASE_VACUUM, "正在压缩数据库…");
+
+        strings.put(LanguageKeys.MENU_DATABASE_OPEN_GIGABASE, "打开 KletkaGigaBase");
+        strings.put(LanguageKeys.MENU_DATABASE_COMPRESS, "压缩数据库…");
+        strings.put(LanguageKeys.MENU_DATABASE_UNPACK, "解压数据库…");
+        strings.put(LanguageKeys.FILE_FILTER_KBF, "Kletka 数据库 (*.kbf)");
+        strings.put(LanguageKeys.FILE_FILTER_KBA, "Kletka 数据库归档 (*.kba)");
+
+        strings.put(LanguageKeys.COMPRESS_DIALOG_TITLE, "选择要压缩的 .kbf 数据库");
+        strings.put(LanguageKeys.COMPRESS_PROGRESS_TITLE, "正在压缩数据库…");
+        strings.put(LanguageKeys.COMPRESS_PHASE_VACUUM, "正在准备数据库 (VACUUM)…");
+        strings.put(LanguageKeys.COMPRESS_PHASE_COMPRESS, "Сжатие zstd-%d…");
+        strings.put(LanguageKeys.COMPRESS_LEVEL_TITLE, "Уровень сжатия");
+        strings.put(LanguageKeys.COMPRESS_LEVEL_HEADER, "Файл: %s");
+        strings.put(LanguageKeys.COMPRESS_LEVEL_LABEL, "Уровень zstd:");
+        strings.put(LanguageKeys.COMPRESS_LEVEL_HINT,
+                "19 — быстро (~4–5 МБ/с), размер на 4–6 % больше\n"
+                        + "22 — максимум (~1.8 МБ/с), минимальный размер");
+        strings.put(LanguageKeys.COMPRESS_LEVEL_OK, "Сжать");
+        strings.put(LanguageKeys.COMPRESS_PROGRESS_STATUS, "%.0f%%");
+        strings.put(LanguageKeys.COMPRESS_SUCCESS_TITLE, "压缩完成");
+        strings.put(LanguageKeys.COMPRESS_SUCCESS,
+                "归档: %s (VACUUM 前 %s)%n原始 .kbf: %s (压缩比 ×%.2f)%n分卷: %d%n文件: %s%n耗时: %.1f 秒");
+        strings.put(LanguageKeys.COMPRESS_CANCELLED, "压缩已取消");
+        strings.put(LanguageKeys.COMPRESS_ERROR_TITLE, "压缩错误");
+        strings.put(LanguageKeys.COMPRESS_ERROR, "压缩数据库失败: %s");
+        strings.put(LanguageKeys.COMPRESS_NO_SPACE_TITLE, "磁盘空间不足");
+        strings.put(LanguageKeys.COMPRESS_NO_SPACE, "需要 %s 可用空间，当前只有 %s");
+        strings.put(LanguageKeys.COMPRESS_OVERWRITE_HEADER, "文件已存在");
+        strings.put(LanguageKeys.COMPRESS_OVERWRITE_CONTENT, "覆盖 %s？");
+
+        strings.put(LanguageKeys.UNPACK_DIALOG_TITLE, "选择 .kba 归档");
+        strings.put(LanguageKeys.UNPACK_PROGRESS_TITLE, "正在解压数据库…");
+        strings.put(LanguageKeys.UNPACK_PHASE_UNPACK, "正在解压 zstd…");
+        strings.put(LanguageKeys.UNPACK_PROGRESS_STATUS, "%.0f%%");
+        strings.put(LanguageKeys.UNPACK_SUCCESS_TITLE, "解压完成");
+        strings.put(LanguageKeys.UNPACK_SUCCESS, "数据库: %s%n文件: %s%n耗时: %.1f 秒");
+        strings.put(LanguageKeys.UNPACK_CANCELLED, "解压已取消");
+        strings.put(LanguageKeys.UNPACK_ERROR_TITLE, "解压错误");
+        strings.put(LanguageKeys.UNPACK_ERROR, "解压数据库失败: %s");
+        strings.put(LanguageKeys.UNPACK_OPEN_AFTER_TITLE, "打开数据库？");
+        strings.put(LanguageKeys.UNPACK_OPEN_AFTER, "在浏览器中打开 %s？");
+
+        strings.put(LanguageKeys.GIGABASE_NOT_FOUND_TITLE, "未找到 KletkaGigaBase");
+        strings.put(LanguageKeys.GIGABASE_NOT_FOUND,
+                "文件夹中没有 .kbf 文件:%n%s%n%n请将 KletkaGigaBase*.kbf 放入该文件夹（或在设置中修改）。");
+
+        strings.put(LanguageKeys.IMPORT_PHASE_INDEXES_ITEM, "索引 %d/%d: %s");
+        strings.put(LanguageKeys.IMPORT_PHASE_INDEXES_ETA, "剩余约 %d 分 %02d 秒");
+
+        strings.put(LanguageKeys.IMPORT_EXISTS_TITLE, "数据库已存在");
+        strings.put(LanguageKeys.IMPORT_EXISTS,
+                "文件 %s 已存在。%n请重命名、删除或移动它，然后重新转换。");
+        strings.put(LanguageKeys.GIGABASE_CHOOSE_FOLDER, "现在指定数据库文件夹？");
+        strings.put(LanguageKeys.GIGABASE_CHOOSE_BUTTON, "选择文件夹…");
+    }
 
     private static StringBuilder createShortcutsContent() {
         StringBuilder shortcutsContent = new StringBuilder();
@@ -1209,11 +1284,9 @@ public class ZhLanguage implements Language {
         shortcutsContent.append("═══════════════════════════════════════\n");
         shortcutsContent.append("📁 文件:\n");
         shortcutsContent.append("  Ctrl+N - 新建对局\n");
-        shortcutsContent.append("  Ctrl+O - 打开 PGN\n");
+        shortcutsContent.append("  Ctrl+O - 打开（PGN / KBF / 书籍 .bin / 归档 .kba）\n");
         shortcutsContent.append("  Ctrl+S - 保存 PGN\n");
-        shortcutsContent.append("  Ctrl+E - 导出当前对局\n");
         shortcutsContent.append("  Ctrl+Shift+E — 保存当前局面为 PGN\n");
-        shortcutsContent.append("  Ctrl+Shift+V - 从剪贴板导入\n");
         shortcutsContent.append("  Ctrl+P - 设置局面\n");
         shortcutsContent.append("  Alt+F4 - 退出\n");
 
@@ -1265,9 +1338,8 @@ public class ZhLanguage implements Language {
 
         // 🗄️ 数据库
         shortcutsContent.append("\n🗄️ 数据库:\n");
-        shortcutsContent.append("  Ctrl+D - 连接数据库\n");
-        shortcutsContent.append("  Ctrl+I - 导入数据库\n");
-        shortcutsContent.append("  Ctrl+Shift+F - 搜索数据库\n");
+        shortcutsContent.append("  Ctrl+I - 将 PGN 转换为 .kbf 数据库\n");
+        shortcutsContent.append("  Ctrl+G - 打开 KletkaGigaBase\n");
 
         // 🪟 窗口
         shortcutsContent.append("\n🪟 窗口:\n");

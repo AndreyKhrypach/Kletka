@@ -1123,6 +1123,8 @@ public class LanguageKeys {
     public static final String PREFERENCES_SELECT_GAMES_DIR = "preferences.select.games.dir";
     public static final String PREFERENCES_POSITIONS_DIRECTORY = "preferences.positions.directory";
     public static final String PREFERENCES_SELECT_POSITIONS_DIR = "preferences.select.positions.dir";
+    public static final String PREFERENCES_GIGABASE_DIRECTORY  = "preferences.gigabase.directory";
+    public static final String PREFERENCES_SELECT_GIGABASE_DIR = "preferences.select.gigabase.dir";
 
     // ======== Конвертация полиглот книги в пгн формат ========
     public static final String MENU_BOOKS_SAVE_AS_PGN = "menu.books.saveAsPgn";
@@ -1160,4 +1162,75 @@ public class LanguageKeys {
     public static final String PGN_SEARCH_STATUS_FOUND = "pgn.search.status.found";
     public static final String PGN_SEARCH_SORT_LABEL = "pgn.search.status.label";
     public static final String PGN_SEARCH_ACTIVE_FILTER = "pgn.search.active.filter";
+
+    // ========== ИМПОРТ PGN → .kbf ==========
+    public static final String FILE_FILTER_PGN_BASE      = "file.filter.pgn.base";
+    public static final String IMPORT_DIALOG_TITLE       = "import.dialog.title";
+    public static final String IMPORT_PROGRESS_TITLE     = "import.progress.title";
+    public static final String IMPORT_PROGRESS_STARTING  = "import.progress.starting";
+    public static final String IMPORT_PROGRESS_STATUS    = "import.progress.status";
+    public static final String IMPORT_PROGRESS_DETAIL    = "import.progress.detail";
+    public static final String IMPORT_SUCCESS_TITLE      = "import.success.title";
+    public static final String IMPORT_SUCCESS            = "import.success";
+    public static final String IMPORT_CANCELLED          = "import.cancelled";
+    public static final String IMPORT_ERROR_TITLE        = "import.error.title";
+    public static final String IMPORT_ERROR              = "import.error";
+    public static final String IMPORT_OPEN_AFTER_TITLE   = "import.open.after.title";
+    public static final String IMPORT_OPEN_AFTER         = "import.open.after";
+    public static final String IMPORT_AUTO_THRESHOLD     = "import.auto.threshold";
+    public static final String IMPORT_PHASE_INDEXES = "import.phase.indexes";
+    public static final String IMPORT_PHASE_ANALYZE = "import.phase.analyze";
+    public static final String IMPORT_PHASE_VACUUM  = "import.phase.vacuum";
+
+    // ========== .kba: СЖАТИЕ / РАСПАКОВКА / GIGABASE ==========
+    public static final String MENU_DATABASE_OPEN_GIGABASE = "menu.database.open.gigabase";
+    public static final String MENU_DATABASE_COMPRESS = "menu.database.compress";
+    public static final String MENU_DATABASE_UNPACK = "menu.database.unpack";
+    public static final String FILE_FILTER_KBF = "file.filter.kbf";
+    public static final String FILE_FILTER_KBA = "file.filter.kba";
+
+    public static final String COMPRESS_DIALOG_TITLE = "compress.dialog.title";
+    public static final String COMPRESS_PROGRESS_TITLE = "compress.progress.title";
+    public static final String COMPRESS_PHASE_VACUUM = "compress.phase.vacuum";
+    public static final String COMPRESS_PHASE_COMPRESS = "compress.phase.compress";
+    public static final String COMPRESS_PROGRESS_STATUS = "compress.progress.status";
+    public static final String COMPRESS_SUCCESS_TITLE = "compress.success.title";
+    public static final String COMPRESS_SUCCESS = "compress.success";
+    public static final String COMPRESS_CANCELLED = "compress.cancelled";
+    public static final String COMPRESS_ERROR_TITLE = "compress.error.title";
+    public static final String COMPRESS_ERROR = "compress.error";
+    public static final String COMPRESS_NO_SPACE_TITLE = "compress.no.space.title";
+    public static final String COMPRESS_NO_SPACE = "compress.no.space";
+    public static final String COMPRESS_OVERWRITE_HEADER = "compress.overwrite.header";
+    public static final String COMPRESS_OVERWRITE_CONTENT = "compress.overwrite.content";
+
+    public static final String UNPACK_DIALOG_TITLE = "unpack.dialog.title";
+    public static final String UNPACK_PROGRESS_TITLE = "unpack.progress.title";
+    public static final String UNPACK_PHASE_UNPACK = "unpack.phase.unpack";
+    public static final String UNPACK_PROGRESS_STATUS = "unpack.progress.status";
+    public static final String UNPACK_SUCCESS_TITLE = "unpack.success.title";
+    public static final String UNPACK_SUCCESS = "unpack.success";
+    public static final String UNPACK_CANCELLED = "unpack.cancelled";
+    public static final String UNPACK_ERROR_TITLE = "unpack.error.title";
+    public static final String UNPACK_ERROR = "unpack.error";
+    public static final String UNPACK_OPEN_AFTER_TITLE = "unpack.open.after.title";
+    public static final String UNPACK_OPEN_AFTER = "unpack.open.after";
+
+    public static final String GIGABASE_NOT_FOUND_TITLE = "gigabase.not.found.title";
+    public static final String GIGABASE_NOT_FOUND = "gigabase.not.found";
+
+    public static final String COMPRESS_LEVEL_TITLE = "compress.level.title";
+    public static final String COMPRESS_LEVEL_HEADER = "compress.level.header";
+    public static final String COMPRESS_LEVEL_LABEL = "compress.level.label";
+    public static final String COMPRESS_LEVEL_HINT = "compress.level.hint";
+    public static final String COMPRESS_LEVEL_OK = "compress.level.ok";
+    public static final String IMPORT_PHASE_INDEXES_ITEM = "import.phase.indexes.item";
+    public static final String IMPORT_PHASE_INDEXES_ETA = "import.phase.indexes.eta";
+
+    public static final String FILE_FILTER_BOOK = "file.filter.book";
+
+    public static final String IMPORT_EXISTS_TITLE = "import.exists.title";
+    public static final String IMPORT_EXISTS = "import.exists";
+    public static final String GIGABASE_CHOOSE_FOLDER = "gigabase.choose.folder";
+    public static final String GIGABASE_CHOOSE_BUTTON = "gigabase.choose.button";
 }
