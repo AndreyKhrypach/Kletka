@@ -31,7 +31,6 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -416,7 +415,7 @@ class BinaryIndexReaderTest {
         testIndexFile = createTestBinaryIndex(10);
 
         List<GameIndexEntry> collected = new ArrayList<>();
-        reader.streamEntries(testIndexFile, collected::add);
+        reader.streamEntries(testIndexFile, (index, entry) -> collected.add(entry));
 
         assertEquals(10, collected.size());
         for (int i = 0; i < 10; i++) {
@@ -429,7 +428,7 @@ class BinaryIndexReaderTest {
         testIndexFile = createTestBinaryIndex(0);
 
         List<GameIndexEntry> collected = new ArrayList<>();
-        reader.streamEntries(testIndexFile, collected::add);
+        reader.streamEntries(testIndexFile, (relOffset, entry) -> collected.add(entry));
 
         assertTrue(collected.isEmpty());
     }
@@ -440,7 +439,7 @@ class BinaryIndexReaderTest {
 
         PgnIndex full = reader.read(testIndexFile);
         List<GameIndexEntry> streamed = new ArrayList<>();
-        reader.streamEntries(testIndexFile, streamed::add);
+        reader.streamEntries(testIndexFile, (relOffset, entry) -> streamed.add(entry));
 
         assertEquals(full.getEntries().size(), streamed.size());
         for (int i = 0; i < full.getEntries().size(); i++) {
@@ -464,7 +463,7 @@ class BinaryIndexReaderTest {
         testIndexFile = createTestBinaryIndex(20_000);
 
         List<Integer> ids = new ArrayList<>();
-        reader.streamEntries(testIndexFile, e -> ids.add(e.getId()));
+        reader.streamEntries(testIndexFile, (relOffset, entry) -> ids.add(entry.getId()));
 
         assertEquals(20_000, ids.size());
         for (int i = 0; i < 20_000; i++) {
@@ -484,7 +483,7 @@ class BinaryIndexReaderTest {
         IOUtils.writeFully(testIndexFile, baos.toByteArray());
 
         assertThrows(IOException.class, () ->
-                reader.streamEntries(testIndexFile, e -> {}));
+                reader.streamEntries(testIndexFile, (relOffset, entry) -> {}));
     }
 
         // ============================================================
@@ -526,71 +525,54 @@ class BinaryIndexReaderTest {
     private Path createTestBinaryIndex(int entryCount) throws IOException {
         Path file = tempDir.resolve("test-index-" + entryCount + ".bin");
 
-        try (ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        // 1. Сначала собираем блок данных записей — его размер нужен для header.dataSize()
+        ByteArrayOutputStream dataBaos = new ByteArrayOutputStream(Math.max(64, entryCount * 256));
+        try (DataOutputStream dd = new DataOutputStream(dataBaos)) {
+            for (int i = 0; i < entryCount; i++) {
+                int id = i + 1;
+                boolean deleted = (i == entryCount - 1 && entryCount > 1);
+
+                dd.writeInt(id);
+                dd.writeLong(i * 200L);
+                dd.writeInt(100 + i * 10);
+                dd.writeInt(1);
+                dd.writeByte(deleted ? 1 : 0);
+                dd.writeInt(12345 + i);
+
+                writeString(dd, "Player" + id + "White");
+                writeString(dd, "Player" + id + "Black");
+                writeString(dd, "A" + String.format("%02d", i));
+                writeString(dd, i % 2 == 0 ? "1-0" : "0-1");
+                writeString(dd, String.valueOf(2020 + i % 5));
+                writeString(dd, "Event" + i);
+                writeString(dd, "Site" + i);
+                writeString(dd, "Opening" + i);
+                writeString(dd, "Variation" + i);
+                dd.writeInt(45 + i);
+                writeString(dd, String.valueOf(2000 + i % 100));   // whiteElo
+                writeString(dd, String.valueOf(2100 + i % 100));   // blackElo
+            }
+        }
+        byte[] data = dataBaos.toByteArray();
+
+        // 2. Заголовок (48 байт) + сразу данные записей. Таблицы смещений в формате нет.
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream(data.length + 48);
              DataOutputStream dos = new DataOutputStream(baos)) {
 
-            // 1. Заголовок
-            BinaryIndexHeader header = new BinaryIndexHeader(
+            new BinaryIndexHeader(
                     BinaryIndexConstants.MAGIC,
                     BinaryIndexConstants.VERSION,
                     entryCount,
                     entryCount > 0 ? entryCount - 1 : 0,
                     1024,
                     "testhash",
-                    System.currentTimeMillis()
-            );
-            header.write(dos);
+                    System.currentTimeMillis(),
+                    data.length
+            ).write(dos);
+
+            dos.write(data);
             dos.flush();
-
-            // 2. Таблица смещений
-            long tableOffset = baos.size();
-            for (int i = 0; i < entryCount; i++) {
-                dos.writeLong(0);
-            }
-            dos.flush();
-
-            // 3. Данные
-            long dataStart = baos.size();
-            long[] offsets = new long[entryCount];
-
-            for (int i = 0; i < entryCount; i++) {
-                offsets[i] = baos.size() - dataStart;
-
-                int id = i + 1;
-                boolean deleted = (i == entryCount - 1 && entryCount > 1);
-
-                dos.writeInt(id);
-                dos.writeLong(i * 200L);
-                dos.writeInt(100 + i * 10);
-                dos.writeInt(1);
-                dos.writeByte(deleted ? 1 : 0);
-                dos.writeInt(12345 + i);
-
-                writeString(dos, "Player" + id + "White");
-                writeString(dos, "Player" + id + "Black");
-                writeString(dos, "A" + String.format("%02d", i));
-                writeString(dos, i % 2 == 0 ? "1-0" : "0-1");
-                writeString(dos, String.valueOf(2020 + i % 5));
-                writeString(dos, "Event" + i);
-                writeString(dos, "Site" + i);
-                writeString(dos, "Opening" + i);
-                writeString(dos, "Variation" + i);
-                dos.writeInt(45 + i);
-            }
-
-            dos.flush();
-
-            // 4. Обновляем таблицу смещений
-            byte[] allData = baos.toByteArray();
-            ByteBuffer buffer = ByteBuffer.wrap(allData);
-            buffer.position((int) tableOffset);
-            for (long offset : offsets) {
-                buffer.putLong(offset);
-            }
-
-            // ✅ 5. ЗАПИСЬ С ПРОВЕРКОЙ
-            byte[] finalData = buffer.array();
-            IOUtils.writeFully(file, finalData);
+            IOUtils.writeFully(file, baos.toByteArray());
         }
 
         return file;

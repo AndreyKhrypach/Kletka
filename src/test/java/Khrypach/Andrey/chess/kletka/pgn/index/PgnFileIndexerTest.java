@@ -23,6 +23,7 @@ package Khrypach.Andrey.chess.kletka.pgn.index;
 import Khrypach.Andrey.chess.kletka.database.parser.PgnParser;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.GameIndexEntry;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.PgnIndex;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexReader;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -35,6 +36,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -78,15 +80,17 @@ class PgnFileIndexerTest {
             Path pgnFile = createPgnFile("single_game.pgn", pgn);
 
             // when
-            PgnIndex index = indexer.indexFile(pgnFile, null);
+            Path klt = klt("single_game");
+            PgnIndex index = indexer.indexFileStreaming(pgnFile, klt, null);
+            List<GameIndexEntry> entries = readEntries(klt);
 
             // then
             assertThat(index).isNotNull();
             assertThat(index.getGameCount()).isEqualTo(1);
             assertThat(index.getActiveCount()).isEqualTo(1);
-            assertThat(index.getEntries()).hasSize(1);
+            assertThat(entries).hasSize(1);
 
-            GameIndexEntry entry = index.getEntries().get(0);
+            GameIndexEntry entry = entries.get(0);
             assertThat(entry.getWhite()).isEqualTo("Player 1");
             assertThat(entry.getBlack()).isEqualTo("Player 2");
             assertThat(entry.getResult()).isEqualTo("1-0");
@@ -125,15 +129,16 @@ class PgnFileIndexerTest {
             Path pgnFile = createPgnFile("multiple_games.pgn", pgn);
 
             // when
-            PgnIndex index = indexer.indexFile(pgnFile, null);
+            Path klt = klt("multiple_games");
+            PgnIndex index = indexer.indexFileStreaming(pgnFile, klt, null);
+            List<GameIndexEntry> entries = readEntries(klt);
 
             // then
             assertThat(index).isNotNull();
             assertThat(index.getGameCount()).isEqualTo(3);
             assertThat(index.getActiveCount()).isEqualTo(3);
-            assertThat(index.getEntries()).hasSize(3);
-
-            assertThat(index.getEntries())
+            assertThat(entries).hasSize(3);
+            assertThat(entries)
                     .extracting(GameIndexEntry::getResult)
                     .containsExactly("1-0", "0-1", "1/2-1/2");
         }
@@ -153,13 +158,15 @@ class PgnFileIndexerTest {
             Path pgnFile = createPgnFile("russian.pgn", pgn);
 
             // when
-            PgnIndex index = indexer.indexFile(pgnFile, null);
+            Path klt = klt("russian");   // russian / position / win1251
+            PgnIndex index = indexer.indexFileStreaming(pgnFile, klt, null);
+            List<GameIndexEntry> entries = readEntries(klt);
 
             // then
             assertThat(index).isNotNull();
             assertThat(index.getGameCount()).isEqualTo(1);
 
-            GameIndexEntry entry = index.getEntries().get(0);
+            GameIndexEntry entry = entries.get(0);
             assertThat(entry.getEvent()).isEqualTo("Турнир");
             assertThat(entry.getWhite()).isEqualTo("Игрок 1");
             assertThat(entry.getBlack()).isEqualTo("Игрок 2");
@@ -180,13 +187,15 @@ class PgnFileIndexerTest {
             Path pgnFile = createPgnFile("position.pgn", pgn);
 
             // when
-            PgnIndex index = indexer.indexFile(pgnFile, null);
+            Path klt = klt("position");   // russian / position / win1251
+            PgnIndex index = indexer.indexFileStreaming(pgnFile, klt, null);
+            List<GameIndexEntry> entries = readEntries(klt);
 
             // then
             assertThat(index).isNotNull();
             assertThat(index.getGameCount()).isEqualTo(1);
 
-            GameIndexEntry entry = index.getEntries().get(0);
+            GameIndexEntry entry = entries.get(0);
             assertThat(entry.isDeleted()).isFalse();
         }
     }
@@ -223,7 +232,8 @@ class PgnFileIndexerTest {
             AtomicInteger callCount = new AtomicInteger(0);
 
             // when
-            PgnIndex index = indexer.indexFile(pgnFile, progress -> callCount.incrementAndGet());
+            PgnIndex index = indexer.indexFileStreaming(pgnFile, klt("progress"),
+                    progress -> callCount.incrementAndGet());
 
             // then
             assertThat(index).isNotNull();
@@ -248,7 +258,7 @@ class PgnFileIndexerTest {
             AtomicInteger processedGames = new AtomicInteger(0);
 
             // when
-            PgnIndex index = indexer.indexFile(pgnFile, progress -> {
+            PgnIndex index = indexer.indexFileStreaming(pgnFile, klt("single_progress"), progress -> {
                 if (progress.getTotalGames() > 0) {
                     totalGames.set(progress.getTotalGames());
                 }
@@ -277,7 +287,7 @@ class PgnFileIndexerTest {
             Path nonExistentFile = tempDir.resolve("nonexistent.pgn");
 
             // when/then
-            assertThatThrownBy(() -> indexer.indexFile(nonExistentFile, null))
+            assertThatThrownBy(() -> indexer.indexFileStreaming(nonExistentFile, klt("nonexistent"), null))
                     .isInstanceOf(IOException.class)
                     .hasMessageContaining("PGN file not found");
         }
@@ -289,13 +299,15 @@ class PgnFileIndexerTest {
             Path emptyFile = createPgnFile("empty.pgn", "");
 
             // when
-            PgnIndex index = indexer.indexFile(emptyFile, null);
+            Path klt = klt("empty");
+            PgnIndex index = indexer.indexFileStreaming(emptyFile, klt, null);
+            List<GameIndexEntry> entries = readEntries(klt);
 
             // then
             assertThat(index).isNotNull();
             assertThat(index.getGameCount()).isEqualTo(0);
             assertThat(index.getActiveCount()).isEqualTo(0);
-            assertThat(index.getEntries()).isEmpty();
+            assertThat(entries).isEmpty();
         }
 
         @Test
@@ -306,8 +318,7 @@ class PgnFileIndexerTest {
             Path pgnFile = createPgnFile("no_headers.pgn", pgn);
 
             // when
-            PgnIndex index = indexer.indexFile(pgnFile, null);
-
+            PgnIndex index = indexer.indexFileStreaming(pgnFile, klt("no_headers"), null);
             // then
             assertThat(index).isNotNull();
             assertThat(index.getGameCount()).isEqualTo(0);
@@ -337,7 +348,7 @@ class PgnFileIndexerTest {
             Path pgnFile = createPgnFile("utf8.pgn", pgn);
 
             // when
-            PgnIndex index = indexer.indexFile(pgnFile, null);
+            PgnIndex index = indexer.indexFileStreaming(pgnFile, klt("utf8"), null);
 
             // then
             assertThat(index).isNotNull();
@@ -367,7 +378,7 @@ class PgnFileIndexerTest {
             Files.write(pgnFile, bomBytes);
 
             // when
-            PgnIndex index = indexer.indexFile(pgnFile, null);
+            PgnIndex index = indexer.indexFileStreaming(pgnFile, klt("bom"), null);
 
             // then
             assertThat(index).isNotNull();
@@ -393,13 +404,15 @@ class PgnFileIndexerTest {
             PgnEncodingConverter.ensureUtf8(pgnFile);
 
             // when
-            PgnIndex index = indexer.indexFile(pgnFile, null);
+            Path klt = klt("win1251");  // russian / position / win1251
+            PgnIndex index = indexer.indexFileStreaming(pgnFile, klt, null);
+            List<GameIndexEntry> entries = readEntries(klt);
 
             // then
             assertThat(index).isNotNull();
             assertThat(index.getGameCount()).isEqualTo(1);
 
-            GameIndexEntry entry = index.getEntries().get(0);
+            GameIndexEntry entry = entries.get(0);
             assertThat(entry.getEvent()).isEqualTo("Игра");
             assertThat(entry.getWhite()).isEqualTo("Игрок");
             assertThat(entry.getBlack()).isEqualTo("Игрок");
@@ -460,19 +473,31 @@ class PgnFileIndexerTest {
             Path pgnFile = createPgnFile("large.pgn", pgnBuilder.toString());
 
             // when
-            PgnIndex index = indexer.indexFile(pgnFile, null);
+            Path klt = klt("large");
+            PgnIndex index = indexer.indexFileStreaming(pgnFile, klt, null);
+            List<GameIndexEntry> entries = readEntries(klt);
 
             // then
             assertThat(index).isNotNull();
             assertThat(index.getGameCount()).isEqualTo(100);
             assertThat(index.getActiveCount()).isEqualTo(100);
-            assertThat(index.getEntries()).hasSize(100);
+            assertThat(entries).hasSize(100);
         }
     }
 
     // ============================================================
     // ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ
     // ============================================================
+
+    private final BinaryIndexReader binaryReader = new BinaryIndexReader();
+
+    private Path klt(String name) {
+        return tempDir.resolve(name + ".klt");
+    }
+
+    private List<GameIndexEntry> readEntries(Path klt) throws IOException {
+        return binaryReader.read(klt).getEntries();
+    }
 
     private Path createPgnFile(String fileName, String content) throws IOException {
         Path file = tempDir.resolve(fileName);

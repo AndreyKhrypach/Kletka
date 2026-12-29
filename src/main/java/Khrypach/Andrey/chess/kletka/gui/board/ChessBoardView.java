@@ -65,12 +65,10 @@ import lombok.Setter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static Khrypach.Andrey.chess.kletka.engine.UciConstants.UCI_NEW_GAME;
 import static Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys.*;
 import static Khrypach.Andrey.chess.kletka.gui.model.SanGenerator.countAttackersViaReflection;
 
@@ -141,6 +139,8 @@ public class ChessBoardView extends Application {
 
     private Move pendingDropMove = null;
     private Square pendingDropSquare = null;
+
+    private boolean boardRefreshScheduled = false;
 
     /**
      * Индикатор режима навигации
@@ -369,6 +369,15 @@ public class ChessBoardView extends Application {
     }
 
     private void setupGlobalHotkeys(Scene scene) {
+        // Ctrl+Shift+N — создать пустой .kbf / .pgn
+        KeyCombination ctrlShiftN = new KeyCodeCombination(KeyCode.N,
+                KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN);
+        scene.getAccelerators().put(ctrlShiftN, () -> {
+            if (mainController != null && !(scene.getFocusOwner() instanceof TextInputControl)) {
+                Platform.runLater(mainController::createEmptyFile);
+            }
+        });
+
         KeyCombination ctrlN = new KeyCodeCombination(KeyCode.N, KeyCombination.CONTROL_DOWN);
         scene.getAccelerators().put(ctrlN, () -> {
             if (mainController != null) Platform.runLater(() -> mainController.resetGame());
@@ -638,23 +647,6 @@ public class ChessBoardView extends Application {
             }
         });
 
-        // Ctrl+Shift+V — Import from Clipboard
-        KeyCombination ctrlShiftV = new KeyCodeCombination(KeyCode.V,
-                KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN);
-        scene.getAccelerators().put(ctrlShiftV, () -> {
-            if (mainController != null) {
-                Platform.runLater(mainController::importPgnFromClipboard);
-            }
-        });
-
-        // Ctrl+E — Export Current Game
-        KeyCombination ctrlE = new KeyCodeCombination(KeyCode.E, KeyCombination.CONTROL_DOWN);
-        scene.getAccelerators().put(ctrlE, () -> {
-            if (mainController != null) {
-                Platform.runLater(mainController::exportCurrentGameToPgn);
-            }
-        });
-
         // ========== Ctrl+Alt+E — Очистить комментарии в PGN-файле ==========
         KeyCombination ctrlAltE = new KeyCodeCombination(KeyCode.E,
                 KeyCombination.CONTROL_DOWN, KeyCombination.ALT_DOWN);
@@ -693,6 +685,22 @@ public class ChessBoardView extends Application {
         scene.getAccelerators().put(ctrlR, () -> {
             if (mainController != null) {
                 Platform.runLater(mainController::refreshPgnBrowser);
+            }
+        });
+
+        // Ctrl+I — Конвертировать PGN в базу .kbf
+        KeyCombination ctrlI = new KeyCodeCombination(KeyCode.I, KeyCombination.CONTROL_DOWN);
+        scene.getAccelerators().put(ctrlI, () -> {
+            if (mainController != null && !(scene.getFocusOwner() instanceof TextInputControl)) {
+                Platform.runLater(mainController::importPgnToDatabase);
+            }
+        });
+
+        // Ctrl+G — Открыть KletkaGigaBase
+        KeyCombination ctrlG = new KeyCodeCombination(KeyCode.G, KeyCombination.CONTROL_DOWN);
+        scene.getAccelerators().put(ctrlG, () -> {
+            if (mainController != null && !(scene.getFocusOwner() instanceof TextInputControl)) {
+                Platform.runLater(mainController::openGigabase);
             }
         });
 
@@ -1053,6 +1061,10 @@ public class ChessBoardView extends Application {
         tile.setOnMouseClicked(e -> handleTileClick(square));
 
         tile.setOnDragDetected(e -> {
+            if (VariationChoiceDialog.isAnyDialogOpen()) {
+                e.consume();
+                return;
+            }
             // Если активен инструмент ARROW - не даем перетаскивать фигуры
             if (coachTools != null && coachTools.getCurrentTool() == ToolType.ARROW) {
                 return;
@@ -1230,6 +1242,11 @@ public class ChessBoardView extends Application {
     }
 
     private void handleTileClick(Square clickedSquare) {
+        if (VariationChoiceDialog.isAnyDialogOpen()) {
+            log.trace("Variation choice dialog is open — board click ignored");
+            return;
+        }
+
         if (coachTools != null && coachTools.isPanelExpanded()) {
             ToolType tool = coachTools.getCurrentTool();
             if (tool == ToolType.CROSS) {
@@ -1366,22 +1383,8 @@ public class ChessBoardView extends Application {
 
         mainController.updateCurrentGameData();
 
-        navController.restoreBoardFromCurrentNode();
-
         if (analysisPanel != null) {
             updateEngineAfterMove();
-        }
-
-        // ========== ГАРАНТИРУЕМ ОБНОВЛЕНИЕ НОТАЦИИ ==========
-        if (notationView != null) {
-            log.trace("Forcing notation update...");
-            Platform.runLater(() -> {
-                notationView.refreshFromMainLine();
-                notationView.updateNotationDisplayWithVisitor();
-                log.trace("Notation update completed");
-            });
-        } else {
-            log.error("notationView is NULL!");
         }
 
         checkGameEnd();
@@ -1395,19 +1398,11 @@ public class ChessBoardView extends Application {
     }
 
     private void updateEngineAfterMove() {
-        navController.getEngineManager().stopAnalysis();
-
-        try {
-            navController.getEngineManager().sendCommand(UCI_NEW_GAME);
-        } catch (IOException e) {
-            log.debug("Engine doesn't support ucinewgame");
+        if (analysisPanel == null || !analysisPanel.isAnalyzingActive()) {
+            return;
         }
-
-        navController.getEngineManager().sendPosition(chessBoard);
-
-        if (analysisPanel.isAnalyzingActive()) {
-            navController.getEngineManager().startInfiniteAnalysis();
-        }
+        // Единая точка рестарта — навигатор (debounce 200 мс, stop → position → go movetime).
+        navController.sendCurrentPositionToEngine();
     }
 
     private void checkGameEnd() {
@@ -1542,7 +1537,14 @@ public class ChessBoardView extends Application {
     }
 
     public void refreshBoard() {
-        Platform.runLater(this::updateBoardDisplay);
+        if (boardRefreshScheduled) {
+            return;
+        }
+        boardRefreshScheduled = true;
+        Platform.runLater(() -> {
+            boardRefreshScheduled = false;
+            updateBoardDisplay();
+        });
     }
 
     public void flipBoard() {

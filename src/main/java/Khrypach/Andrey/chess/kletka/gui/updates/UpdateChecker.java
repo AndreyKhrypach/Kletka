@@ -27,7 +27,7 @@ import org.slf4j.LoggerFactory;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
-import java.net.URL;
+import java.net.URI;
 import java.util.function.Consumer;
 
 /**
@@ -96,7 +96,7 @@ public final class UpdateChecker {
 
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(API_URL).openConnection();
+            connection = (HttpURLConnection) URI.create(API_URL).toURL().openConnection();
             connection.setRequestMethod("GET");
             connection.setRequestProperty("Accept", "application/json");
             connection.setRequestProperty("User-Agent", "Kletka-UpdateChecker");

@@ -20,6 +20,7 @@
 
 package Khrypach.Andrey.chess.kletka.gui.board;
 
+import Khrypach.Andrey.chess.kletka.gui.dialogs.VariationChoiceDialog;
 import Khrypach.Andrey.chess.kletka.gui.model.*;
 import javafx.application.Platform;
 import javafx.scene.input.KeyCode;
@@ -44,6 +45,10 @@ public class JavaScriptBridge {
     @SuppressWarnings("unused")
     public void onMoveSelected(String nodeUuid) {
         Platform.runLater(() -> {
+            if (VariationChoiceDialog.isAnyDialogOpen()) {
+                return;
+            }
+
             if (navController == null) {
                 log.warn("[JS Bridge] navController is null");
                 return;

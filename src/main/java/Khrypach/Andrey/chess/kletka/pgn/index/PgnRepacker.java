@@ -21,6 +21,10 @@
 package Khrypach.Andrey.chess.kletka.pgn.index;
 
 import Khrypach.Andrey.chess.kletka.gui.languages.LanguageManager;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexConstants;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexHeader;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexReader;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexWriter;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.GameIndexEntry;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.IndexingProgress;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.PgnIndex;
@@ -28,15 +32,17 @@ import Khrypach.Andrey.chess.kletka.pgn.index.util.HashUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
-import java.io.RandomAccessFile;
+import java.io.*;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Consumer;
+import java.util.zip.CRC32;
+
 import static Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys.*;
 
 /**
@@ -58,104 +64,34 @@ public class PgnRepacker {
      */
     public PgnIndex repack(Path pgnPath, PgnIndex index, Consumer<IndexingProgress> progressCallback) throws IOException {
         log.info("Starting repack of: {}", pgnPath);
+        if (!Files.exists(pgnPath)) throw new IOException("PGN file not found: " + pgnPath);
 
-        if (!Files.exists(pgnPath)) {
-            throw new IOException("PGN file not found: " + pgnPath);
-        }
+        Path oldIndexPath = indexManager.getIndexPath(pgnPath);
+        if (!Files.exists(oldIndexPath)) throw new IOException("Index not found: " + oldIndexPath);
 
-        List<GameIndexEntry> deletedEntries = index.getDeletedEntries();
-        if (deletedEntries.isEmpty()) {
-            log.info("No deleted games, skipping");
+        BinaryIndexReader reader = new BinaryIndexReader();
+        BinaryIndexHeader header = reader.readHeader(oldIndexPath);
+
+        int deletedCount = header.entryCount() - header.activeCount();
+        int totalActive = header.activeCount();
+
+        if (deletedCount <= 0) {
             if (progressCallback != null) {
                 progressCallback.accept(IndexingProgress.builder()
                         .status(lang.get(REPACK_STATUS_NO_DELETED))
-                        .totalGames(index.getActiveCount())
-                        .processedGames(index.getActiveCount())
-                        .build());
+                        .totalGames(totalActive).processedGames(totalActive).build());
             }
             return index;
         }
+        if (totalActive == 0) { log.warn("No active games"); return index; }
 
-        List<GameIndexEntry> activeEntries = index.getActiveEntries();
-        int totalActive = activeEntries.size();
+        Path tempPgn = pgnPath.resolveSibling(pgnPath.getFileName() + ".repack.tmp");
+        Path tempIndexPath = indexManager.getIndexPath(tempPgn);   // ...pgn.repack.klt
 
-        if (totalActive == 0) {
-            log.warn("No active games, cannot repack");
-            return index;
-        }
-
-        log.info("Found {} deleted games, {} active games", deletedEntries.size(), totalActive);
-
-        if (progressCallback != null) {
-            progressCallback.accept(IndexingProgress.builder()
-                    .totalGames(totalActive)
-                    .processedGames(0)
-                    .status(lang.get(REPACK_STATUS_READING))
-                    .build());
-        }
-
-        StringBuilder newContent = new StringBuilder();
-        List<GameIndexEntry> newEntries = new ArrayList<>();
-        int processed = 0;
-
-        try (RandomAccessFile sourceRaf = new RandomAccessFile(pgnPath.toFile(), "r")) {
-
-            for (int i = 0; i < activeEntries.size(); i++) {
-                GameIndexEntry entry = activeEntries.get(i);
-
-                byte[] gameBytes = new byte[entry.getLength()];
-                sourceRaf.seek(entry.getOffset());
-                sourceRaf.readFully(gameBytes);
-                String gameContent = new String(gameBytes, StandardCharsets.UTF_8);
-
-                String cleanedContent = ensureDeletedFalse(gameContent);
-
-                if (i > 0) {
-                    newContent.append("\n");
-                }
-
-                String trimmedContent = cleanedContent.replaceAll("\n+$", "");
-                newContent.append(trimmedContent).append("\n");
-
-                long offset = 0;
-                for (GameIndexEntry prevEntry : newEntries) {
-                    offset += prevEntry.getLength();
-                }
-                offset += i;
-
-                int length = trimmedContent.getBytes(StandardCharsets.UTF_8).length + 1;
-
-                GameIndexEntry newEntry = GameIndexEntry.builder()
-                        .id(entry.getId())
-                        .offset(offset)
-                        .length(length)
-                        .version(1)
-                        .deleted(false)
-                        .hash(HashUtils.hashString(cleanedContent))
-                        .white(entry.getWhite())
-                        .black(entry.getBlack())
-                        .eco(entry.getEco())
-                        .result(entry.getResult())
-                        .year(entry.getYear())
-                        .event(entry.getEvent())
-                        .site(entry.getSite())
-                        .opening(entry.getOpening())
-                        .variation(entry.getVariation())
-                        .plyCount(entry.getPlyCount())
-                        .build();
-
-                newEntries.add(newEntry);
-                processed++;
-
-                if (progressCallback != null && processed % 10 == 0) {
-                    progressCallback.accept(IndexingProgress.builder()
-                            .totalGames(totalActive)
-                            .processedGames(processed)
-                            .status(String.format(lang.get(REPACK_STATUS_PROCESSED), processed, totalActive))
-                            .build());
-                }
-            }
-        }
+        CRC32 crc = new CRC32();
+        final int[] newCount = {0};
+        final long[] pgnPos = {0};
+        final String[] hashOut = {""};
 
         if (progressCallback != null) {
             progressCallback.accept(IndexingProgress.builder()
@@ -165,55 +101,86 @@ public class PgnRepacker {
                     .build());
         }
 
-        Path tempPath = pgnPath.getParent().resolve(pgnPath.getFileName() + ".repack.tmp");
+        try (RandomAccessFile src = new RandomAccessFile(pgnPath.toFile(), "r");
+             FileOutputStream pgnFos = new FileOutputStream(tempPgn.toFile());
+             BufferedOutputStream pgnOut = new BufferedOutputStream(pgnFos, 1 << 20);
+             FileOutputStream kltFos = new FileOutputStream(tempIndexPath.toFile());
+             DataOutputStream kltOut = new DataOutputStream(new BufferedOutputStream(kltFos, 1 << 20))) {
 
-        byte[] newContentBytes = newContent.toString().getBytes(StandardCharsets.UTF_8);
-        Files.write(tempPath, newContentBytes);
+            kltOut.write(new byte[BinaryIndexConstants.HEADER_SIZE]);
 
-        log.info("Written {} bytes to temp file", newContentBytes.length);
+            reader.streamEntries(oldIndexPath, (relOffset, entry) -> {
+                if (entry.isDeleted()) return;
 
-        if (progressCallback != null) {
-            progressCallback.accept(IndexingProgress.builder()
-                    .totalGames(totalActive)
-                    .processedGames(totalActive)
-                    .status(lang.get(REPACK_STATUS_CREATING_INDEX))
-                    .build());
+                byte[] gameBytes = new byte[entry.getLength()];
+                src.seek(entry.getOffset());
+                src.readFully(gameBytes);
+                String gameContent = new String(gameBytes, StandardCharsets.UTF_8);
+
+                String cleaned = ensureDeletedFalse(gameContent);
+                String trimmed = cleaned.replaceAll("\\s+$", "");
+                byte[] out = (trimmed + "\n").getBytes(StandardCharsets.UTF_8);
+
+                if (newCount[0] > 0) {
+                    pgnOut.write('\n');
+                    crc.update('\n');
+                    pgnPos[0]++;
+                }
+
+                long gameOffset = pgnPos[0];
+                pgnOut.write(out);
+                crc.update(out);
+                pgnPos[0] += out.length;
+
+                GameIndexEntry ne = GameIndexEntry.builder()
+                        .id(entry.getId())
+                        .offset(gameOffset)
+                        .length(out.length)
+                        .version(1)
+                        .deleted(false)
+                        .hash(HashUtils.hashString(cleaned))
+                        .white(entry.getWhite()).black(entry.getBlack())
+                        .eco(entry.getEco()).result(entry.getResult())
+                        .year(entry.getYear()).event(entry.getEvent())
+                        .site(entry.getSite()).opening(entry.getOpening())
+                        .variation(entry.getVariation()).plyCount(entry.getPlyCount())
+                        .whiteElo(entry.getWhiteElo()).blackElo(entry.getBlackElo())
+                        .build();
+
+                BinaryIndexWriter.writeEntry(kltOut, ne);
+                newCount[0]++;
+
+                if (progressCallback != null && newCount[0] % 500 == 0) {
+                    progressCallback.accept(IndexingProgress.builder()
+                            .totalGames(totalActive).processedGames(newCount[0])
+                            .status(String.format(lang.get(REPACK_STATUS_PROCESSED), newCount[0], totalActive))
+                            .build());
+                }
+            });
+
+            pgnOut.flush();
+            kltOut.flush();
+
+            long dataSize = kltOut.size() - BinaryIndexConstants.HEADER_SIZE;
+            String hash = String.format("%08x", crc.getValue());
+            hashOut[0] = hash;
+            long pgnSize = Files.size(tempPgn);
+            long mtime = Files.getLastModifiedTime(tempPgn).toMillis();
+
+            BinaryIndexHeader newHeader = new BinaryIndexHeader(
+                    BinaryIndexConstants.MAGIC, BinaryIndexConstants.VERSION,
+                    newCount[0], newCount[0], pgnSize, hash, mtime, dataSize);
+
+            ByteArrayOutputStream hb = new ByteArrayOutputStream(BinaryIndexConstants.HEADER_SIZE);
+            DataOutputStream hdos = new DataOutputStream(hb);
+            newHeader.write(hdos);
+            hdos.flush();
+
+            FileChannel ch = kltFos.getChannel();
+            ch.position(0);
+            BinaryIndexWriter.writeFully(ch, ByteBuffer.wrap(hb.toByteArray()));
+            ch.force(false);
         }
-
-        PgnIndex newIndex = PgnIndex.builder()
-                .version(PgnIndex.FORMAT_VERSION)
-                .fileHash(indexManager.computeFileHash(tempPath))
-                .fileSize(Files.size(tempPath))
-                .gameCount(newEntries.size())
-                .activeCount(newEntries.size())
-                .entries(newEntries)
-                .build();
-
-        if (progressCallback != null) {
-            progressCallback.accept(IndexingProgress.builder()
-                    .totalGames(totalActive)
-                    .processedGames(totalActive)
-                    .status(lang.get(REPACK_STATUS_SAVING_INDEX))
-                    .build());
-        }
-
-        try {
-            indexManager.saveIndex(tempPath, newIndex);
-        } catch (IOException e) {
-            log.error("Failed to save temp index", e);
-            try { Files.deleteIfExists(tempPath); } catch (IOException ignored) {}
-            throw new IOException("Failed to save temp index: " + e.getMessage(), e);
-        }
-
-        if (progressCallback != null) {
-            progressCallback.accept(IndexingProgress.builder()
-                    .totalGames(totalActive)
-                    .processedGames(totalActive)
-                    .status(lang.get(REPACK_STATUS_REPLACING))
-                    .build());
-        }
-
-        Path oldIndexPath = indexManager.getIndexPath(pgnPath);
 
         // ========== ИСПРАВЛЕНО: ИСПОЛЬЗУЕМ .klt ДЛЯ БЭКАПОВ ==========
         Path backupPgnPath = pgnPath.getParent().resolve(pgnPath.getFileName() + ".repack.bak.pgn");
@@ -234,22 +201,21 @@ public class PgnRepacker {
 
             log.info("Moving temp files to final locations...");
 
-            Files.move(tempPath, pgnPath, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(tempPgn, pgnPath, StandardCopyOption.REPLACE_EXISTING);
             log.info("Moved temp PGN to: {}", pgnPath);
 
-            Path newIndexPath = indexManager.getIndexPath(tempPath);
-            if (Files.exists(newIndexPath)) {
-                Files.move(newIndexPath, oldIndexPath, StandardCopyOption.REPLACE_EXISTING);
+            if (Files.exists(tempIndexPath)) {
+                Files.move(tempIndexPath, oldIndexPath, StandardCopyOption.REPLACE_EXISTING);
                 log.info("Moved temp index to: {}", oldIndexPath);
             } else {
-                log.error("Temp index file not found: {}", newIndexPath);
+                log.error("Temp index file not found: {}", tempIndexPath);
                 if (Files.exists(backupPgnPath)) {
                     Files.move(backupPgnPath, pgnPath, StandardCopyOption.REPLACE_EXISTING);
                 }
                 if (Files.exists(backupIndexPath)) {
                     Files.move(backupIndexPath, oldIndexPath, StandardCopyOption.REPLACE_EXISTING);
                 }
-                throw new IOException("Temp index file not found: " + newIndexPath);
+                throw new IOException("Temp index file not found: " + tempIndexPath);
             }
 
             try {
@@ -285,7 +251,6 @@ public class PgnRepacker {
 
         log.info("Repack completed successfully!");
         log.info("New file size: {} bytes", Files.size(pgnPath));
-        log.info("New index: {}", newIndex);
 
         if (progressCallback != null) {
             progressCallback.accept(IndexingProgress.builder()
@@ -296,13 +261,20 @@ public class PgnRepacker {
                     .build());
         }
 
-        return newIndex;
+        return PgnIndex.builder()
+                .version(PgnIndex.FORMAT_VERSION)
+                .gameCount(newCount[0])
+                .activeCount(newCount[0])
+                .fileSize(Files.size(pgnPath))
+                .fileHash(hashOut[0])
+                .entries(new ArrayList<>())
+                .build();
     }
 
     /**
      * Гарантирует, что тег [Deleted] установлен в "false"
      */
-    private String ensureDeletedFalse(String content) {
+    static String ensureDeletedFalse(String content) {
         if (content == null || content.isEmpty()) {
             return content;
         }

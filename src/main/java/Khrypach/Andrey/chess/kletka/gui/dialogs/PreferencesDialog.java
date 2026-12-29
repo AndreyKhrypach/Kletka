@@ -65,6 +65,7 @@ public class PreferencesDialog {
     private TextField lastOpenDirectoryField;  // Путь последнего открытия
     private TextField gamesDirectoryField;
     private TextField positionsDirectoryField;
+    private TextField gigabaseDirectoryField;
 
     public PreferencesDialog(Stage ownerStage) {
         this.ownerStage = ownerStage;
@@ -222,6 +223,14 @@ public class PreferencesDialog {
         positionsDirectoryField.setPrefWidth(300);
         HBox positionsBox = browseSaveProperties(lang.get(PREFERENCES_SELECT_POSITIONS_DIR), positionsDirectoryField);
         pathsGrid.add(positionsBox, 1, row++);
+
+        // Папка KletkaGigaBase (база «Гигабейз»)
+        pathsGrid.add(new Label(lang.get(PREFERENCES_GIGABASE_DIRECTORY) + ":"), 0, row);
+        gigabaseDirectoryField = new TextField(AppPreferences.getGigabaseDirectory().toString());
+        gigabaseDirectoryField.setEditable(false);
+        gigabaseDirectoryField.setPrefWidth(300);
+        HBox gigabaseBox = browseSaveProperties(lang.get(PREFERENCES_SELECT_GIGABASE_DIR), gigabaseDirectoryField);
+        pathsGrid.add(gigabaseBox, 1, row++);
 
         // 3. Путь последнего открытия (НОВОЕ) — опционально
         pathsGrid.add(new Label(lang.get(PREFERENCES_LAST_OPEN) + ":"), 0, row);
@@ -408,6 +417,11 @@ public class PreferencesDialog {
             AppPreferences.savePositionsDirectory(positionsDir);
         }
 
+        String gigabaseDir = gigabaseDirectoryField.getText();
+        if (gigabaseDir != null && !gigabaseDir.isEmpty()) {
+            AppPreferences.saveGigabaseDirectory(gigabaseDir);
+        }
+
         // Сохраняем путь к движку
         String enginePath = enginePathField.getText();
         if (enginePath != null && !enginePath.isEmpty()) {
@@ -457,6 +471,7 @@ public class PreferencesDialog {
             lastOpenDirectoryField.setText(AppPreferences.getLastOpenDirectory());
             gamesDirectoryField.setText(AppPreferences.getGamesDirectory());
             positionsDirectoryField.setText(AppPreferences.getPositionsDirectory());
+            gigabaseDirectoryField.setText(AppPreferences.getGigabaseDirectory().toString());
 
             log.info("Preferences reset to defaults");
 

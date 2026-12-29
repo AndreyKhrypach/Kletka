@@ -30,6 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -169,10 +170,10 @@ class BinaryIndexWriterTest {
     }
 
     @Test
-    void write_shouldThrowExceptionWhenFileHashIsNull() {
+    void write_shouldHandleNullFileHash() throws IOException {
         PgnIndex index = new PgnIndex();
         index.setVersion(PgnIndex.FORMAT_VERSION);
-        index.setFileHash(null);  // ← null!
+        index.setFileHash(null);
         index.setFileSize(1024);
 
         GameIndexEntry entry = GameIndexEntry.builder()
@@ -185,8 +186,11 @@ class BinaryIndexWriterTest {
         index.addEntry(entry);
         index.refreshCache();
 
-        // Должно выбросить NullPointerException или IOException
-        assertThrows(NullPointerException.class, () -> writer.write(index, outputPath));
+        writer.write(index, outputPath);
+
+        PgnIndex read = reader.read(outputPath);
+        assertEquals("", read.getFileHash());
+        assertEquals(1, read.getGameCount());
     }
 
     @Test
@@ -284,6 +288,23 @@ class BinaryIndexWriterTest {
         assertEquals(maxString, readIndex.getEntries().get(0).getWhite());
     }
 
+    @Test
+    void write_shouldThrowExceptionWhenStringTooLong() {
+        String tooLong = "x".repeat(0x10000);
+
+        GameIndexEntry entry = GameIndexEntry.builder()
+                .id(1)
+                .white(tooLong)
+                .black("Player")
+                .result("1-0")
+                .year("2024")
+                .build();
+
+        PgnIndex index = createCustomPgnIndex(entry);
+
+        assertThrows(IOException.class, () -> writer.write(index, outputPath));
+    }
+
     // ============================================================
     // 3. ТЕСТЫ ДЛЯ ПОЛНОГО ЦИКЛА (write + read)
     // ============================================================
@@ -330,6 +351,8 @@ class BinaryIndexWriterTest {
             assertEquals(orig.getVersion(), rd.getVersion());
             assertEquals(orig.isDeleted(), rd.isDeleted());
             assertEquals(orig.getHash(), rd.getHash());
+            assertEquals(orig.getWhiteElo(), rd.getWhiteElo());
+            assertEquals(orig.getBlackElo(), rd.getBlackElo());
         }
     }
 
@@ -394,6 +417,7 @@ class BinaryIndexWriterTest {
         index.setVersion(PgnIndex.FORMAT_VERSION);
         index.setFileHash("testhash");
         index.setFileSize(1024);
+        index.setEntries(new ArrayList<>());
         // Не добавляем записи - entries будет пустым списком
 
         writer.write(index, outputPath);
@@ -536,6 +560,8 @@ class BinaryIndexWriterTest {
                 .variation("Najdorf")
                 .site("London")
                 .plyCount(67)
+                .whiteElo("2830")
+                .blackElo("2780")
                 .offset(0)
                 .length(250)
                 .version(1)
@@ -557,6 +583,8 @@ class BinaryIndexWriterTest {
                 .variation("Classical")
                 .site("Moscow")
                 .plyCount(45)
+                .whiteElo("2700")
+                .blackElo("2690")
                 .offset(250)
                 .length(180)
                 .version(1)
@@ -578,6 +606,8 @@ class BinaryIndexWriterTest {
                 .variation("Berlin Defense")
                 .site("Reykjavik")
                 .plyCount(41)
+                .whiteElo("2785")
+                .blackElo("2660")
                 .offset(430)
                 .length(200)
                 .version(1)

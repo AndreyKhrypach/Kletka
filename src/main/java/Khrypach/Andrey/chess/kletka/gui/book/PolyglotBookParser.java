@@ -26,14 +26,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.io.RandomAccessFile;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.nio.MappedByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,7 +46,8 @@ public class PolyglotBookParser implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(PolyglotBookParser.class);
 
-    private MappedByteBuffer buffer;
+    private ByteBuffer buffer;
+    private Arena arena;
     private int entryCount;
     private boolean closed = false;
 
@@ -59,18 +59,25 @@ public class PolyglotBookParser implements AutoCloseable {
      * Открывает файл книги через mmap.
      */
     public void open(Path bookPath) throws IOException {
-        try (RandomAccessFile file = new RandomAccessFile(bookPath.toFile(), "r");
-             FileChannel channel = file.getChannel()) {
+        // ofShared(): книгу читают и FX-поток, и фоновые задачи (конвертация/мультизагрузка).
+        // ofConfined() дал бы WrongThreadException при обращении из другого потока.
+        Arena newArena = Arena.ofShared();
+        try (FileChannel channel = FileChannel.open(bookPath, StandardOpenOption.READ)) {
 
             long fileSize = channel.size();
             this.entryCount = (int) (fileSize / ENTRY_SIZE);
 
-            this.buffer = channel.map(FileChannel.MapMode.READ_ONLY, 0, fileSize);
+            MemorySegment segment = channel.map(FileChannel.MapMode.READ_ONLY, 0, fileSize, newArena);
+            this.buffer = segment.asByteBuffer();   // view, привязанный к scope арены
             this.buffer.order(ByteOrder.BIG_ENDIAN);
+            this.arena = newArena;
             this.closed = false;
 
             log.debug("Opened book {}: {} bytes, {} entries",
                     bookPath, fileSize, entryCount);
+        } catch (IOException | RuntimeException e) {
+            newArena.close();
+            throw e;
         }
     }
 
@@ -212,28 +219,20 @@ public class PolyglotBookParser implements AutoCloseable {
      */
     @Override
     public void close() {
-        if (buffer == null || closed) return;
-        try {
-            unmap(buffer);
-        } catch (Exception e) {
-            log.debug("Failed to unmap buffer, falling back to GC", e);
-        }
-        buffer = null;
-        closed = true;
-        log.debug("Book parser closed");
-    }
+        if (closed) return;
 
-    private static void unmap(ByteBuffer buffer) {
-        if (buffer == null) return;
-        try {
-            Field field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
-            field.setAccessible(true);
-            sun.misc.Unsafe unsafe = (sun.misc.Unsafe) field.get(null);
-            Method method = sun.misc.Unsafe.class.getMethod("invokeCleaner", ByteBuffer.class);
-            method.invoke(unsafe, buffer);
-        } catch (Exception e) {
-            buffer.clear();
-            System.gc();
+        buffer = null;
+        Arena toClose = arena;
+        arena = null;
+        closed = true;
+
+        if (toClose != null) {
+            try {
+                toClose.close();   // синхронный unmapping; для ofShared ждёт завершения активных чтений
+            } catch (Exception e) {
+                log.debug("Failed to close book arena", e);
+            }
         }
+        log.debug("Book parser closed");
     }
 }

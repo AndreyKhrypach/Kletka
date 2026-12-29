@@ -35,12 +35,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.*;
-import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -54,7 +50,7 @@ public class UciEngineManager {
     private static volatile UciEngineManager instance;
 
     private final LanguageManager languageManager = LanguageManager.getInstance();
-    private final Map<Integer, AnalysisInfo> multiPvInfo = new HashMap<>();
+    private final Map<Integer, AnalysisInfo> multiPvInfo = new ConcurrentHashMap<>();
 
     // Атомарные переменные для потокобезопасности
     private final AtomicBoolean running = new AtomicBoolean(false);
@@ -228,6 +224,7 @@ public class UciEngineManager {
 
                 if (line.startsWith(BEST_MOVE)) {
                     bestMoveResult = line.substring(BEST_MOVE.length()).trim();
+                    lastBestMove = bestMoveResult;
                     log.info("Received bestmove: {}", bestMoveResult);
 
                     // Завершаем ожидающий future
@@ -370,18 +367,6 @@ public class UciEngineManager {
     }
 
     /**
-     * Запускает бесконечный анализ
-     */
-    public void startInfiniteAnalysis() {
-        try {
-            sendCommand(GO + " " + GO_INFINITE);
-            log.debug("Infinite analysis started");
-        } catch (IOException e) {
-            log.error("Failed to start infinite analysis: {}", e.getMessage());
-        }
-    }
-
-    /**
      * Останавливает анализ
      */
     public void stopAnalysis() {
@@ -391,12 +376,8 @@ public class UciEngineManager {
         }
         try {
             sendCommand(STOP);
-            Thread.sleep(50);
-            sendCommand(STOP);
         } catch (IOException e) {
             log.error("Failed to stop analysis: {}", e.getMessage());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
         }
     }
 

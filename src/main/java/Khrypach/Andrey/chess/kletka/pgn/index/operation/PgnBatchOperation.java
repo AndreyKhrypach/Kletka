@@ -24,6 +24,8 @@ import Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys;
 import Khrypach.Andrey.chess.kletka.gui.languages.LanguageManager;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnFileEditor;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnIndexManager;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexReader;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.IndexAppender;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.GameIndexEntry;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.PgnIndex;
 import Khrypach.Andrey.chess.kletka.pgn.index.util.HashUtils;
@@ -35,7 +37,9 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 public class PgnBatchOperation {
@@ -64,78 +68,60 @@ public class PgnBatchOperation {
      */
     public BatchOperationResult deleteGamesBatch(List<GameIndexEntry> entries,
                                                  Consumer<Integer> progressCallback) throws IOException {
-        log.debug("Batch deleting {} games", entries.size());
-
-        if (entries.size() > MAX_BATCH_GAMES) {
-            throw new IllegalArgumentException(String.format(lang.get(LanguageKeys.PGN_BATCH_EXCEPTION_LIMIT), entries.size()));
-        }
-
-        // ========== ЗАГРУЖАЕМ АКТУАЛЬНЫЙ ИНДЕКС ОДИН РАЗ ==========
-        this.index = indexManager.loadIndex(pgnPath);
-        log.debug("deleteGamesBatch: Loaded index with {} entries", index.getGameCount());
-
-        int successful = 0;
-        int failed = 0;
-        List<Integer> failedIds = new ArrayList<>();
         int total = entries.size();
+        if (total > MAX_BATCH_GAMES) throw new IllegalArgumentException(
+                String.format(lang.get(LanguageKeys.PGN_BATCH_EXCEPTION_LIMIT), total));
 
-        // ========== BATCH-РЕЖИМ ==========
-        try (PgnFileEditor batchEditor = new PgnFileEditor(pgnPath, index).batch()) {
-            for (int i = 0; i < entries.size(); i++) {
-                GameIndexEntry entry = entries.get(i);
+        Set<Integer> ids = new HashSet<>();
+        for (GameIndexEntry e : entries) if (e != null) ids.add(e.getId());
 
-                // ========== ЗАЩИТА ОТ NULL ==========
-                if (entry == null) {
-                    log.warn("Skipping null entry at index {}", i);
-                    failed++;
-                    failedIds.add(-1);
-                    if (progressCallback != null) {
-                        progressCallback.accept((i + 1) * 100 / total);
-                    }
-                    continue;
-                }
+        Path kltPath = indexManager.getIndexPath(pgnPath);
+        BinaryIndexReader reader = new BinaryIndexReader();
+        List<BinaryIndexReader.EntryRef> refs = reader.findEntries(kltPath, ids);
 
+        int successful = 0, failed = 0;
+        List<Integer> failedIds = new ArrayList<>();
+        List<Long> deletedOffsets = new ArrayList<>();
+
+        try (PgnFileEditor batchEditor = new PgnFileEditor(pgnPath, null).batch()) {
+            int done = 0;
+            for (BinaryIndexReader.EntryRef ref : refs) {
+                done++;
+                GameIndexEntry entry = ref.entry();
                 try {
-                    GameIndexEntry currentEntry = index.getEntryById(entry.getId());
-                    if (currentEntry == null) {
-                        log.warn("Game {} not found in index", entry.getId());
-                        failed++;
-                        failedIds.add(entry.getId());
-                        if (progressCallback != null) {
-                            progressCallback.accept((i + 1) * 100 / total);
+                    if (entry.isDeleted()) {
+                        failed++; failedIds.add(entry.getId());
+                    } else {
+                        String pgnContent = batchEditor.readGame(entry);
+                        String updated = replaceDeletedTag(pgnContent);
+                        if (batchEditor.replaceGameInPlace(entry, updated)) {
+                            deletedOffsets.add(ref.relOffset());
+                            successful++;
+                        } else {
+                            log.warn("In-place replace failed for id={}", entry.getId());
+                            failed++; failedIds.add(entry.getId());
                         }
-                        continue;
                     }
-                    if (currentEntry.isDeleted()) {
-                        log.warn("Game {} is already deleted", entry.getId());
-                        failed++;
-                        failedIds.add(entry.getId());
-                        if (progressCallback != null) {
-                            progressCallback.accept((i + 1) * 100 / total);
-                        }
-                        continue;
-                    }
-
-                    deleteGameInternal(batchEditor, currentEntry);
-                    successful++;
-                } catch (Exception e) {
-                    log.error("Failed to delete game {}: {}", entry.getId(), e.getMessage());
-                    failed++;
-                    failedIds.add(entry.getId());
+                } catch (Exception ex) {
+                    log.error("Failed to delete {}: {}", entry.getId(), ex.getMessage());
+                    failed++; failedIds.add(entry.getId());
                 }
-
-                if (progressCallback != null) {
-                    int progress = (i + 1) * 100 / total;
-                    progressCallback.accept(progress);
-                }
+                if (progressCallback != null) progressCallback.accept(done * 100 / Math.max(total, 1));
             }
         }
-        // ========== СОХРАНЯЕМ ИНДЕКС ОДИН РАЗ В КОНЦЕ ==========
-        if (successful > 0 || failed > 0) {
-            index.refreshCache();
-            indexManager.saveIndex(pgnPath, index);
-        } else {
-            log.debug("No changes to save (all games already deleted or not found)");
+
+        // Записи, которых нет в индексе: в failed + отдаём их id наружу
+        Set<Integer> foundIds = new HashSet<>();
+        for (BinaryIndexReader.EntryRef ref : refs) foundIds.add(ref.entry().getId());
+        for (Integer id : ids) {
+            if (!foundIds.contains(id)) {
+                failed++;
+                failedIds.add(id);
+            }
+        }
+
+        if (!deletedOffsets.isEmpty()) {
+            indexManager.markDeletedBatch(pgnPath, deletedOffsets);
         }
 
         String message = String.format(lang.get(LanguageKeys.PGN_BROWSER_DELETE_PARTIAL),
@@ -144,92 +130,46 @@ public class PgnBatchOperation {
     }
 
     /**
-     * Пакетное удаление через маркировку [Deleted " true"]
-     */
-    private void deleteGameInternal(PgnFileEditor batchEditor, GameIndexEntry entry) throws IOException {
-        if (entry.isDeleted()) {
-            throw new IllegalArgumentException(String.format(lang.get(LanguageKeys.PGN_BATCH_EXCEPTION_ALREADY_DELETED), entry.getId()));
-        }
-
-        GameIndexEntry existingEntry = index.getEntryById(entry.getId());
-        if (existingEntry == null) {
-            throw new IllegalArgumentException(String.format(lang.get(LanguageKeys.PGN_BATCH_EXCEPTION_NOT_FOUND_IN_INDEX), entry.getId()));
-        }
-        if (existingEntry.isDeleted()) {
-            throw new IllegalArgumentException(String.format(lang.get(LanguageKeys.PGN_BATCH_EXCEPTION_ALREADY_DELETED), entry.getId()));
-        }
-
-        String pgnContent = batchEditor.readGame(existingEntry);
-        String updatedPgnContent = replaceDeletedTag(pgnContent);
-        boolean replaced = batchEditor.replaceGameInPlace(existingEntry, updatedPgnContent);
-        GameIndexEntry deletedEntry;
-        if (replaced) {
-            deletedEntry = existingEntry.markDeleted();
-            deletedEntry.setHash(HashUtils.hashString(updatedPgnContent));
-        } else {
-            GameIndexEntry newVersion = batchEditor.updateGame(existingEntry.getId(), updatedPgnContent);
-            deletedEntry = newVersion.markDeleted();
-        }
-        index.updateEntry(deletedEntry);
-    }
-
-    /**
      * Пакетная вставка партий из буфера.
      * Индекс сохраняется ОДИН раз в конце (было — каждые 500).
      */
     public BatchOperationResult pasteGamesBatch(List<String> pgnContents,
                                                 Consumer<Integer> progressCallback) throws IOException {
-        if (pgnContents.size() > MAX_BATCH_GAMES) {
-            throw new IllegalArgumentException(String.format(lang.get(LanguageKeys.PGN_BATCH_EXCEPTION_LIMIT), pgnContents.size()));
-        }
+        if (pgnContents.size() > MAX_BATCH_GAMES) throw new IllegalArgumentException(
+                String.format(lang.get(LanguageKeys.PGN_BATCH_EXCEPTION_LIMIT), pgnContents.size()));
 
-        try {
-            this.index = indexManager.loadIndex(pgnPath);
-        } catch (IOException e) {
-            log.error("Failed to load index", e);
-            return new BatchOperationResult(0, 0, 0, new ArrayList<>(), lang.get(LanguageKeys.PGN_BROWSER_MSG_FAILED_TO_LOAD_INDEX));
-        }
-
-        int successful = 0;
-        int failed = 0;
+        int successful = 0, failed = 0;
         List<Integer> failedIds = new ArrayList<>();
 
-        // ========== BATCH-РЕЖИМ: ОДИН RandomAccessFile НА ВЕСЬ ЦИКЛ ==========
-        try (PgnFileEditor batchEditor = new PgnFileEditor(pgnPath, index).batch()) {
-            for (int i = 0; i < pgnContents.size(); i++) {
-                try {
-                    String pgnContent = pgnContents.get(i);
+        Path kltPath = indexManager.getIndexPath(pgnPath);
+        IndexAppender appender = IndexAppender.open(kltPath);
+        try {
+            try (PgnFileEditor batchEditor = new PgnFileEditor(pgnPath, null).batch()) {
+                for (int i = 0; i < pgnContents.size(); i++) {
+                    try {
+                        String pgnContent = pgnContents.get(i);
+                        if (pgnContent == null || !isValidPgn(pgnContent))
+                            throw new IllegalArgumentException("Invalid PGN");
 
-                    // ========== ЗАЩИТА ОТ NULL ==========
-                    if (pgnContent == null) {
-                        throw new IllegalArgumentException("PGN content is null");
+                        int newId = appender.nextId();
+                        GameIndexEntry newEntry = batchEditor.appendGame(pgnContent, newId);
+                        updateHeaders(newEntry, pgnContent);
+                        appender.append(newEntry);
+                        successful++;
+                    } catch (Exception e) {
+                        log.error("Failed to paste game at index {}: {}", i, e.getMessage());
+                        failed++; failedIds.add(i);
                     }
-
-                    if (!isValidPgn(pgnContent)) {
-                        throw new IllegalArgumentException(lang.get(LanguageKeys.PGN_BROWSER_MSG_INVALID_PGN_FORMAT_NO_HEADERS));
-                    }
-
-                    int newId = index.getNextId();
-                    GameIndexEntry newEntry = batchEditor.appendGame(pgnContent, newId);
-                    updateHeaders(newEntry, pgnContent);
-                    index.addEntry(newEntry);
-                    successful++;
-                } catch (Exception e) {
-                    log.error("Failed to paste game at index {}: {}", i, e.getMessage());
-                    failed++;
-                    failedIds.add(i);
-                }
-
-                if (progressCallback != null) {
-                    progressCallback.accept(i + 1);
+                    if (progressCallback != null) progressCallback.accept(i + 1);
                 }
             }
+            appender.commit(pgnPath);
+        } finally {
+            appender.close();
         }
-        // ========== СОХРАНЯЕМ ИНДЕКС ОДИН РАЗ В КОНЦЕ ==========
-        index.refreshCache();
-        indexManager.saveIndex(pgnPath, index);
 
-        String message = String.format(lang.get(LanguageKeys.PGN_BROWSER_PASTE_PARTIAL), successful, pgnContents.size(), failed);
+        String message = String.format(lang.get(LanguageKeys.PGN_BROWSER_PASTE_PARTIAL),
+                successful, pgnContents.size(), failed);
         return new BatchOperationResult(pgnContents.size(), successful, failed, failedIds, message);
     }
 
@@ -290,6 +230,7 @@ public class PgnBatchOperation {
             String white = "?", black = "?", result = "*", event = "Kletka Game";
             String eco = "?", opening = "?", variation = "?", site = "?";
             String year = "";
+            String whiteElo = "?", blackElo = "?";
 
             for (String line : lines) {
                 if (line.startsWith("[White \"")) {
@@ -313,6 +254,10 @@ public class PgnBatchOperation {
                     if (dateStr.length() >= 4) {
                         year = dateStr.substring(0, 4);
                     }
+                }else if(line.startsWith("[WhiteElo \"")){
+                    whiteElo = extractValue(line);
+                }else if(line.startsWith("[BlackElo \"")){
+                    blackElo = extractValue(line);
                 }
             }
 
@@ -325,6 +270,8 @@ public class PgnBatchOperation {
             entry.setOpening(opening);
             entry.setVariation(variation);
             entry.setYear(year);
+            entry.setWhiteElo(whiteElo);
+            entry.setBlackElo(blackElo);
             entry.setHash(HashUtils.hashString(pgnContent));
         } catch (Exception e) {
             log.warn("Failed to parse headers: {}", e.getMessage());

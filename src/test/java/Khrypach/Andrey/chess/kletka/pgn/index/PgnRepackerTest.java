@@ -254,7 +254,7 @@ class PgnRepackerTest {
 
             // Удаленные игры (длина 200, чтобы соотношение было > 1.5)
             for (int i = 4; i <= 5; i++) {
-                entries.add(createEntry(i, 200, true));
+                entries.add(createEntry(i, 50, true));
             }
 
             PgnIndex index = PgnIndex.builder()
@@ -270,6 +270,7 @@ class PgnRepackerTest {
             // then
             assertThat(status.hasDeleted()).isTrue();
             assertThat(status.deletedCount()).isGreaterThan(0);
+            assertThat(status.level()).isEqualTo(PgnRepacker.RepackLevel.WARNING);
         }
 
         @Test
@@ -318,6 +319,8 @@ class PgnRepackerTest {
                     .entries(List.of(entry))
                     .build();
 
+            new PgnIndexManager().saveIndex(pgnFile, index);
+
             // when
             PgnIndex result = repacker.repack(pgnFile, index, null);
 
@@ -339,10 +342,10 @@ class PgnRepackerTest {
         }
 
         @Test
-        @DisplayName("Должен вызывать progressCallback")
+        @DisplayName("Должен вызывать progressCallback при реальной перепаковке")
         void shouldCallProgressCallback() throws IOException {
             // given
-            String pgn = """
+            String pgn1 = """
                     [Event "Game 1"]
                     [White "Player A"]
                     [Black "Player B"]
@@ -350,23 +353,40 @@ class PgnRepackerTest {
                     
                     1. e4 e5 1-0
                     """;
-            Path pgnFile = createPgnFile("game1.pgn", pgn);
+            String pgn2 = """
+                    [Event "Game 2"]
+                    [White "Player C"]
+                    [Black "Player D"]
+                    [Result "0-1"]
+                    
+                    1. d4 d5 0-1
+                    """;
 
-            GameIndexEntry entry = createEntry(1, pgn.getBytes(StandardCharsets.UTF_8).length, false);
+            Path pgnFile = tempDir.resolve("game1.pgn");
+
+            List<GameIndexEntry> entries = new ArrayList<>();
+            try (PgnFileEditor editor = new PgnFileEditor(pgnFile, null).batch()) {
+                entries.add(editor.appendGame(pgn1, 1));
+                entries.add(editor.appendGame(pgn2, 2).markDeleted());
+            }
+
             PgnIndex index = PgnIndex.builder()
-                    .version(1)
-                    .gameCount(1)
+                    .version(PgnIndex.FORMAT_VERSION)
+                    .gameCount(2)
                     .activeCount(1)
-                    .entries(List.of(entry))
+                    .entries(entries)
                     .build();
+            new PgnIndexManager().saveIndex(pgnFile, index);
 
             AtomicInteger callCount = new AtomicInteger(0);
 
             // when
-            repacker.repack(pgnFile, index, progress -> callCount.incrementAndGet());
+            PgnIndex result = repacker.repack(pgnFile, index, progress -> callCount.incrementAndGet());
 
             // then
             assertThat(callCount.get()).isGreaterThan(0);
+            assertThat(result.getGameCount()).isEqualTo(1);
+            assertThat(result.getActiveCount()).isEqualTo(1);
         }
     }
 
@@ -392,7 +412,7 @@ class PgnRepackerTest {
                     """;
 
             // when
-            String result = ensureDeletedFalse(content);
+            String result = PgnRepacker.ensureDeletedFalse(content);
 
             // then
             assertThat(result).contains("[Deleted \"false\"]");
@@ -413,7 +433,7 @@ class PgnRepackerTest {
                     """;
 
             // when
-            String result = ensureDeletedFalse(content);
+            String result = PgnRepacker.ensureDeletedFalse(content);
 
             // then
             assertThat(result).contains("[Deleted \"false\"]");
@@ -518,36 +538,5 @@ class PgnRepackerTest {
                 .variation("Test Variation")
                 .plyCount(20)
                 .build();
-    }
-
-    // ========== КОПИЯ МЕТОДА ИЗ PgnRepacker ДЛЯ ТЕСТОВ ==========
-    private String ensureDeletedFalse(String content) {
-        if (content == null || content.isEmpty()) {
-            return content;
-        }
-
-        if (content.contains("[Deleted")) {
-            return content.replaceAll(
-                    "\\[Deleted\\s+\"[^\"]*\"]",
-                    "[Deleted \"false\"]"
-            );
-        }
-
-        int resultIndex = content.indexOf("[Result");
-        if (resultIndex >= 0) {
-            int endIndex = content.indexOf(']', resultIndex);
-            if (endIndex > resultIndex) {
-                return content.substring(0, endIndex + 1) + "\n[Deleted \"false\"]" +
-                        content.substring(endIndex + 1);
-            }
-        }
-
-        int firstBracket = content.indexOf('[');
-        if (firstBracket >= 0) {
-            return content.substring(0, firstBracket) + "[Deleted \"false\"]\n" +
-                    content.substring(firstBracket);
-        }
-
-        return "[Deleted \"false\"]\n" + content;
     }
 }

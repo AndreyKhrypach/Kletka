@@ -313,7 +313,7 @@ public class EngineAnalysisPanel extends VBox {
         Board currentBoard = boardView.getCurrentBoard();
         engineManager.sendPosition(currentBoard);
 
-        engineManager.startAnalysisWithDepth(ANALYSIS_MOVETIME_MS);
+        engineManager.startAnalysisWithTime(ANALYSIS_MOVETIME_MS);
     }
 
     public void stopAnalysis() {
@@ -364,12 +364,6 @@ public class EngineAnalysisPanel extends VBox {
 
                 // ===== ФИЛЬТРАЦИЯ =====
                 if (pvToShow != null && !pvToShow.isEmpty()) {
-                    boolean shouldSkip = isShouldSkip(pvToShow, info);
-
-                    if (shouldSkip) {
-                        continue;
-                    }
-
                     analysisLines.get(i).update(
                             pvToShow,
                             info.getDepth(),
@@ -668,15 +662,26 @@ public class EngineAnalysisPanel extends VBox {
             pvTextFlow.getChildren().clear();
 
             Board tempBoard = board.clone();
-            int currentPly = getCurrentPlyFromNavigation();
-            boolean isWhiteToMove = tempBoard.getSideToMove() == Side.WHITE;
+            int currentMoveNumber = resolveMoveNumber(tempBoard);
+            boolean nextIsWhite = tempBoard.getSideToMove() == Side.WHITE;
 
-            int currentMoveNumber = (currentPly / 2) + 1;
-            boolean nextIsWhite = isWhiteToMove;
-
-            for (int i = 0; i < Math.min(moves.length, 14); i++) {
+            int shown = Math.min(moves.length, 14);
+            for (int i = 0; i < shown; i++) {
                 String uciMove = moves[i];
                 boolean isWhiteMove = nextIsWhite;
+
+                // ===== PV должен быть легален в ТЕКУЩЕЙ позиции =====
+                Move move;
+                try {
+                    move = engineManager.convertUciToMove(uciMove, tempBoard);
+                    if (!tempBoard.isMoveLegal(move, true)) {
+                        log.trace("PV move {} is illegal in current position — PV truncated", uciMove);
+                        break;
+                    }
+                } catch (Exception e) {
+                    log.trace("PV move {} cannot be applied: {}", uciMove, e.getMessage());
+                    break;
+                }
 
                 if (isWhiteMove) {
                     Text numberText = new Text(currentMoveNumber + ".");
@@ -699,23 +704,52 @@ public class EngineAnalysisPanel extends VBox {
                 pvTextFlow.getChildren().add(new Text(" "));
 
                 try {
-                    Move move = engineManager.convertUciToMove(uciMove, tempBoard);
                     tempBoard.doMove(move);
                 } catch (Exception e) {
                     log.trace("Error applying move in PV display: {}", uciMove);
+                    break;
                 }
 
-                if (isWhiteMove) {
+                // номер растёт после хода белых и после первого хода чёрных («N...»)
+                if (isWhiteMove || i == 0) {
                     currentMoveNumber++;
                 }
                 nextIsWhite = !isWhiteMove;
             }
 
-            if (moves.length > 20) {
+            // PV от предыдущей позиции — показываем прочерк, а не пустой блок
+            if (pvTextFlow.getChildren().isEmpty()) {
+                Text emptyText = new Text("—");
+                emptyText.setStyle("-fx-fill: #999; -fx-font-size: 11px;");
+                pvTextFlow.getChildren().add(emptyText);
+                return;
+            }
+
+            if (moves.length > shown) {
                 Text dotsText = new Text("...");
                 dotsText.setStyle("-fx-font-style: italic; -fx-fill: #999; -fx-font-size: 11px;");
                 pvTextFlow.getChildren().add(dotsText);
             }
+        }
+
+        /**
+         * Номер хода для начала PV: из FEN (6-е поле), иначе — по ply навигации.
+         */
+        private int resolveMoveNumber(Board board) {
+            String fen = board.getFen();
+            if (fen != null && !fen.isEmpty()) {
+                String[] parts = fen.trim().split("\\s+");
+                if (parts.length >= 6) {
+                    try {
+                        int fullmove = Integer.parseInt(parts[5]);
+                        if (fullmove > 0) {
+                            return fullmove;
+                        }
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
+            return (getCurrentPlyFromNavigation() / 2) + 1;
         }
 
         public void clear() {

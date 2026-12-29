@@ -323,36 +323,6 @@ class EcoServiceTest {
             assertThat(service.isInitialized()).isTrue();
             assertThat(service.getEntries()).isNotEmpty();
         }
-
-        @Test
-        @DisplayName("Должен находить дебют по полному PGN")
-        void shouldFindOpeningByFullPgn() {
-            // given
-            RootNode root = new RootNode();
-            Variation mainLine = new Variation("Main");
-            mainLine.setFirstNode(root);
-
-            // Создаем цепочку ходов для дебюта
-            MoveNode node1 = createMoveNode("e4");
-            MoveNode node2 = createMoveNode("e5");
-            MoveNode node3 = createMoveNode("Nf3");
-            MoveNode node4 = createMoveNode("Nc6");
-            MoveNode node5 = createMoveNode("Bb5");
-
-            root.setNext(node1);
-            node1.setNext(node2);
-            node2.setNext(node3);
-            node3.setNext(node4);
-            node4.setNext(node5);
-
-            // when
-            EcoEntry result = ecoService.findOpeningByPgn(root, mainLine);
-
-            // then
-            // Проверяем, что метод отработал
-            // Результат может быть null, если дебют не найден в базе
-            // Это нормально для теста
-        }
     }
 
     // ============================================================

@@ -56,12 +56,169 @@ import static Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys.*;
 
 public class NotationView extends VBox {
 
+    private static final String SHELL_HTML = """
+            <!DOCTYPE html>
+            <html>
+            <head>
+            <meta charset="UTF-8">
+            <style id="shell-style">* { margin: 0; padding: 0; }</style>
+            </head>
+            <body>
+            <div id="notation-root"></div>
+            <script>
+            (function () {
+                window.setShellCss = function (css) {
+                    var st = document.getElementById('shell-style');
+                    if (st) { st.textContent = css; }
+                };
+            
+                window.renderNotation = function (html) {
+                    var root = document.getElementById('notation-root');
+                    if (root) { root.innerHTML = html; }
+                    window.scrollTo(0, 0);
+                    window.updateNavigationState();
+                };
+            
+                window.scrollToActive = function () {
+                    var a = document.querySelector('.move.active')
+                         || document.querySelector('.variation-item.active');
+                    if (a) { a.scrollIntoView({ block: 'nearest' }); }
+                };
+            
+                window.highlightMove = function (uuid) {
+                    var all = document.querySelectorAll('.move.active, .var-preview.active');
+                    for (var i = 0; i < all.length; i++) { all[i].classList.remove('active'); }
+                    var el = document.querySelector('.move[data-move-id="' + uuid + '"]')
+                          || document.querySelector('.var-preview[data-move-id="' + uuid + '"]');
+                    if (el) { el.classList.add('active'); }
+                };
+            
+                document.addEventListener('click', function (e) {
+                    var t = e.target;
+                    if (!t || !t.closest || !window.javaBridge) { return; }
+                    var mv = t.closest('.move, .var-preview');
+                    if (mv && mv.dataset && mv.dataset.moveId) {
+                        javaBridge.onMoveSelected(mv.dataset.moveId);
+                        return;
+                    }
+                    var cnt = t.closest('.var-count');
+                    if (cnt && cnt.dataset && cnt.dataset.alts) {
+                        javaBridge.onShowAlternatives(cnt.dataset.alts);
+                        return;
+                    }
+                    if (t.closest('.more-forward')) {
+                        javaBridge.onLoadMore();
+                    }
+                });
+            
+                window.toggleVariation = function (element) {
+                    var variation = element.closest('.variation');
+                    if (!variation) { return; }
+                    var content = variation.querySelector('.variation-content');
+                    var preview = variation.querySelector('.variation-preview');
+                    var collapsed = variation.classList.contains('collapsed');
+                    if (collapsed) {
+                        variation.classList.remove('collapsed');
+                        variation.classList.add('expanded');
+                        element.textContent = '▼';
+                        if (content) { content.style.display = 'inline'; }
+                        if (preview) { preview.style.display = 'none'; }
+                    } else {
+                        variation.classList.remove('expanded');
+                        variation.classList.add('collapsed');
+                        element.textContent = '▶';
+                        if (content) { content.style.display = 'none'; }
+                        if (preview) { preview.style.display = 'inline'; }
+                    }
+                };
+            
+                window.toggleAlt = function (el) {
+                    var line = el.closest('.win-alt');
+                    if (!line) { return; }
+                    var body = line.querySelector('.var-content');
+                    if (!body) { return; }
+                    var open = body.style.display !== 'none';
+                    body.style.display = open ? 'none' : 'inline';
+                    el.textContent = open ? '▸' : '▾';
+                };
+            
+                var bookIndex = 0;
+                var bookActive = null;
+            
+                window.updateNavigationState = function () {
+                    var items = document.querySelectorAll('#notation-root .variation-item');
+                    bookIndex = 0;
+                    bookActive = null;
+                    for (var i = 0; i < items.length; i++) {
+                        if (!bookActive && items[i].classList.contains('active')) {
+                            bookIndex = i;
+                            bookActive = items[i];
+                        }
+                    }
+                    if (!bookActive && items.length > 0) {
+                        bookIndex = 0;
+                        bookActive = items[0];
+                        bookActive.classList.add('active');
+                    }
+                };
+            
+                function bookSelection() {
+                    var items = document.querySelectorAll('#notation-root .variation-item');
+                    for (var i = 0; i < items.length; i++) {
+                        items[i].classList.toggle('active', i === bookIndex);
+                        if (i === bookIndex) {
+                            bookActive = items[i];
+                            items[i].scrollIntoView({ block: 'nearest' });
+                        }
+                    }
+                }
+            
+                document.addEventListener('keydown', function (e) {
+                    var items = document.querySelectorAll('#notation-root .variation-item');
+                    if (items.length === 0 || !window.javaBridge) { return; }
+                    switch (e.key) {
+                        case 'ArrowUp':
+                            e.preventDefault();
+                            bookIndex = Math.max(0, bookIndex - 1);
+                            bookSelection();
+                            break;
+                        case 'ArrowDown':
+                            e.preventDefault();
+                            bookIndex = Math.min(items.length - 1, bookIndex + 1);
+                            bookSelection();
+                            break;
+                        case 'ArrowRight':
+                        case 'Enter':
+                            e.preventDefault();
+                            if (bookActive && bookActive.dataset) {
+                                javaBridge.onMoveSelected(bookActive.dataset.nodeUuid);
+                            }
+                            break;
+                        case 'ArrowLeft':
+                            e.preventDefault();
+                            javaBridge.onMoveLeft();
+                            break;
+                        case 'Home':
+                            e.preventDefault();
+                            javaBridge.onHomePressed();
+                            break;
+                        case 'End':
+                            e.preventDefault();
+                            javaBridge.onEndPressed();
+                            break;
+                    }
+                });
+            })();
+            </script>
+            </body>
+            </html>
+            """;
+
     private static final int MIN_FONT_SIZE = 11;
     private static final int MAX_FONT_SIZE = 18;
     private static final int FULL_RENDER_NODE_LIMIT = 5000;
     private static final int WINDOW_FORWARD_DEFAULT = 20;
     private static final int WINDOW_FORWARD_STEP = 20;
-    private static final double SCROLL_MARGIN_RATIO = 0.2;
 
     private static final Logger log = LoggerFactory.getLogger(NotationView.class);
     private final LanguageManager lang = LanguageManager.getInstance();
@@ -70,7 +227,6 @@ public class NotationView extends VBox {
     private int currentNameFontSize = 13;
     private int currentNumberFontSize = 12;
 
-    private final ScrollPane scrollPane;
     @Getter
     private final WebView webView;
     private final WebEngine webEngine;
@@ -107,7 +263,10 @@ public class NotationView extends VBox {
     private RootNode countedRoot = null;
     private int countedNodeCount = 0;
     private Runnable pendingAfterRender;
-    private boolean renderPending = false;
+
+    private boolean shellLoaded = false;
+    private String pendingCss = "";
+    private String pendingBody = null;
 
     public NotationView() {
         setSpacing(10);
@@ -140,11 +299,15 @@ public class NotationView extends VBox {
 
         notationContentContainer = new VBox();
         notationContentContainer.setSpacing(5);
+        VBox.setVgrow(notationContentContainer, Priority.ALWAYS);
 
         webView = new WebView();
         webView.setContextMenuEnabled(false);
         webView.setFontScale(1.0);
         webView.setStyle("-fx-background-color: white; -fx-border-color: #d2b48c; -fx-border-width: 1; -fx-padding: 0;");
+        webView.setMinHeight(0);
+        webView.setPrefHeight(400);
+        VBox.setVgrow(webView, Priority.ALWAYS);
 
         webView.setOnMouseClicked(event -> {
             if (event.getButton() == javafx.scene.input.MouseButton.SECONDARY) {
@@ -156,61 +319,36 @@ public class NotationView extends VBox {
         webEngine.setJavaScriptEnabled(true);
         webEngine.setUserAgent("Kletka Chess Client");
 
-        scrollPane = new ScrollPane(webView);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setFitToHeight(false);
-        scrollPane.setPrefHeight(400);
-        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        scrollPane.setPadding(Insets.EMPTY);
-        scrollPane.setStyle(
-                "-fx-background: white; " +
-                        "-fx-border-color: #8b5a2b; " +
-                        "-fx-padding: 0; " +
-                        "-fx-background-insets: 0;"
-        );
-
-        webView.setOnScroll(event -> {
-            double range = webView.getHeight() - scrollPane.getViewportBounds().getHeight();
-            if (range > 1) {
-                double v = scrollPane.getVvalue() - event.getDeltaY() / range;
-                scrollPane.setVvalue(Math.max(0, Math.min(1, v)));
-            }
-            event.consume();
-        });
-
         jsBridge = new JavaScriptBridge(null, this);
 
         webEngine.getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
-            if (newState == javafx.concurrent.Worker.State.SUCCEEDED && renderPending) {
-                renderPending = false;
+            if (newState == javafx.concurrent.Worker.State.SUCCEEDED && !shellLoaded) {
+                shellLoaded = true;
                 installBridge();
-                applyDocHeight();
-                scrollToActiveMove();
-                Runnable after = pendingAfterRender;
-                pendingAfterRender = null;
-                if (after != null) {
-                    Platform.runLater(after);
-                }
+                flushPendingRender();
             }
         });
 
-        notationContentContainer.getChildren().add(scrollPane);
+        notationContentContainer.getChildren().add(webView);
         buttonBox = createButtonBox();
 
         getChildren().addAll(titleBox, toggleVisibilityButton, playersInfoLabel, notationContentContainer, buttonBox);
+
+        // HTML-оболочка загружается ОДИН раз за всё время работы приложения
+        webEngine.loadContent(SHELL_HTML);
     }
 
     public void setNavController(MoveNavigationController navController) {
         this.navController = navController;
         this.jsBridge = new JavaScriptBridge(navController, this);
         Platform.runLater(() -> {
-            if (webEngine.getLoadWorker().getState() == javafx.concurrent.Worker.State.SUCCEEDED) {
+            if (shellLoaded) {
                 installBridge();
             }
         });
     }
 
+    @SuppressWarnings("removal")
     private void installBridge() {
         try {
             JSObject window = (JSObject) webEngine.executeScript("window");
@@ -365,9 +503,8 @@ public class NotationView extends VBox {
 
         if (rootNode == null || mainLine == null) {
             renderedNodes = Map.of();
-            renderPending = true;
-            webEngine.loadContent("<html><body style='font-family: monospace; padding: 20px; color: #888;'>" +
-                    lang.get(NOTATION_NO_MOVES) + "</body></html>");
+            applyBody("", "<div style='font-family: monospace; padding: 20px; color: #888;'>"
+                    + lang.get(NOTATION_NO_MOVES) + "</div>");
             return;
         }
 
@@ -433,52 +570,97 @@ public class NotationView extends VBox {
 
         if (html == null || html.isEmpty()) {
             renderedNodes = Map.of();
-            renderPending = true;
-            webEngine.loadContent("<html><body style='font-family: monospace; padding: 20px; color: #888;'>" +
-                    lang.get(NOTATION_NO_DATA) + "</body></html>");
+            applyBody("", "<div style='font-family: monospace; padding: 20px; color: #888;'>"
+                    + lang.get(NOTATION_NO_DATA) + "</div>");
             return;
         }
 
-        webEngine.loadContent(html);
-        renderPending = true;
+        ParsedHtml parsed = splitVisitorHtml(html);
+        applyBody(parsed.css(), parsed.body());
+
         log.debug("[DRAW] mode={} htmlChars={} build: {} ms",
                 navController.getNavigationMode(), html.length(), ms(tBuild));
+
+    }
+
+    // ==================== Инкрементальный рендер в оболочку ====================
+
+    private record ParsedHtml(String css, String body) { }
+
+    private void applyBody(String css, String body) {
+        pendingCss = css == null ? "" : css;
+        pendingBody = body == null ? "" : body;
+        if (!shellLoaded) {
+            return;                       // применим после загрузки оболочки
+        }
+        flushPendingRender();
+    }
+
+    @SuppressWarnings("removal")
+    private void flushPendingRender() {
+        if (!shellLoaded || pendingBody == null) {
+            return;
+        }
+        String css = pendingCss;
+        String body = pendingBody;
+        pendingBody = null;
+
+        try {
+            JSObject window = (JSObject) webEngine.executeScript("window");
+            window.call("setShellCss", css);
+            window.call("renderNotation", body);
+        } catch (Exception e) {
+            pendingBody = body;
+            log.trace("flushPendingRender failed: {}", e.getMessage());
+            return;
+        }
+
+        scrollToActiveMove();
+
+        Runnable after = pendingAfterRender;
+        pendingAfterRender = null;
+        if (after != null) {
+            Platform.runLater(after);
+        }
+    }
+
+    /**
+     * Отделяет CSS и тело от документа, который выдаёт визитёр
+     * (визитёры по-прежнему возвращают полный HTML — менять их API не нужно).
+     */
+    private ParsedHtml splitVisitorHtml(String html) {
+        String css = "";
+        int styleStart = html.indexOf("<style>");
+        int styleEnd = html.indexOf("</style>");
+        if (styleStart >= 0 && styleEnd > styleStart) {
+            css = html.substring(styleStart + "<style>".length(), styleEnd);
+        }
+
+        int bodyStart = html.indexOf("<body");
+        int bodyEnd = html.lastIndexOf("</body>");
+        if (bodyStart < 0 || bodyEnd < 0) {
+            return new ParsedHtml(css, html);
+        }
+        int bodyOpenEnd = html.indexOf('>', bodyStart);
+        if (bodyOpenEnd < 0 || bodyEnd <= bodyOpenEnd) {
+            return new ParsedHtml(css, html);
+        }
+
+        String body = html.substring(bodyOpenEnd + 1, bodyEnd);
+        int scriptIdx = body.lastIndexOf("<script");
+        if (scriptIdx >= 0) {
+            body = body.substring(0, scriptIdx);
+        }
+        return new ParsedHtml(css, body);
     }
 
     private void scrollToActiveMove() {
-        if (webEngine == null || scrollPane == null) return;
-        if (webEngine.getLoadWorker().getState() != javafx.concurrent.Worker.State.SUCCEEDED) return;
-
-        double frac;
+        if (webEngine == null || !shellLoaded) return;
         try {
-            String raw = String.valueOf(webEngine.executeScript(
-                    "(function(){var a=document.querySelector('.move.active');if(!a)return '';" +
-                            "var r=a.getBoundingClientRect();" +
-                            "var doc=Math.max(document.body.scrollHeight,document.documentElement.scrollHeight);" +
-                            "return String((r.top+window.scrollY)/doc);})()"));
-            if (raw == null || raw.isEmpty() || "null".equals(raw)) return;
-            frac = Double.parseDouble(raw.trim());
+            webEngine.executeScript("window.scrollToActive && window.scrollToActive()");
         } catch (Exception e) {
-            log.trace("scroll query failed: {}", e.getMessage());
-            return;
+            log.trace("scrollToActive failed: {}", e.getMessage());
         }
-
-        double vp = scrollPane.getViewportBounds().getHeight();
-        double content = webView.getHeight();
-        if (vp <= 0 || content <= vp + 1) return;
-
-        double pageRatio = vp / content;                       // видимая доля документа
-        double margin = SCROLL_MARGIN_RATIO * pageRatio;       // зазор 20 % вьюпорта
-        double visibleTop = scrollPane.getVvalue() * (1 - pageRatio);
-
-        boolean visible = frac >= visibleTop + margin
-                && frac <= visibleTop + pageRatio - margin;
-        if (visible) return;
-
-        double denom = 1 - pageRatio;
-        if (denom <= 0.01) return;
-        double v = (frac - margin) / denom;
-        scrollPane.setVvalue(Math.max(0, Math.min(1, v)));
     }
 
     /**
@@ -504,17 +686,12 @@ public class NotationView extends VBox {
     /**
      * Переставить подсветку без пересборки HTML (ход уже на экране).
      */
+    @SuppressWarnings("removal")
     public void highlightActive(String uuid) {
-        if (webEngine == null || uuid == null) return;
-        if (webEngine.getLoadWorker().getState() != javafx.concurrent.Worker.State.SUCCEEDED) return;
+        if (webEngine == null || uuid == null || !shellLoaded) return;
         try {
-            webEngine.executeScript(
-                    "(function(){" +
-                            "var all=document.querySelectorAll('.move.active');" +
-                            "for(var i=0;i<all.length;i++)all[i].classList.remove('active');" +
-                            "var a=document.querySelector('[data-move-id=\"" + uuid + "\"]');" +
-                            "if(a){a.classList.add('active');}" +
-                            "})()");
+            JSObject window = (JSObject) webEngine.executeScript("window");
+            window.call("highlightMove", uuid);
         } catch (Exception e) {
             log.trace("highlightActive failed: {}", e.getMessage());
         }
@@ -1091,21 +1268,5 @@ public class NotationView extends VBox {
 
     private static double ms(long fromNanos) {
         return (System.nanoTime() - fromNanos) / 1_000_000.0;
-    }
-
-    private void applyDocHeight() {
-        try {
-            Object dh = webEngine.executeScript(
-                    "Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)");
-            double docH = ((Number) dh).doubleValue();
-            if (docH > 0) {
-                double vp = Math.max(scrollPane.getViewportBounds().getHeight(), 100);
-                webView.setPrefHeight(Math.max(docH, vp) + 8);
-            }
-        } catch (Exception e) {
-            log.trace("prefHeight measure failed: {}", e.getMessage());
-        }
-        scrollPane.applyCss();
-        scrollPane.layout();          // ← без этого content bounds остаётся старым
     }
 }

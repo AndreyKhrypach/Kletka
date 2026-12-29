@@ -32,7 +32,7 @@ public final class BinaryIndexConstants {
     /**
      * Текущая версия формата
      */
-    public static final byte VERSION = 1;
+    public static final byte VERSION = 2;
 
     /**
      * Размер заголовка в байтах

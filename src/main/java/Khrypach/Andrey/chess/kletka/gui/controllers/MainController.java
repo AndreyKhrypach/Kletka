@@ -20,13 +20,10 @@
 
 package Khrypach.Andrey.chess.kletka.gui.controllers;
 
-import Khrypach.Andrey.chess.kletka.database.exception.PgnException;
+import Khrypach.Andrey.chess.kletka.browser.kbf.SqliteDataSource;
 import Khrypach.Andrey.chess.kletka.database.model.GameData;
 import Khrypach.Andrey.chess.kletka.database.model.GameTree;
 import Khrypach.Andrey.chess.kletka.database.parser.PgnParser;
-import Khrypach.Andrey.chess.kletka.database.repository.FileSystemRepository;
-import Khrypach.Andrey.chess.kletka.database.repository.GameRepository;
-import Khrypach.Andrey.chess.kletka.database.service.PgnService;
 import Khrypach.Andrey.chess.kletka.engine.UciEngineManager;
 import Khrypach.Andrey.chess.kletka.gui.KletkaGui;
 import Khrypach.Andrey.chess.kletka.gui.board.*;
@@ -43,15 +40,16 @@ import Khrypach.Andrey.chess.kletka.gui.model.ParentNode;
 import Khrypach.Andrey.chess.kletka.gui.model.RootNode;
 import Khrypach.Andrey.chess.kletka.gui.model.Variation;
 import Khrypach.Andrey.chess.kletka.gui.settings.AppPreferences;
-import Khrypach.Andrey.chess.kletka.pgn.index.PgnFileEditor;
+import Khrypach.Andrey.chess.kletka.kbf.KbfFormat;
+import Khrypach.Andrey.chess.kletka.kbf.KbfMeta;
+import Khrypach.Andrey.chess.kletka.kbf.KletkaVersion;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnIndexManager;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnIndexingFacade;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexReader;
 import Khrypach.Andrey.chess.kletka.pgn.index.clean.PgnCleanOperation;
 import Khrypach.Andrey.chess.kletka.pgn.index.manager.PgnBrowserManager;
-import Khrypach.Andrey.chess.kletka.pgn.index.model.GameIndexEntry;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.IndexStatus;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.IndexingProgress;
-import Khrypach.Andrey.chess.kletka.pgn.index.model.PgnIndex;
 import Khrypach.Andrey.chess.kletka.pgn.index.ui.IndexingProgressDialog;
 import Khrypach.Andrey.chess.kletka.pgn.index.ui.PgnFileBrowser;
 import Khrypach.Andrey.chess.kletka.pgn.index.ui.ProgressDialog;
@@ -70,11 +68,8 @@ import javafx.scene.control.*;
 import javafx.scene.control.Button;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
@@ -94,10 +89,8 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.util.*;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
@@ -106,7 +99,6 @@ import static Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys.*;
 public class MainController {
 
     private static final Logger log = LoggerFactory.getLogger(MainController.class);
-    private static final String DEFAULT_DATABASE_DIR = "chess_games";
 
     private final LanguageManager lang = LanguageManager.getInstance();
 
@@ -123,8 +115,9 @@ public class MainController {
     @Setter
     private NotationView notationView;
 
-    private PgnService pgnService;
-
+    private final BrowserController browserController;
+    private final ImportController importController;
+    private final CompressController compressController;
     private IndexingProgressDialog progressDialog;
     @Getter
     private int loadedGameHash;
@@ -160,9 +153,10 @@ public class MainController {
         this.primaryStage = primaryStage;
         this.sizeController = new BoardSizeController(primaryStage, boardView::refreshBoard);
 
-        PgnBrowserManager.getInstance().setOwnerStage(primaryStage);
-
-        initPgnService();
+        this.browserController = new BrowserController(primaryStage, boardView, this::onGameSelectedFromBrowser);
+        this.importController = new ImportController(primaryStage, browserController::openSource);
+        this.compressController = new CompressController(primaryStage, browserController::openSource);
+        browserController.setBigPgnImportHandler(importController::importLargePgn);
 
         this.menuFactory = new CustomMenuBarFactory(this, primaryStage, sizeController);
 
@@ -222,39 +216,6 @@ public class MainController {
             }
             Platform.exit();
         });
-    }
-
-    private void initPgnService() {
-        Path fallbackPath = Paths.get(DEFAULT_DATABASE_DIR);
-        GameRepository gameRepository;
-        try {
-            String userHome = System.getProperty("user.home");
-            String dbPath = userHome + File.separator + ".chess-kletka" + File.separator + DEFAULT_DATABASE_DIR;
-
-            Path dbDirPath = Paths.get(dbPath);
-            try {
-                Files.createDirectories(dbDirPath);
-            } catch (IOException e) {
-                log.warn("Could not create directory in user home: {}", e.getMessage());
-                // Используем текущую директорию как fallback
-                dbDirPath = fallbackPath;
-                Files.createDirectories(dbDirPath);
-            }
-
-            gameRepository = new FileSystemRepository(dbDirPath.toString());
-            pgnService = new PgnService(gameRepository);
-            log.debug("PGN Service initialized at: {}", dbDirPath);
-        } catch (PgnException | IOException e) {
-            log.error("Failed to initialize PGN service", e);
-            // Пытаемся использовать текущую директорию
-            try {
-                Files.createDirectories(fallbackPath);
-                gameRepository = new FileSystemRepository(DEFAULT_DATABASE_DIR);
-                pgnService = new PgnService(gameRepository);
-            } catch (Exception ex) {
-                log.error("Failed to initialize fallback PGN service", ex);
-            }
-        }
     }
 
     private NotationView getNotationView() {
@@ -653,10 +614,13 @@ public class MainController {
         PgnIndexingFacade facade = new PgnIndexingFacade();
         IndexStatus status = facade.checkIndex(pgnPath);
 
-        if (status == IndexStatus.NO_INDEX || status == IndexStatus.FILE_CHANGED) {
+        if (status == IndexStatus.NO_INDEX
+                || status == IndexStatus.FILE_CHANGED
+                || status == IndexStatus.INDEX_CORRUPTED
+                || status == IndexStatus.UNSUPPORTED_VERSION) {
             // Автоматически индексируем, потом строим книгу
             log.debug("Index needed, indexing before book creation");
-            indexPgnFileWithProgress(pgnPath, () -> showBookSaveDialogAndBuild(pgnPath));
+            browserController.indexPgnFileWithProgress(pgnPath, () -> showBookSaveDialogAndBuild(pgnPath));
         } else if (status == IndexStatus.FILE_MISSING) {
             showError(lang.get(LanguageKeys.BOOK_CREATE_ERROR_TITLE),
                     lang.get(LanguageKeys.DB_LOAD_PGN_FIRST));
@@ -711,9 +675,9 @@ public class MainController {
         int totalGamesForProgress;
         try {
             PgnIndexManager indexManager = new PgnIndexManager();
-            PgnIndex lazyIndex = indexManager.loadLazyIndex(pgnPath);
-            totalGamesForProgress = lazyIndex.getActiveCount();
-        } catch (IOException e) {
+            Path kltPath = indexManager.getIndexPath(pgnPath);
+            totalGamesForProgress = new BinaryIndexReader().readHeader(kltPath).activeCount();
+        } catch (Exception e) {
             totalGamesForProgress = 0;
         }
 
@@ -835,14 +799,6 @@ public class MainController {
         boardView.setShowCoordinates(show);
     }
 
-    public void connectToDatabase() {
-        showFutureImplementationMessage();
-    }
-
-    public void openLastDatabase() {
-        showFutureImplementationMessage();
-    }
-
     /**
      * Копирует текущую позицию в буфер обмена.
      * Формат: FEN + ASCII-диаграмма.
@@ -914,419 +870,35 @@ public class MainController {
         boardView.updateBookUnsavedIndicator(false);
     }
 
-    private void showFutureImplementationMessage() {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(lang.get(PREFERENCES_TITLE));
-        alert.setHeaderText(null);
-        alert.setContentText(lang.get(FEATURE_NOT_IMPLEMENTED));
-        alert.showAndWait();
-    }
-
-    public void searchDatabase() {
-        if (pgnService == null) {
-            showNotification(lang.get(DB_NOT_INITIALIZED));
-            return;
-        }
-
-        Dialog<List<GameData>> dialog = new Dialog<>();
-        dialog.setTitle(lang.get(DB_SEARCH_TITLE));
-        dialog.setHeaderText(lang.get(DB_SEARCH_HEADER));
-
-        ButtonType searchButtonType = new ButtonType(lang.get(DB_SEARCH_BUTTON), ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().getButtonTypes().addAll(searchButtonType, ButtonType.CANCEL);
-
-        GridPane grid = new GridPane();
-        grid.setHgap(10);
-        grid.setVgap(10);
-        grid.setPadding(new Insets(20));
-
-        TextField whiteField = new TextField();
-        whiteField.setPromptText(lang.get(DB_SEARCH_WHITE));
-        TextField blackField = new TextField();
-        blackField.setPromptText(lang.get(DB_SEARCH_BLACK));
-        TextField resultField = new TextField();
-        resultField.setPromptText(lang.get(DB_SEARCH_RESULT));
-        TextField ecoField = new TextField();
-        ecoField.setPromptText(lang.get(DB_SEARCH_ECO));
-        TextField openingField = new TextField();
-        openingField.setPromptText(lang.get(DB_SEARCH_OPENING));
-
-        grid.add(new Label(lang.get(DB_SEARCH_WHITE) + ":"), 0, 0);
-        grid.add(whiteField, 1, 0);
-        grid.add(new Label(lang.get(DB_SEARCH_BLACK) + ":"), 0, 1);
-        grid.add(blackField, 1, 1);
-        grid.add(new Label(lang.get(DB_SEARCH_RESULT) + ":"), 0, 2);
-        grid.add(resultField, 1, 2);
-        grid.add(new Label(lang.get(DB_SEARCH_ECO) + ":"), 0, 3);
-        grid.add(ecoField, 1, 3);
-        grid.add(new Label(lang.get(DB_SEARCH_OPENING) + ":"), 0, 4);
-        grid.add(openingField, 1, 4);
-
-        dialog.getDialogPane().setContent(grid);
-
-        dialog.setResultConverter(dialogButton -> {
-            if (dialogButton == searchButtonType) {
-                try {
-                    String white = whiteField.getText().trim();
-                    String black = blackField.getText().trim();
-                    String result = resultField.getText().trim();
-                    String eco = ecoField.getText().trim();
-                    String opening = openingField.getText().trim();
-
-                    List<GameData> results;
-                    if (!white.isEmpty() || !black.isEmpty()) {
-                        results = pgnService.searchByPlayers(
-                                white.isEmpty() ? null : white,
-                                black.isEmpty() ? null : black
-                        );
-                    } else if (!result.isEmpty()) {
-                        results = pgnService.searchByResult(result);
-                    } else if (!eco.isEmpty()) {
-                        results = pgnService.searchByEco(eco);
-                    } else if (!opening.isEmpty()) {
-                        results = pgnService.searchByOpening(opening);
-                    } else {
-                        results = pgnService.loadAllGames();
-                    }
-                    return results;
-                } catch (PgnException e) {
-                    showError(lang.get(DB_SEARCH_ERROR), e.getMessage());
-                    return null;
-                }
-            }
-            return null;
-        });
-
-        dialog.showAndWait().ifPresent(results -> {
-            if (!results.isEmpty()) {
-                showSearchResults(results);
-            } else {
-                showNotification(lang.get(DB_NO_RESULTS));
-            }
-        });
-    }
-
-    private void showSearchResults(List<GameData> results) {
-        Dialog<GameData> dialog = new Dialog<>();
-        dialog.setTitle(lang.get(DB_RESULTS_TITLE));
-        dialog.setHeaderText(String.format(lang.get(DB_RESULTS_HEADER), results.size()));
-
-        ListView<GameData> listView = new ListView<>();
-        listView.getItems().addAll(results);
-
-        listView.setCellFactory(param -> new ListCell<>() {
-            @Override
-            protected void updateItem(GameData game, boolean empty) {
-                super.updateItem(game, empty);
-                if (empty || game == null) {
-                    setText(null);
-                } else {
-                    setText(String.format("%s vs %s | %s | %s",
-                            game.whitePlayer(), game.blackPlayer(),
-                            game.result(), game.event()));
-                }
-            }
-        });
-
-        listView.setOnMouseClicked(event -> {
-            if (event.getClickCount() == 2) {
-                GameData selected = listView.getSelectionModel().getSelectedItem();
-                if (selected != null) {
-                    loadGameFromDatabase(selected);
-                    dialog.close();
-                }
-            }
-        });
-
-        ButtonType loadButton = new ButtonType(lang.get(DB_LOAD_BUTTON), ButtonBar.ButtonData.OK_DONE);
-        ButtonType closeButton = new ButtonType(lang.get(LanguageKeys.MAIN_CLOSE_BUTTON), ButtonBar.ButtonData.CANCEL_CLOSE);
-        dialog.getDialogPane().getButtonTypes().addAll(loadButton, closeButton);
-
-        dialog.setResultConverter(dialogButton -> {
-            if (dialogButton == loadButton) {
-                return listView.getSelectionModel().getSelectedItem();
-            }
-            return null;
-        });
-
-        dialog.getDialogPane().setContent(listView);
-        dialog.getDialogPane().setPrefWidth(600);
-        dialog.getDialogPane().setPrefHeight(400);
-
-        dialog.showAndWait().ifPresent(this::loadGameFromDatabase);
-    }
-
-    private void loadGameFromDatabase(GameData gameData) {
-        if (gameData == null) {
-            showNotification(lang.get(DB_LOAD_ERROR));
-            return;
-        }
-
-        forceStopAndClearEngine();
-
-        if (!handleLoadedBookBeforeAction()) return;
-
-        clearBookInternal();
-
-        try {
-            String pgn = gameData.pgn();
-            log.trace("PGN from GameData:\n{}", pgn);
-            if (pgn == null || pgn.isEmpty()) {
-                showNotification(lang.get(DB_LOAD_ERROR) + ": " + lang.get(LanguageKeys.MAIN_PGN_EMPTY));
-                return;
-            }
-
-            PgnParser parser = new PgnParser();
-            GameTree gameTree = parser.parseToGameTree(pgn);
-
-            if (gameTree == null || gameTree.isEmpty()) {
-                showNotification(lang.get(LanguageKeys.MAIN_LOAD_GAME_EMPTY_TREE));
-                return;
-            }
-
-            MoveNavigationController navController = boardView.getNavController();
-            if (navController != null) {
-                navController.loadGameTree(
-                        gameTree.getRootNode(),
-                        gameTree.getMainLine(),
-                        gameTree.getRootVariation(),
-                        gameTree.getInitialBoard()
-                );
-            }
-
-            updateGameHashes(gameData);
-            isSetupPositionUnsaved = false;
-            isCommentsClearedUnsaved = false;
-
-            if (notationView != null) {
-                notationView.updateGameData(gameData);
-            }
-
-            boardView.refreshBoard();
-            notationView.refreshFromMainLine();
-
-            showNotification(lang.get(DB_LOAD_SUCCESS) + ": " +
-                    gameData.whitePlayer() + " vs " + gameData.blackPlayer());
-
-        } catch (Exception e) {
-            showError(lang.get(DB_LOAD_ERROR), e.getMessage());
-        }
-
-        updateLoadedGameHash(gameData);
-    }
-
     public void importPgnToDatabase() {
-        showFutureImplementationMessage();
+        importController.importFromMenu();
     }
 
-    public void importPgnFromClipboard() {
-        if (pgnService == null) {
-            showNotification(lang.get(DB_NOT_INITIALIZED));
-            return;
-        }
-
-        javafx.scene.input.Clipboard clipboard = javafx.scene.input.Clipboard.getSystemClipboard();
-        if (!clipboard.hasString()) {
-            showNotification(lang.get(PGN_CLIPBOARD_EMPTY));
-            return;
-        }
-
-        String pgnContent = clipboard.getString();
-        if (pgnContent == null || pgnContent.trim().isEmpty()) {
-            showNotification(lang.get(PGN_CLIPBOARD_EMPTY));
-            return;
-        }
-
-        try {
-            List<GameData> games = pgnService.importFromPgnString(pgnContent);
-            if (games.isEmpty()) {
-                showNotification(lang.get(PGN_IMPORT_NO_GAMES));
-                return;
-            }
-
-            if (games.size() == 1) {
-                loadGameFromDatabase(games.get(0));
-                showNotification(lang.get(PGN_IMPORT_CLIPBOARD_SUCCESS));
-            } else {
-                showSearchResults(games);
-            }
-        } catch (PgnException e) {
-            showError(lang.get(PGN_IMPORT_ERROR), e.getMessage());
-        }
+    public void openGigabase() {
+        compressController.openGigabase();
     }
 
-    /**
-     * Экспорт партии из базы данных в PGN-файл.
-     * <p>
-     * БУДЕТ РЕАЛИЗОВАНО В ВЕРСИИ 2.0 — когда появится SQLite-база.
-     * Суть: пользователь загружает партию из БД и экспортирует её в .pgn файл.
-     * <p>
-     * Сейчас метод показывает заглушку.
-     */
-    public void exportCurrentGameToPgn() {
-        showFutureImplementationMessage();
+    public void compressDatabase() {
+        compressController.compressFromMenu();
+    }
+
+    public void unpackDatabase() {
+        compressController.unpackFromMenu();
     }
 
     public void showOpeningStatistics() {
-        // 1. Проверяем наличие браузеров
-        PgnBrowserManager manager = PgnBrowserManager.getInstance();
-        Collection<PgnFileBrowser> browsers = manager.getAllBrowsers();
-
-        if (browsers.isEmpty()) {
-            showNotification(lang.get(DB_LOAD_PGN_FIRST)); // "Загрузите PGN файл в программу"
-            return;
-        }
-
-        // 2. Находим активный браузер или берем первый
-        PgnFileBrowser activeBrowser = manager.getActiveBrowser();
-
-        // 3. Получаем индекс
-        PgnIndex index = activeBrowser.getCurrentIndex();
-        if (index == null) {
-            showNotification(lang.get(DB_INDEX_NOT_LOADED)); // "Индекс не загружен"
-            return;
-        }
-
-        // 4. Собираем статистику из индекса
-        List<GameIndexEntry> entries = index.getActiveEntries();
-        if (entries.isEmpty()) {
-            showNotification(lang.get(DB_NO_GAMES));
-            return;
-        }
-
-        Map<String, Integer> ecoStats = new HashMap<>();
-        Map<String, Integer> openingStats = new HashMap<>();
-
-        for (GameIndexEntry entry : entries) {
-            String eco = entry.getEco();
-            if (eco != null && !eco.isEmpty() && !"?".equals(eco)) {
-                ecoStats.put(eco, ecoStats.getOrDefault(eco, 0) + 1);
-            }
-
-            String opening = entry.getOpening();
-            if (opening != null && !opening.isEmpty() && !"?".equals(opening)) {
-                openingStats.put(opening, openingStats.getOrDefault(opening, 0) + 1);
-            }
-        }
-
-        // 5. Формируем и показываем статистику
-        StringBuilder stats = new StringBuilder();
-        stats.append("=== ").append(lang.get(DB_STATS_ECO)).append(" ===\n");
-        ecoStats.entrySet().stream()
-                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
-                .limit(10)
-                .forEach(e -> stats.append(e.getKey()).append(": ").append(e.getValue()).append("\n"));
-
-        stats.append("\n=== ").append(lang.get(DB_STATS_OPENING)).append(" ===\n");
-        openingStats.entrySet().stream()
-                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
-                .limit(10)
-                .forEach(e -> stats.append(e.getKey()).append(": ").append(e.getValue()).append("\n"));
-
-        stats.append("\n").append(lang.get(DB_STATS_TOTAL)).append(": ").append(entries.size());
-
-        showInfo(lang.get(DB_STATS_TITLE), stats.toString());
+        browserController.showOpeningStatistics();
     }
 
     public void showDatabaseInfo() {
-        // 1. Проверяем наличие браузеров
-        PgnBrowserManager manager = PgnBrowserManager.getInstance();
-        Collection<PgnFileBrowser> browsers = manager.getAllBrowsers();
-
-        if (browsers.isEmpty()) {
-            showNotification(lang.get(DB_LOAD_PGN_FIRST));
-            return;
-        }
-
-        // 2. Находим активный браузер или берем первый
-        PgnFileBrowser activeBrowser = manager.getActiveBrowser();
-
-        // 3. Получаем индекс
-        PgnIndex index = activeBrowser.getCurrentIndex();
-        if (index == null) {
-            showNotification(lang.get(DB_INDEX_NOT_LOADED));
-            return;
-        }
-
-        // 4. Собираем информацию из индекса
-        Path pgnPath = activeBrowser.getPgnPath();
-        String fileName = pgnPath.getFileName().toString();
-        String filePath = pgnPath.getParent().toString();
-
-        int totalGames = index.getGameCount();
-        int activeGames = index.getActiveCount();
-        int deletedGames = totalGames - activeGames;
-
-        // Размер файла
-        String fileSize = "?";
-        try {
-            long size = Files.size(pgnPath);
-            fileSize = formatFileSize(size);
-        } catch (IOException e) {
-            log.warn("Failed to get file size", e);
-        }
-
-        // Информация о версии индекса
-        int version = index.getVersion();
-        boolean needsRepack = index.needsRepack();
-        double growthRatio = index.getGrowthRatio();
-
-        // 5. Формируем информацию
-        String info = String.format(
-                """
-                        === %s ===
-                        %s: %s
-                        %s: %s
-                        %s: %d
-                        %s: %d
-                        %s: %d
-                        %s: %s
-                        %s: %d
-                        %s: %.1f%%
-                        %s: %s""",
-
-                lang.get(DB_INFO_TITLE),
-
-                // Имя файла
-                lang.get(DB_INFO_FILENAME), fileName,
-
-                // Путь
-                lang.get(DB_INFO_PATH), filePath,
-
-                // Общее количество партий
-                lang.get(DB_STATS_TOTAL), totalGames,
-
-                // Активные партии
-                lang.get(DB_INFO_ACTIVE_GAMES), activeGames,
-
-                // Удаленные партии
-                lang.get(DB_INFO_DELETED_GAMES), deletedGames,
-
-                // Размер файла
-                lang.get(DB_INFO_FILE_SIZE), fileSize,
-
-                // Версия индекса
-                lang.get(DB_INFO_INDEX_VERSION), version,
-
-                // Соотношение роста
-                lang.get(DB_INFO_GROWTH_RATIO), (growthRatio - 1) * 100,
-
-                // Нужна ли перепаковка
-                lang.get(PGN_BROWSER_AUTO_REPACK_TITLE), needsRepack ?
-                        lang.get(CONFIRM_YES) : lang.get(CONFIRM_NO)
-        );
-
-        showInfo(lang.get(DB_INFO_TITLE), info);
+        browserController.showDatabaseInfo();
     }
 
     /**
      * Форматирует размер файла (КБ/МБ/ГБ).
      */
-    private String formatFileSize(long size) {
-        if (size < 1024) return size + " B";
-        if (size < 1024 * 1024) return String.format("%.1f KB", size / 1024.0);
-        if (size < 1024L * 1024 * 1024) return String.format("%.1f MB", size / (1024.0 * 1024.0));
-        return String.format("%.2f GB", size / (1024.0 * 1024.0 * 1024.0));
+    private static String formatFileSize(long size) {
+        return BrowserController.formatFileSize(size);
     }
 
     public void showBestMove() {
@@ -1338,51 +910,22 @@ public class MainController {
 
         if (file == null) return;
 
-        forceStopAndClearEngine();
-
+        // Открытие файла НЕ меняет текущую партию/позицию/книгу:
+        // ни сброса доски, ни вопроса о сохранении.
+        // Партия загрузится только когда пользователь сам выберет её в браузере
+        // (или при автозагрузке, если это первый открытый браузер).
         if (treeChangeDebounce != null && treeChangeDebounce.getStatus() == Animation.Status.RUNNING) {
             treeChangeDebounce.stop();
             updateCurrentGameData();
         }
 
-        // ========== ПРОВЕРКА НЕСОХРАНЁННЫХ ИЗМЕНЕНИЙ ДО ОТКРЫТИЯ ==========
-        if (hasAnyUnsavedChanges()) {
-            boolean shouldContinue = showSaveDialogBeforeLoading();
-            if (!shouldContinue) {
-                log.debug("User cancelled opening PGN file due to unsaved changes");
-                return;
-            }
-        }
-
-        // ========== СОХРАНЯЕМ ПОСЛЕДНЮЮ ПАПКУ ОТКРЫТИЯ ==========
         if (file.getParent() != null) {
             AppPreferences.saveLastOpenDirectory(file.getParent());
         }
 
         log.debug("Opening PGN file: {}", file.getAbsolutePath());
 
-        if (!handleLoadedBookBeforeAction()) return;
-
-        clearBookInternal();
-
-        try {
-            Path pgnPath = file.toPath();
-
-            PgnIndexingFacade facade = new PgnIndexingFacade();
-            IndexStatus status = facade.checkIndex(pgnPath);
-
-            if (status == IndexStatus.NO_INDEX || status == IndexStatus.FILE_CHANGED) {
-                log.debug("Index needed, starting automatic indexing...");
-                indexPgnFileWithProgress(pgnPath, () -> openPgnWithBrowser(pgnPath));
-                return;
-            }
-
-            openPgnWithBrowser(pgnPath);
-
-        } catch (Exception e) {
-            log.error("Failed to open PGN file", e);
-            showError(lang.get(LanguageKeys.MAIN_OPEN_PGN_ERROR_MSG), e.getMessage());
-        }
+        browserController.openSource(file.toPath());
     }
 
     /**
@@ -1478,81 +1021,6 @@ public class MainController {
             } catch (IOException ignored) {
             }
         }
-    }
-
-    private void openPgnWithBrowser(Path pgnPath) {
-        try {
-            PgnBrowserManager manager = PgnBrowserManager.getInstance();
-
-            if (manager.isFileOpened(pgnPath)) {
-                PgnFileBrowser existing = manager.getBrowser(pgnPath);
-                existing.showWindow();
-                return;
-            }
-
-            PgnFileBrowser browser = manager.openBrowser(pgnPath, this::onGameSelectedFromBrowser);
-            if (browser != null) {
-                browser.setBoardView(boardView);
-            }
-
-        } catch (IllegalStateException e) {
-            showError(lang.get(LanguageKeys.MAIN_BROWSER_LIMIT_MSG), e.getMessage());
-        } catch (Exception e) {
-            log.error("Failed to open with browser", e);
-            showError(lang.get(LanguageKeys.MAIN_OPEN_ERROR_MSG), e.getMessage());
-        }
-    }
-
-    private void indexPgnFileWithProgress(Path pgnPath, Runnable onComplete) {
-        log.info("Indexing with progress: {}", pgnPath);
-
-        Platform.runLater(() -> {
-            progressDialog = new IndexingProgressDialog();
-            progressDialog.setTitle(lang.get(LanguageKeys.MAIN_INDEXING_TITLE_MSG));
-            progressDialog.show();
-        });
-
-        try {
-            Thread.sleep(200);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-
-        new Thread(() -> {
-            try {
-                releaseBrowserIndexIfOpen(pgnPath);
-
-                PgnIndexingFacade facade = new PgnIndexingFacade();
-
-                PgnIndex index = facade.indexFile(pgnPath, progress -> Platform.runLater(() -> {
-                    if (progressDialog != null) {
-                        progressDialog.updateProgress(progress);
-                    }
-                }));
-
-                Platform.runLater(() -> {
-                    if (progressDialog != null) {
-                        progressDialog.close();
-                        progressDialog = null;
-                    }
-                    showNotification(String.format(lang.get(LanguageKeys.MAIN_INDEXING_COMPLETE),
-                            index.getGameCount(), index.getActiveCount()));
-                    if (onComplete != null) {
-                        onComplete.run();
-                    }
-                });
-
-            } catch (IOException e) {
-                log.error("Indexing failed", e);
-                Platform.runLater(() -> {
-                    if (progressDialog != null) {
-                        progressDialog.close();
-                        progressDialog = null;
-                    }
-                    showError(lang.get(LanguageKeys.MAIN_INDEXING_ERROR_MSG), e.getMessage());
-                });
-            }
-        }).start();
     }
 
     private void onGameSelectedFromBrowser(GameData gameData) {
@@ -1839,7 +1307,7 @@ public class MainController {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle(lang.get(LanguageKeys.MENU_FILE_OPEN_PGN));
         fileChooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter("PGN files", "*.pgn")
+                new FileChooser.ExtensionFilter(lang.get(FILE_FILTER_PGN_BASE), "*.pgn", "*.kbf")
         );
         File file = fileChooser.showOpenDialog(primaryStage);
 
@@ -1849,21 +1317,11 @@ public class MainController {
     }
 
     public void refreshPgnBrowser() {
-        PgnBrowserManager manager = PgnBrowserManager.getInstance();
-        PgnFileBrowser activeBrowser = manager.getActiveBrowser();
-
-        if (activeBrowser != null && activeBrowser.isShowing()) {
-            // Устанавливаем callback перед обновлением
-            activeBrowser.setOnRefreshComplete(() -> showNotification(lang.get(LanguageKeys.MAIN_REFRESHED_MSG)));
-            activeBrowser.refresh();
-        } else {
-            showNotification(lang.get(LanguageKeys.MAIN_NO_ACTIVE_BROWSER_MSG));
-        }
+        browserController.refreshPgnBrowser();
     }
 
     public void closePgnBrowser() {
-        log.info("Closing all PGN browsers");
-        PgnBrowserManager.getInstance().closeAllBrowsers();
+        browserController.closePgnBrowser();
     }
 
     public void savePgnFile(File file) {
@@ -1942,35 +1400,29 @@ public class MainController {
         }
     }
 
-    /**
-     * Открывает PGN-файл через FileChooser с проверкой несохранённых изменений ДО выбора файла.
-     * Используется из горячей клавиши Ctrl+O и из меню File → Open PGN.
-     */
+    /** «Файл → Открыть…» / Ctrl+O: единый выбор файла для PGN, .kbf, .bin (книга) и .kba (архив). */
     public void openPgnFileWithCheck() {
+        openAnyFile();
+    }
+
+    public void openAnyFile() {
+        if (isBookPgnBusy()) return;
+
         if (treeChangeDebounce != null && treeChangeDebounce.getStatus() == Animation.Status.RUNNING) {
             treeChangeDebounce.stop();
             updateCurrentGameData();
         }
 
-        forceStopAndClearEngine();
-
-        // ========== ПРОВЕРКА НЕСОХРАНЁННЫХ ИЗМЕНЕНИЙ ДО ВЫБОРА ФАЙЛА ==========
-        if (hasAnyUnsavedChanges()) {
-            boolean shouldContinue = showSaveDialogBeforeLoading();
-            if (!shouldContinue) {
-                log.debug("openPgnFileWithCheck - User cancelled opening PGN file due to unsaved changes");
-                return;
-            }
-        }
-
-        // ========== ВЫБОР ФАЙЛА ==========
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle(lang.get(MENU_FILE_OPEN_PGN));
-        fileChooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter(lang.get(FILE_FILTER_PGN), "*.pgn")
+        fileChooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter(lang.get(FILE_FILTER_PGN_BASE), "*.pgn", "*.klt", "*.kbf"),
+                new FileChooser.ExtensionFilter(lang.get(FILE_FILTER_KBF), "*.kbf"),
+                new FileChooser.ExtensionFilter(lang.get(FILE_FILTER_PGN), "*.pgn"),
+                new FileChooser.ExtensionFilter(lang.get(FILE_FILTER_BOOK), "*.bin"),
+                new FileChooser.ExtensionFilter(lang.get(FILE_FILTER_KBA), "*.kba", "*.kba.*")
         );
 
-        // Начальная директория — последняя открытая или bases
         String lastDir = AppPreferences.getLastOpenDirectory();
         if (lastDir != null && !lastDir.isEmpty()) {
             File dir = new File(lastDir);
@@ -1984,17 +1436,133 @@ public class MainController {
         }
 
         File file = fileChooser.showOpenDialog(primaryStage);
-        if (file == null) {
-            return;  // пользователь отменил выбор файла
-        }
+        if (file == null) return;
 
-        // ========== СОХРАНЯЕМ ПАПКУ ==========
         if (file.getParent() != null) {
             AppPreferences.saveLastOpenDirectory(file.getParent());
         }
 
-        // ========== ЗАГРУЖАЕМ (проверка уже пройдена, loadPgnFile() не покажет диалог) ==========
-        loadPgnFile(file);
+        openFileByType(file);
+    }
+
+    /** Маршрутизация по расширению: .bin → книга, .kba → распаковка, остальное — браузер. */
+    public void openFileByType(File file) {
+        if (file == null) return;
+
+        String name = file.getName().toLowerCase(Locale.ROOT);
+
+        if (name.endsWith(".kba") || name.matches(".*\\.kba\\.\\d{3}$")) {
+            compressController.unpackArchive(file.toPath());
+            return;
+        }
+        if (name.endsWith(".bin")) {
+            loadPolyglotBook(file);
+            return;
+        }
+        loadPgnFile(file);                     // .pgn / .klt / .kbf
+    }
+
+    /**
+     * «Файл → Создать…»: пустой .kbf (схема + kbf_meta) или пустой .pgn, затем сразу открыть.
+     */
+    public void createEmptyFile() {
+        if (isBookPgnBusy()) return;
+
+        if (treeChangeDebounce != null && treeChangeDebounce.getStatus() == Animation.Status.RUNNING) {
+            treeChangeDebounce.stop();
+            updateCurrentGameData();
+        }
+
+        // 1. Тип файла
+        Alert choice = new Alert(Alert.AlertType.CONFIRMATION);
+        choice.setTitle(lang.get(LanguageKeys.CREATE_TITLE));
+        choice.setHeaderText(lang.get(LanguageKeys.CREATE_CHOOSE_TYPE));
+        choice.setContentText(null);
+
+        ButtonType kbfButton = new ButtonType(lang.get(LanguageKeys.CREATE_TYPE_KBF), ButtonBar.ButtonData.OK_DONE);
+        ButtonType pgnButton = new ButtonType(lang.get(LanguageKeys.CREATE_TYPE_PGN), ButtonBar.ButtonData.OTHER);
+        ButtonType cancelButton = new ButtonType(lang.get(LanguageKeys.CONFIRM_NO), ButtonBar.ButtonData.CANCEL_CLOSE);
+        choice.getButtonTypes().setAll(kbfButton, pgnButton, cancelButton);
+
+        ButtonType selected = choice.showAndWait().orElse(cancelButton);
+        if (selected == cancelButton) return;
+
+        boolean kbf = selected == kbfButton;
+        String ext = kbf ? KbfFormat.EXTENSION : ".pgn";
+
+        // 2. Имя файла
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(lang.get(LanguageKeys.CREATE_TITLE));
+        chooser.getExtensionFilters().add(kbf
+                ? new FileChooser.ExtensionFilter(lang.get(LanguageKeys.FILE_FILTER_KBF), "*.kbf")
+                : new FileChooser.ExtensionFilter(lang.get(LanguageKeys.FILE_FILTER_PGN), "*.pgn"));
+        chooser.setInitialFileName(kbf ? "newbase.kbf" : "games.pgn");
+
+        String lastDir = AppPreferences.getLastOpenDirectory();
+        if (lastDir != null && !lastDir.isEmpty()) {
+            File dir = new File(lastDir);
+            if (dir.exists() && dir.isDirectory()) {
+                chooser.setInitialDirectory(dir);
+            } else {
+                setDefaultOpenDirectory(chooser);
+            }
+        } else {
+            setDefaultOpenDirectory(chooser);
+        }
+
+        File file = chooser.showSaveDialog(primaryStage);
+        if (file == null) return;
+
+        Path target = file.toPath();
+        if (!target.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(ext)) {
+            target = target.resolveSibling(target.getFileName().toString() + ext);
+        }
+
+        // 3. Существующее не перезаписываем
+        if (Files.exists(target)) {
+            showError(lang.get(LanguageKeys.CREATE_EXISTS_TITLE),
+                    String.format(lang.get(LanguageKeys.CREATE_EXISTS),
+                            target.toAbsolutePath().toString()));
+            return;
+        }
+
+        // 4. Создание
+        try {
+            if (target.getParent() != null) {
+                Files.createDirectories(target.getParent());
+            }
+            if (kbf) {
+                SqliteDataSource.create(target,
+                        KbfMeta.defaultMeta(KletkaVersion.appVersion(), baseNameOf(target)));
+            } else {
+                Files.createFile(target);
+            }
+        } catch (Exception e) {
+            log.error("Не удалось создать файл: {}", target, e);
+            showError(lang.get(LanguageKeys.CREATE_ERROR_TITLE),
+                    String.format(lang.get(LanguageKeys.CREATE_ERROR), e.getMessage()));
+            return;
+        }
+
+        if (target.getParent() != null) {
+            AppPreferences.saveLastOpenDirectory(target.getParent().toString());
+        }
+
+        // 5. Сразу открываем
+        if (kbf) {
+            browserController.openSource(target);
+        } else {
+            loadPgnFile(target.toFile());
+        }
+
+        showNotification(String.format(lang.get(LanguageKeys.CREATE_SUCCESS),
+                target.toAbsolutePath().toString()));
+    }
+
+    private static String baseNameOf(Path path) {
+        String name = path.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        return dot > 0 ? name.substring(0, dot) : name;
     }
 
     /**
@@ -2248,169 +1816,15 @@ public class MainController {
      * @param plainPgn конвертированный PGN (ASCII)
      */
     private void updateIndexAfterSave(Path pgnPath, GameData gameData, String plainPgn) {
-        try {
-            PgnIndexManager indexManager = new PgnIndexManager();
-            Path indexPath = indexManager.getIndexPath(pgnPath);
-
-            if (!Files.exists(pgnPath)) {
-                Files.createFile(pgnPath);
-                log.debug("Created new PGN file: {}", pgnPath);
-            }
-
-            String year = gameData.date() != null
-                    ? String.valueOf(gameData.date().getYear())
-                    : "";
-
-            // ========== ПРОВЕРЯЕМ СУЩЕСТВОВАНИЕ ИНДЕКСА ==========
-            if (Files.exists(indexPath)) {
-                // ========== ИНДЕКС ЕСТЬ — БЫСТРЫЙ ПУТЬ ==========
-                updateExistingIndex(indexManager, pgnPath, gameData, plainPgn, year);
-                refreshBrowserForPath(pgnPath);
-            } else {
-                // ========== ИНДЕКСА НЕТ — ПОЛНАЯ ИНДЕКСАЦИЯ С ПРОГРЕССОМ ==========
-                log.debug("No index found for {}, running FULL indexing with progress", pgnPath);
-                fullIndexingWithProgress(pgnPath, plainPgn);
-            }
-
-        } catch (Exception e) {
-            log.error("Failed to update index after save: {}", pgnPath, e);
-        }
-    }
-
-    /**
-     * Полная индексация с отображением прогресса.
-     * Запускается в отдельном потоке, прогресс обновляется через Platform.runLater().
-     */
-    private void fullIndexingWithProgress(Path pgnPath, String plainPgn) {
-        // 1. Пишем партию
-        try {
-            try (PgnFileEditor editor = new PgnFileEditor(pgnPath, null)) {
-                editor.appendGame(plainPgn, 1);
-            }
-        } catch (IOException e) {
-            log.error("Failed to append game before indexing", e);
-            showError(lang.get(PGN_SAVE_ERROR), e.getMessage());
-            return;
-        }
-
-        // 2. Освобождаем mmap, если браузер открыт
-        releaseBrowserIndexIfOpen(pgnPath);
-
-        // 3. Прогресс-диалог
-        Platform.runLater(() -> {
-            progressDialog = new IndexingProgressDialog();
-            progressDialog.setTitle(lang.get(LanguageKeys.MAIN_INDEXING_TITLE_MSG));
-            progressDialog.show();
-        });
-
-        // 4. Поток индексации
-        new Thread(() -> {
-            try {
-                PgnIndexingFacade facade = new PgnIndexingFacade();
-                PgnIndex fullIndex = facade.indexFile(pgnPath, progress ->
-                        Platform.runLater(() -> {
-                            if (progressDialog != null) progressDialog.updateProgress(progress);
-                        })
-                );
-
-                Platform.runLater(() -> {
-                    if (progressDialog != null) {
-                        progressDialog.close();
-                        progressDialog = null;
-                    }
-                    showNotification(String.format(
-                            lang.get(LanguageKeys.MAIN_INDEXING_COMPLETE),
-                            fullIndex.getGameCount(), fullIndex.getActiveCount()
-                    ));
-                    refreshBrowserForPath(pgnPath);  // уже есть
-                });
-
-            } catch (IOException e) {
-                log.error("Full indexing failed", e);
-                Platform.runLater(() -> {
-                    if (progressDialog != null) {
-                        progressDialog.close();
-                        progressDialog = null;
-                    }
-                    showError(lang.get(LanguageKeys.MAIN_INDEXING_ERROR_MSG), e.getMessage());
-                });
-            }
-        }).start();
-    }
-
-    /**
-     * Обновляет браузер для указанного пути.
-     */
-    private void refreshBrowserForPath(Path pgnPath) {
-        PgnBrowserManager browserManager = PgnBrowserManager.getInstance();
-        PgnFileBrowser browser = browserManager.getBrowser(pgnPath);
-        if (browser != null && browser.isShowing()) {
-            browser.refresh(false);
-        }
-    }
-
-    /**
-     * Обновляет существующий индекс (быстрый путь).
-     */
-    private void updateExistingIndex(PgnIndexManager indexManager, Path pgnPath,
-                                     GameData gameData, String plainPgn, String year)
-            throws IOException {
-
-        // 1. Освобождаем mmap, если браузер открыт
-        releaseBrowserIndexIfOpen(pgnPath);
-
-        PgnIndex index = indexManager.loadIndex(pgnPath);
-        int newId = index.getNextId();
-
-        GameIndexEntry newEntry;
-        try (PgnFileEditor editor = new PgnFileEditor(pgnPath, index)) {
-            newEntry = editor.appendGame(plainPgn, newId);
-        }
-
-        newEntry.setWhite(gameData.whitePlayer());
-        newEntry.setBlack(gameData.blackPlayer());
-        newEntry.setEco(gameData.eco());
-        newEntry.setResult(gameData.result());
-        newEntry.setYear(year);
-        newEntry.setEvent(gameData.event());
-        newEntry.setSite(gameData.site());
-        newEntry.setOpening(gameData.opening());
-        newEntry.setVariation(gameData.variation());
-        newEntry.setPlyCount(parsePlyCount(gameData.plyCount()));
-        newEntry.setHash(HashUtils.hashString(plainPgn));
-
-        index.addEntry(newEntry);
-        index.refreshCache();
-        indexManager.saveIndex(pgnPath, index);
-
-        // 2. Перезагружаем браузер (чтобы таблица снова работала)
-        refreshBrowserIfOpen(pgnPath);
-
-        log.debug("Index updated (fast path): added game ID {}", newId);
+        browserController.updateIndexAfterSave(pgnPath, gameData, plainPgn);
     }
 
     public void loadNextGameFromBrowser() {
-        PgnBrowserManager manager = PgnBrowserManager.getInstance();
-        PgnFileBrowser active = manager.getActiveBrowser();
-
-        if (active != null && active.hasGames()) {
-            log.debug("F11 -> next game from active browser ");
-            active.loadNextGame();
-        } else {
-            log.debug("F11:not active browser or games");
-        }
+        browserController.loadNextGameFromBrowser();
     }
 
     public void loadPreviousGameFromBrowser() {
-        PgnBrowserManager manager = PgnBrowserManager.getInstance();
-        PgnFileBrowser active = manager.getActiveBrowser();
-
-        if (active != null && active.hasGames()) {
-            log.debug("Ctrl+F11 -> previous game from active browser ");
-            active.loadPreviousGame();
-        } else {
-            log.debug("Ctrl+F11: not active browser or games");
-        }
+        browserController.loadPreviousGameFromBrowser();
     }
 
     private void showSaveDialogBeforeNewGameWithCallback(Runnable onComplete) {
@@ -2557,42 +1971,11 @@ public class MainController {
     }
 
     /**
-     * Спрашивает, куда сохранять (PGN-файл или база),
-     * и выполняет сохранение с правильным порядком диалогов:
-     * PGN: FileChooser → SaveGameDialog → сохранение
-     * База: SaveGameDialog → сохранение
-     *
-     * @return true если сохранение прошло успешно, false если пользователь отменил
-     * на любом этапе
+     * Сохранение партии: единственный путь — PGN-файл (FileChooser → SaveGameDialog → запись).
+     * Легаси-«база» (FileSystemRepository) удалена в 2.0.0; импорт партии в базу .kbf — 2.1.0.
      */
     private boolean saveGameWithChoice() {
-        Alert choiceDialog = new Alert(Alert.AlertType.CONFIRMATION);
-        choiceDialog.setTitle(lang.get(LanguageKeys.MAIN_SAVE_GAME_CHOICE_TITLE));
-        choiceDialog.setHeaderText(lang.get(LanguageKeys.MAIN_SAVE_GAME_CHOICE_HEADER));
-        choiceDialog.setContentText(lang.get(LanguageKeys.MAIN_SAVE_GAME_CHOICE_CONTENT));
-
-        ButtonType pgnButton = new ButtonType(lang.get(LanguageKeys.MAIN_SAVE_TO_PGN_FILE));
-        ButtonType dbButton = new ButtonType(lang.get(LanguageKeys.MAIN_SAVE_TO_DATABASE));
-        ButtonType cancelButton = new ButtonType(lang.get(LanguageKeys.MAIN_SAVE_CANCEL),
-                ButtonBar.ButtonData.CANCEL_CLOSE);
-
-        choiceDialog.getButtonTypes().setAll(pgnButton, dbButton, cancelButton);
-
-        ButtonType choice = choiceDialog.showAndWait().orElse(cancelButton);
-
-        if (choice == cancelButton) {
-            return false;
-        }
-
-        if (choice == pgnButton) {
-            return saveToPgnFileWithCorrectOrder();
-        }
-
-        if (choice == dbButton) {
-            return saveToDatabaseWithDialog();
-        }
-
-        return false;
+        return saveToPgnFileWithCorrectOrder();
     }
 
     /**
@@ -2688,35 +2071,6 @@ public class MainController {
     }
 
     /**
-     * Сохраняет партию в базу данных с диалогом данных.
-     *
-     * @return true если сохранено, false если отменено или ошибка
-     */
-    private boolean saveToDatabaseWithDialog() {
-        if (pgnService == null) {
-            showNotification(lang.get(LanguageKeys.MAIN_DB_NOT_INITIALIZED_MSG));
-            return false;
-        }
-
-        SaveGameDialog dialog = new SaveGameDialog(primaryStage, boardView, notationView);
-        GameData gameData = dialog.showAndWait();
-        if (gameData == null) {
-            return false;
-        }
-
-        try {
-            pgnService.saveGame(gameData);
-            updateStateAfterSave(gameData);
-            showNotification(lang.get(LanguageKeys.MAIN_GAME_SAVED_TO_DB));
-            return true;
-        } catch (PgnException e) {
-            log.error("Failed to save to database", e);
-            showError(lang.get(LanguageKeys.PGN_SAVE_ERROR), e.getMessage());
-            return false;
-        }
-    }
-
-    /**
      * Обновляет состояние после успешного сохранения партии
      */
     private void updateStateAfterSave(GameData gameData) {
@@ -2747,15 +2101,6 @@ public class MainController {
                 pgn.contains("♗") || pgn.contains("♘") || pgn.contains("♙") ||
                 pgn.contains("♚") || pgn.contains("♛") || pgn.contains("♜") ||
                 pgn.contains("♝") || pgn.contains("♞") || pgn.contains("♟");
-    }
-
-    private int parsePlyCount(String plyCount) {
-        if (plyCount == null || plyCount.isEmpty()) return 0;
-        try {
-            return Integer.parseInt(plyCount);
-        } catch (NumberFormatException e) {
-            return 0;
-        }
     }
 
     private void updateLoadedGameHash(GameData gameData) {
@@ -3592,10 +2937,11 @@ public class MainController {
 
         if (status == IndexStatus.NO_INDEX
                 || status == IndexStatus.FILE_CHANGED
-                || status == IndexStatus.INDEX_CORRUPTED) {
+                || status == IndexStatus.INDEX_CORRUPTED
+                || status == IndexStatus.UNSUPPORTED_VERSION) {
 
             // Индексируем как при открытии в браузере — с прогрессом, без вопросов
-            indexPgnFileWithProgress(sourcePgn, () -> startCleanOperation(sourcePgn));
+            browserController.indexPgnFileWithProgress(sourcePgn, () -> startCleanOperation(sourcePgn));
             return;
         }
 
@@ -3787,64 +3133,15 @@ public class MainController {
     }
 
     private void showInfo(String title, String content) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-
-        TextArea textArea = new TextArea(content);
-        textArea.setEditable(false);
-        textArea.setWrapText(true);
-        textArea.setPrefWidth(600);
-        textArea.setPrefHeight(500);
-
-        alert.getDialogPane().setContent(textArea);
-        alert.getDialogPane().setPrefWidth(650);
-        alert.getDialogPane().setPrefHeight(600);
-
-        alert.showAndWait();
+        UiFeedback.info(title, content);
     }
 
     private void showNotification(String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(lang.get(NOTIFICATION_INFO));
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+        UiFeedback.notification(message);
     }
 
     private void showError(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
-    }
-
-    /**
-     * Освобождает mmap на .klt, если для этого файла открыт браузер.
-     * Нужно перед saveIndex на Windows — иначе move(.tmp → .klt) упадёт
-     * с AccessDeniedException (файл замаплен в LazyPgnIndex).
-     */
-    private void releaseBrowserIndexIfOpen(Path pgnPath) {
-        PgnBrowserManager manager = PgnBrowserManager.getInstance();
-        if (manager.isFileOpened(pgnPath)) {
-            PgnFileBrowser browser = manager.getBrowser(pgnPath);
-            if (browser != null) {
-                browser.releaseIndexChannel();
-                log.debug("Released index channel for open browser: {}", pgnPath.getFileName());
-            }
-        }
-    }
-
-    /**
-     * Перезагружает браузер для указанного пути (без загрузки партии).
-     */
-    private void refreshBrowserIfOpen(Path pgnPath) {
-        PgnBrowserManager manager = PgnBrowserManager.getInstance();
-        PgnFileBrowser browser = manager.getBrowser(pgnPath);
-        if (browser != null && browser.isShowing()) {
-            browser.refresh(false);
-        }
+        UiFeedback.error(title, message);
     }
 
     /**

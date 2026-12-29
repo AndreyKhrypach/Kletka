@@ -111,6 +111,25 @@ public class AppPreferences {
         return config.getBasesDirectory();
     }
 
+    // ========== ДИРЕКТОРИЯ KLETKAGIGABASE ==========
+    public static Path getGigabaseDirectory() {
+        return Path.of(config.getGigabaseDirectory());
+    }
+
+    public static void saveGigabaseDirectory(String path) {
+        log.debug("save gigabase directory {}", path);
+        config.setGigabaseDirectory(path);
+    }
+
+    public static String getGigabaseFile() {
+        return config.getGigabaseFile();
+    }
+
+    public static void saveGigabaseFile(String path) {
+        log.debug("save gigabase file {}", path);
+        config.setGigabaseFile(path);
+    }
+
     // ========== СБРОС НАСТРОЕК ==========
     public static void resetAllPreferences() {
         config.resetToDefaults();
@@ -182,50 +201,6 @@ public class AppPreferences {
 
     public static String getPositionsDirectory() {
         return config.getPositionsDirectory();
-    }
-
-    /**
-     * @deprecated Будет использоваться в версии 2.0 (SQLite)
-     */
-    @Deprecated
-    @SuppressWarnings("unused") // параметр нужен для сигнатуры 2.0, тело — заглушка
-    public static void saveDatabasePath(String path) {
-        // Пока ничего не делаем
-
-    }
-
-    /**
-     * @deprecated Будет использоваться в версии 2.0 (SQLite)
-     */
-    @Deprecated
-    public static String getDatabasePath() {
-        return null;
-    }
-
-    /**
-     * @deprecated Будет использоваться в версии 2.0 (SQLite)
-     */
-    @Deprecated
-    @SuppressWarnings("unused") // параметр нужен для сигнатуры 2.0, тело — заглушка
-    public static void saveLastOpened(String path) {
-        // Пока ничего не делаем
-
-    }
-
-    /**
-     * @deprecated Будет использоваться в версии 2.0 (SQLite)
-     */
-    @Deprecated
-    public static String getLastOpened() {
-        return null;
-    }
-
-    /**
-     * @deprecated Будет использоваться в версии 2.0 (SQLite)
-     */
-    @Deprecated
-    public static void resetDatabaseSettings() {
-        // Пока ничего не делаем
     }
 
     /**

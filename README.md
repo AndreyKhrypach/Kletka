@@ -24,6 +24,12 @@ See [CHANGELOG.md](CHANGELOG.md) for a detailed history of changes.
 ## 🚀 Features
 
 - 📁 Open, edit, and save PGN files
+- 🗄️ **Kletka database `.kbf` (SQLite)** — PGN → database conversion (`Ctrl+I`), SQL search and sorting, soft delete, compact move codec
+- 📦 **`.kba` archives** — compress a `.kbf` database with zstd and unpack it back with SHA-256 verification
+- 📥 **Auto-convert large PGNs** — files over 2 GiB or 1.5M games are converted to `.kbf` on open instead of being loaded into memory
+- 🆕 **File → Create… (`Ctrl+Shift+N`)** — create an empty `.kbf` database or an empty `.pgn` file
+- 🧭 **Unified File → Open (`Ctrl+O`)** — `.pgn / .klt / .kbf / .bin / .kba` in a single dialog
+- 🔗 **Ready-made database** — [KletkaGigaBase](https://github.com/AndreyKhrypach/KletkaGigaBase): 13.5M games in one `.kba` archive
 - 🧩 Full support for variations and annotations
 - 📚 **Polyglot opening books** — load, browse, and **edit** opening variations
 - 📤 **Export game tree to Polyglot book** — save your personal repertoire
@@ -76,6 +82,59 @@ Step-by-step guides on our YouTube channel:
 
 ---
 
+## 🗄️ Kletka Database (`.kbf` / `.kba`)
+
+Since **2.0.0** Kletka stores games in its own database format — a regular SQLite file with the `.kbf`
+extension — instead of relying on a flat PGN index.
+
+### Ready-made database (KletkaGigaBase)
+
+- 📦 Repository: **https://github.com/AndreyKhrypach/KletkaGigaBase**
+- ⬇️ Download: **https://github.com/AndreyKhrypach/KletkaGigaBase/releases/tag/2026-IV**
+
+| | |
+|---|---|
+| File | `KletkaGigaBase2026-IV.kba` |
+| Games | 13,479,096 |
+| Size | 2,022,498,678 bytes (1.88 GiB), single part |
+| SHA-256 | `b5a3d9527c751153e373477e462b110d9e9e0cfaf1b9f78033f5abb8a08b5628` |
+| Source | Lumbra's Gigabase OTB Complete, 2026-12-01 |
+| Data license | **CC BY-NC 4.0** — non-commercial use only, attribution: Lumbra |
+
+The database is **not** bundled into Kletka packages (exe/deb/rpm) and is distributed from that
+repository only. Unpacking needs about 7.6 GiB of free disk space.
+
+### Converting a PGN into a database
+
+1. Menu **Database → Convert PGN to .kbf database…** (`Ctrl+I`) — or simply open a PGN larger than
+   2 GiB / 1.5 million games: it is converted automatically instead of being loaded into memory.
+2. Progress shows the phases: game import → index creation (12 indexes, step by step) → `ANALYZE` → `VACUUM`.
+3. The database is created next to the `.pgn` as `<name>.kbf`. If a database with that name already
+   exists, the conversion is refused and the path is shown — rename, move or delete it yourself.
+
+### Working with a database
+
+- **File → Open…** (`Ctrl+O`) opens `.pgn / .klt / .kbf / .bin / .kba` in one dialog; window titles show
+  `[PGN] file.pgn` or `[DB] file.kbf`.
+- Search and sorting run as SQL queries: player (White / Black / either), result, year, moves, ECO range,
+  Elo of both colours (with colour swap), event, opening.
+- Copy / paste works both ways: PGN → database and database → PGN.
+- **File → Create…** (`Ctrl+Shift+N`) creates an empty `.kbf` database or an empty `.pgn` file.
+- Deleting a game is a soft delete (`deleted = 1`) — the row stays in the file.
+- Menu **Database → Open KletkaGigaBase** (`Ctrl+G`) opens the database from the folder configured in
+  Settings (`KletkaGigaBase folder`), picking the newest `KletkaGigaBase*.kbf`.
+
+### `.kba` archives
+
+- **Database → Compress database…** — `VACUUM INTO` + zstd (level 19 fast / 22 maximum). Parts are cut
+  at 2 GiB of **compressed** data, so the archive stays within GitHub's 2 GiB asset limit.
+- **Database → Unpack database…** — verifies the size and SHA-256 of every part and restores the `.kbf`.
+- Command line: `Kletka --import file.pgn`, `--pack file.kbf [out.kba]`, `--unpack file.kba [out.kbf]`.
+
+Format specification: [KBF-spec.md](KBF-spec.md).
+
+---
+
 ## 📚 Opening Books (Polyglot)
 
 Kletka supports **Polyglot opening books** (`.bin` files), allowing you to explore and study chess openings interactively — and to build your own repertoire.
@@ -125,7 +184,7 @@ This is different from **Export game tree to Polyglot book** (which creates a pe
 
 A quick way to build a book from selected games without intermediate dialogs:
 
-1. Open the PGN browser (Ctrl+B)
+1. Open the PGN browser (Ctrl+B) — either a `[PGN] file.pgn` or a `[DB] file.kbf` one
 2. Select the games you need (up to 10,000) — with Shift/Ctrl or Ctrl+A for all
 3. Press **Enter**
 
@@ -172,49 +231,47 @@ Both buttons work with any opened tree — an analysed game as well as a tree yo
 
 For opening book functionality, Kletka requires:
 
-- **Java 17 LTS** (Liberica Full JDK recommended)
-- JVM arguments (automatically applied when running from the launcher):
-
+- **Java 25 LTS** (Liberica Full JDK recommended)
+- JVM arguments (applied automatically by the launcher):
 
 ```
---add-opens java.base/sun.nio.ch=ALL-UNNAMED
---add-opens java.base/sun.misc=ALL-UNNAMED
+--enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web
 ```
 
 **Note:** If you're running Kletka from the command line, use:
 ```bash
-java --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.base/sun.misc=ALL-UNNAMED -jar Kletka-1.9.0.jar
+java --enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web -jar Kletka-2.0.0.jar
 ```
 
-These arguments are required for fast Polyglot book operations using memory-mapped files.
+Polyglot books are memory-mapped through FileChannel.map(..., Arena.ofShared()) — no
+`--add-opens` or `sun.misc.Unsafe` is needed since 2.0.0.
+
 
 **Memory:** Kletka uses dynamic JVM memory allocation — `-XX:MaxRAMPercentage=70.0` and `-XX:InitialRAMPercentage=20.0` instead of a fixed `-Xmx`. The app adapts to the available RAM automatically, nothing needs to be tuned. When creating a Polyglot book from large PGN files, a low-memory warning may appear — estimated from the number of games in the file.
 
 **Requirements:** for databases above 500,000 games we recommend **≥ 8 GB RAM**.
 
-**Tested configuration (1.9.0):** 16 GB RAM on Windows and Debian Linux. On machines with less memory the app still uses dynamic heap sizing (`MaxRAMPercentage=70`), but such configurations were not part of the release testing matrix — with large PGN files you may see low-memory warnings or slower performance.
+**Tested configuration (2.0.0):** 16 GB RAM on Windows and Debian Linux. On machines with less memory
+the app still uses dynamic heap sizing (`MaxRAMPercentage=70`), but such configurations were not part of
+the release testing matrix — with large PGN files you may see low-memory warnings or slower performance.
 
 ### Technical details: Memory-Mapped Files
 
-Kletka uses **memory-mapped files** (`MappedByteBuffer`) for lightning-fast Polyglot book operations, even on an HDD.
+Kletka uses **memory-mapped files** (`FileChannel.map` + `MemorySegment`) for fast Polyglot book
+operations, even on an HDD.
 
-**Important:** a mapped byte buffer is **not released** by the JVM garbage collector while a reference to it exists. So that you can **delete, move, or replace** a book file while Kletka is running, the app explicitly calls:
-
-```
-sun.misc.Unsafe.invokeCleaner(mappedByteBuffer);
-```
-
-This immediately releases the OS-level file lock.
+Since 2.0.0 the mapping is managed by `Arena.ofShared()` and released explicitly by `Arena.close()`
+when the book is unloaded or saved. The legacy `sun.misc.Unsafe.invokeCleaner` reflection hack is gone.
 
 What this means for you:
 
-✅ You can safely delete and move a .bin file after unloading the book
+✅ You can safely delete and move a `.bin` file after unloading the book
 ✅ You can replace the book file with a new one
 ✅ No "file is used by another process" errors on Windows
 
 ### Linux: Wayland Focus Fix
 
-On Debian Trixie / Ubuntu 24.04+ / Fedora 41+ with Wayland, dialogs may not receive focus (keyboard works, mouse doesn't). This is a known JavaFX 17 bug, tracked in JDK-8353643.
+On Debian Trixie / Ubuntu 24.04+ / Fedora 41+ with Wayland, dialogs may not receive focus (keyboard works, mouse doesn't) — a known JavaFX bug tracked in [JDK-8353643](https://bugs.openjdk.org/browse/JDK-8353643).
 
 We fixed it in Kletka:
 
@@ -225,8 +282,6 @@ We fixed it in Kletka:
     Removed the -Djdk.gtk.version=2 dependency (pure GTK 3 + Wayland is now supported).
 
 Result: Dialogs now work on Wayland exactly like on Windows/macOS — no Tab workaround needed.
-
-This is a known JavaFX + Wayland bug tracked in [JDK-8353643](https://bugs.openjdk.org/browse/JDK-8353643).
 
 ---
 
@@ -248,6 +303,9 @@ Other popular sources:
 
 ## ⚡ Performance
 
+- **PGN → `.kbf` import** — 13.5M games (Lumbra Gigabase, 12.4 GB PGN) in ~1.5 h end-to-end at
+  9,575 games/s, 60–110 MB heap; opening the resulting 8 GB database takes 16 ms.
+- **`VACUUM` + zstd-22** — 7.5 GiB `.kbf` → 1.88 GiB `.kba` (×4.18) in ~2 h.
 - **PGN indexing** — 900,000 games in ~50 seconds (21× speedup).
 - **Batch processing** — deleting/inserting 100,000 games is noticeably faster (2×).
 - **Loading complex games** — the variation naming algorithm is 5–6× faster.
@@ -287,26 +345,11 @@ The output includes the FEN on the first line and an ASCII diagram below it, wra
 
 ## 🐛 Known Issues on macOS
 
-### Drag-and-drop: piece is grabbed by the corner
+### Drag-and-drop: piece is grabbed by the corner — **fixed in 2.0.0**
 
-**Symptoms:**
-- A piece is visually grabbed by the corner instead of the center.
-- To make a move, you need to drag the mouse to the corner of the target square.
-- After dropping, the cursor may disappear until the mouse enters the menu area.
-
-**Cause:**
-Known JavaFX bug **JDK-8333919** — `dragViewOffsetX/Y` are ignored on macOS.
-
-**Fix:**
-Fixed in **JavaFX 23** (requires **JDK 21+**).
-Kletka currently uses **Java 17** + **JavaFX 17**.
-
-**Workaround:**
-- Use **click-to-move** (click on a piece → click on a square) instead of drag-and-drop.
-- Or wait for Kletka to migrate to **JDK 25** + **JavaFX 25** (planned in future releases).
-
-**Status:**
-Will be fixed when we migrate to JDK 25 + JavaFX 25 (planned in future releases).
+The JavaFX bug **JDK-8333919** (`dragViewOffsetX/Y` ignored on macOS) was fixed in JavaFX 23.
+Kletka 2.0.0 runs on **Java 25 + JavaFX 25**, so drag-and-drop works normally and the click-to-move
+workaround is no longer needed.
 
 ---
 
@@ -380,9 +423,12 @@ The opening (ECO) is **not** detected for a loaded position or a manually set-up
 
 ### PGN encoding
 
-- PGN files are read as **UTF-8**.
-- For files produced by ChessBase (Windows-1251) there is **automatic encoding detection**, fixed in **1.8.1**.
-- Symptom of a problem: `???` or mojibake instead of Cyrillic text. If it still happens — please attach a small fragment of the file and state your OS in the bug report.
+- Encoding is detected automatically from the file: **UTF-8** (with or without BOM), **UTF-16 LE/BE**
+  and **Windows-1251**.
+- Detection is applied in every path since 2.0.0: PGN → `.kbf` conversion and preparation, not only
+  on indexing. Windows-made PGNs with Cyrillic names no longer turn into `???` or `U+FFFD` in databases.
+- KOI8-R and ISO-8859-5 are not auto-detected: such a file raises a decoding error instead of silently
+  producing mojibake.
 
 ### CJK fonts
 
@@ -397,13 +443,13 @@ On Linux make sure the locale is UTF-8 (LANG=ru_RU.UTF-8, en_US.UTF-8 or zh_CN.U
 ## 📦 Installation
 
 ### Windows
-Download `Kletka.exe` from the [Releases](https://github.com/AndreyKhrypach/Kletka/releases) page and run the installer.
+Download `Kletka-2.0.0.exe` from the [Releases](https://github.com/AndreyKhrypach/Kletka/releases) page and run the installer.
 
 ### macOS
 Download `Kletka.dmg` from the [Releases](https://github.com/AndreyKhrypach/Kletka/releases)  page, open it, and drag `Kletka.app` to the `Applications` folder.
 
-- **Apple Silicon (M1/M2/M3... MacBook Air/Pro):** `Kletka-1.9.0-air.dmg`
-- **Intel (x86_64):** `Kletka-1.9.0-intel.dmg`
+- **Apple Silicon (M1/M2/M3... MacBook Air/Pro):** `Kletka-2.0.0-air.dmg`
+- **Intel (x86_64):** `Kletka-2.0.0-intel.dmg`
 
 ⚠️ Important for macOS: Before installing a new version, delete the old "Kletka" from Applications. Due to how macOS handles app bundles, installing over an existing copy may cause issues with settings or file associations.
 
@@ -430,18 +476,19 @@ sudo dnf install kletka*.rpm
 ## 🛠️ Building from Source
 
 ### Prerequisites
-- **Java 17 (Liberica Full JDK recommended)** — download from [BellSoft](https://bell-sw.com/pages/downloads/#/java-17-lts)
-- **Maven** — install via `brew install maven` (macOS) or `sudo apt install maven` (Linux)
+- **Java 25 (Liberica Full JDK recommended)** — download from [BellSoft](https://bell-sw.com/pages/downloads/)
+- **Maven 3.10+**
 
 ### Important JVM Arguments for Development
 When running from your IDE, add these VM options:
 
 ```
---add-opens java.base/sun.nio.ch=ALL-UNNAMED
---add-opens java.base/sun.misc=ALL-UNNAMED
+--enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web
 ```
 
-This ensures full Polyglot book support during development.
+Since 2.0.0 no `--add-opens` / `--add-exports` are required — the code does not touch JDK internals.
+A `.mvn/jvm.config` in the repository adds `--sun-misc-unsafe-memory-access=allow` to silence Lombok
+warnings on JDK 25.
 
 ```bash
 git clone https://github.com/AndreyKhrypach/Kletka.git
@@ -455,7 +502,7 @@ Platform-specific builds:
 # Windows
 mvn clean package -P windows
 
-# Linux (Ubuntu)
+# Linux (Debian)
 mvn clean package -P linux-debian
 
 # Linux (Ubuntu)
@@ -473,6 +520,10 @@ Note for RPM builds: rpm-build must be installed on the build machine:
 ```bash
 sudo dnf install rpm-build
 ```
+
+Note for Windows builds: `jpackage` on JDK 25 requires **WiX 5.0.2** with the
+`WixToolset.Util.wixext/5.0.2` and `WixToolset.UI.wixext/5.0.2` extensions installed
+(WiX 7 fails with WIX7015 / OSMF EULA).
 
 ---
 
@@ -514,17 +565,23 @@ Then in Kletka, go to **Engine → Configure Engine** and select the `stockfish`
 
 ## 🧑‍💻 For Developers
 
+- **PGN reading:** all PGN readers go through `PgnEncodingConverter.openReader(Path, InputStream)` — it
+  detects the encoding (UTF-8 / UTF-16 / Windows-1251), strips BOM and decodes with `REPORT`, so malformed
+  data raises an exception instead of writing `U+FFFD`. Database format details are in `KBF-spec.md`.
 - **`BookToPgnConverter`** — streaming Polyglot→PGN converter: width 10, cap 60 plies, node budget 200,000 per root variation, transposition detection. `bin → pgn → bin` round-trip is lossless.
 - **`LongLongMap`** — compact open-addressing hash table `long → long`, replaces `HashMap<Long, Long>` in hot paths.
 - **Code cleanup:** 140 compiler warnings → 7 (the remaining ones are intentional); unused language keys removed.
 - **Language switching** is applied on restart — dynamic switching was removed deliberately.
-- **Settings stubs for SQLite** are marked as groundwork for 2.0.
 - **Notation pipeline:** `PgnFileBrowser.loadGame` / `editSelectedGame` no longer call `PgnParser.parse()` (headers are read by a line scan); the tree is built once in `parseToGameTree`. `plyCount` comes from the `[PlyCount]` header, falling back to the main-line length. `nodeUuid` is generated by an `AtomicLong` counter (16 hex chars) instead of `UUID.randomUUID()`. `MoveParser` uses manual SAN parsing (no `Pattern.compile` / `replaceAll` per move) and avoids eager `board.getFen()` in `log.trace` arguments. `HashUtils` runs on the parsing thread; diagnostic timings moved to `debug`.
 
 ## 📄 License
 
 This project is licensed under the GNU General Public License v3.0.
 See the [LICENSE](https://github.com/AndreyKhrypach/Kletka/blob/master/LICENSE) file for details.
+
+The `KletkaGigaBase` database is **not** covered by GPL-3.0: it is a derivative of Lumbra's Gigabase
+and is distributed under **CC BY-NC 4.0** (non-commercial use only, attribution: Lumbra) from the
+[KletkaGigaBase](https://github.com/AndreyKhrypach/KletkaGigaBase) repository.
 
 ---
 

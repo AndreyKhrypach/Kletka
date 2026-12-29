@@ -17,20 +17,22 @@
 
 package Khrypach.Andrey.chess.kletka.pgn.index;
 
-import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexConstants;
-import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexReader;
-import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexWriter;
-import Khrypach.Andrey.chess.kletka.pgn.index.binary.LazyPgnIndex;
+import Khrypach.Andrey.chess.kletka.pgn.index.binary.*;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.GameIndexEntry;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.IndexStatus;
 import Khrypach.Andrey.chess.kletka.pgn.index.model.PgnIndex;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.zip.CRC32;
 
@@ -58,57 +60,140 @@ public class PgnIndexManager {
      */
     public IndexStatus checkIndex(Path pgnPath) {
         log.info("Checking index for: {}", pgnPath);
-
-        if (!Files.exists(pgnPath)) {
-            log.warn("PGN file not found: {}", pgnPath);
-            return IndexStatus.FILE_MISSING;
-        }
+        if (!Files.exists(pgnPath)) return IndexStatus.FILE_MISSING;
 
         Path indexPath = getIndexPath(pgnPath);
-        if (!Files.exists(indexPath)) {
-            log.info("Index file not found: {}", indexPath);
-            return IndexStatus.NO_INDEX;
-        }
+        if (!Files.exists(indexPath)) return IndexStatus.NO_INDEX;
 
         try {
-            PgnIndex index = loadIndex(pgnPath);
-            if (index == null) {
-                return IndexStatus.INDEX_CORRUPTED;
-            }
+            BinaryIndexHeader header = reader.readHeader(indexPath);
 
-            if (index.getVersion() != PgnIndex.FORMAT_VERSION) {
-                log.warn("Unsupported index version: {}, expected: {}",
-                        index.getVersion(), PgnIndex.FORMAT_VERSION);
+            if (header.version() != BinaryIndexConstants.VERSION) {
+                log.warn("Unsupported index version: {}, expected: {}", header.version(), BinaryIndexConstants.VERSION);
+                return IndexStatus.UNSUPPORTED_VERSION;
+            }
+            // старый v2 с таблицей смещений: dataSize == 0 при entryCount > 0
+            if (header.entryCount() > 0 && header.dataSize() <= 0) {
+                log.warn("Old index layout (offset table) — reindex required");
                 return IndexStatus.UNSUPPORTED_VERSION;
             }
 
             long currentSize = Files.size(pgnPath);
-            if (index.getFileSize() != currentSize) {
-                log.warn("File size mismatch: index={}, actual={}",
-                        index.getFileSize(), currentSize);
+            long currentMtime = Files.getLastModifiedTime(pgnPath).toMillis();
 
-                String currentHash = computeFileHash(pgnPath);
-                if (!currentHash.equals(index.getFileHash())) {
-                    log.warn("File hash mismatch");
-                    return IndexStatus.FILE_CHANGED;
-                }
-
-                log.info("File hash matches, updating file size");
+            if (header.fileSize() == currentSize && header.timestamp() == currentMtime) {
+                log.info("Index is valid (fast path)");
                 return IndexStatus.OK;
             }
 
-            String currentHash = computeFileHash(pgnPath);
-            if (!currentHash.equals(index.getFileHash())) {
-                log.warn("File hash mismatch");
-                return IndexStatus.FILE_CHANGED;
+            if (header.fileSize() == currentSize
+                    && !header.fileHash().isEmpty()
+                    && header.fileHash().equals(computeFileHash(pgnPath))) {
+                log.info("Index is valid (hash match)");
+                return IndexStatus.OK;
             }
 
-            log.info("Index is valid");
-            return IndexStatus.OK;
+            log.warn("File changed: size {}/{}, mtime {}/{}",
+                    header.fileSize(), currentSize, header.timestamp(), currentMtime);
+            return IndexStatus.FILE_CHANGED;
 
         } catch (IOException e) {
             log.error("Error checking index: {}", e.getMessage(), e);
             return IndexStatus.INDEX_CORRUPTED;
+        }
+    }
+
+    /** Следующий id = entryCount + 1 (инвариант append-only). */
+    public int nextId(Path pgnPath) throws IOException {
+        return reader.readHeader(getIndexPath(pgnPath)).entryCount() + 1;
+    }
+
+    /** Дописать одну запись в .klt (O(1)). */
+    public void appendEntry(Path pgnPath, GameIndexEntry entry) throws IOException {
+        Path kltPath = getIndexPath(pgnPath);
+        try (IndexAppender appender = IndexAppender.open(kltPath)) {
+            appender.append(entry);
+            appender.commit(pgnPath);
+        }
+    }
+
+    /**
+     * Пакетная пометка deleted по относительным смещениям (из BinaryIndexReader.findEntries).
+     * Один проход записи: патчим байты, затем один раз переписываем заголовок.
+     */
+    public void markDeletedBatch(Path pgnPath, java.util.List<Long> relOffsets) throws IOException {
+        if (relOffsets == null || relOffsets.isEmpty()) return;
+
+        Path kltPath = getIndexPath(pgnPath);
+        try (FileChannel ch = FileChannel.open(kltPath,
+                StandardOpenOption.READ, StandardOpenOption.WRITE)) {
+
+            BinaryIndexHeader header = reader.readHeader(kltPath);
+
+            ByteBuffer one = ByteBuffer.allocate(1);
+            ByteBuffer four = ByteBuffer.allocate(Integer.BYTES);
+            int newlyDeleted = 0;
+
+            for (long rel : relOffsets) {
+                long delPos = BinaryIndexConstants.HEADER_SIZE + rel + 20;   // deleted
+                long verPos = BinaryIndexConstants.HEADER_SIZE + rel + 16;   // version
+
+                // 1) уже удалена? — не трогаем (version не инкрементируем)
+                ByteBuffer del = ByteBuffer.allocate(1);
+                readFully(ch, del, delPos);
+                if (del.get(0) == 1) continue;
+
+                // 2) version + 1
+                four.clear();
+                readFully(ch, four, verPos);
+                int version = four.flip().getInt();
+                four.clear();
+                four.putInt(version + 1);
+                four.flip();
+                writeFully(ch, four, verPos);
+
+                // 3) deleted = 1
+                one.clear();
+                one.put((byte) 1);
+                one.flip();
+                writeFully(ch, one, delPos);
+
+                newlyDeleted++;
+            }
+
+            int newActive = Math.max(0, header.activeCount() - newlyDeleted);
+            long fileSize = Files.size(pgnPath);
+            long mtime = Files.getLastModifiedTime(pgnPath).toMillis();
+
+            BinaryIndexHeader newHeader = new BinaryIndexHeader(
+                    BinaryIndexConstants.MAGIC, BinaryIndexConstants.VERSION,
+                    header.entryCount(), newActive, fileSize, "", mtime, header.dataSize());
+
+            ByteArrayOutputStream hb = new ByteArrayOutputStream(BinaryIndexConstants.HEADER_SIZE);
+            DataOutputStream hdos = new DataOutputStream(hb);
+            newHeader.write(hdos);
+            hdos.flush();
+
+            ByteBuffer hbBuf = ByteBuffer.wrap(hb.toByteArray());
+            long pos = 0;
+            while (hbBuf.hasRemaining()) {
+                pos += ch.write(hbBuf, pos);
+            }
+            ch.force(false);
+        }
+    }
+
+    private static void readFully(FileChannel ch, ByteBuffer buf, long pos) throws IOException {
+        while (buf.hasRemaining()) {
+            int n = ch.read(buf, pos);
+            if (n < 0) throw new IOException("Unexpected EOF while reading index at pos " + pos);
+            pos += n;
+        }
+    }
+
+    private static void writeFully(FileChannel ch, ByteBuffer buf, long pos) throws IOException {
+        while (buf.hasRemaining()) {
+            pos += ch.write(buf, pos);
         }
     }
 

@@ -193,22 +193,14 @@ public class BookManager {
         }
         currentBookTree = null;
 
-        // 2. Даём Windows время освободить handle (после unmap + GC)
-        System.gc();
-        try {
-            Thread.sleep(100);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-
-        // 3. Теперь сохраняем — файл свободен
+        // 2. Теперь сохраняем — файл свободен
         PolyglotBookWriter.saveBook(bookPath, bookEditor.getDirtyEntries());
 
-        // 4. Очищаем изменения
+        // 3. Очищаем изменения
         bookEditor.clear();
         clearUndoStack();
 
-        // 5. Перезагружаем книгу
+        // 4. Перезагружаем книгу
         loadBook(bookPath);
 
         log.debug("=== SAVE COMPLETE ===");
@@ -308,7 +300,7 @@ public class BookManager {
 
         // Устанавливаем next = самому весомому ходу (первому варианту), если ещё нет
         if (node.getNext() == null && !node.getSubVariations().isEmpty()) {
-            Variation firstVar = node.getSubVariations().get(0);
+            Variation firstVar = node.getSubVariations().getFirst();
             ParentNode firstMove = firstVar.getFirstNode();
             if (firstMove != null && !firstMove.isRoot()) {
                 node.setNext(firstMove);
@@ -543,7 +535,7 @@ public class BookManager {
 
     public void addToRecent(String path) {
         recentBooks.remove(path);
-        recentBooks.add(0, path);
+        recentBooks.addFirst(path);
         if (recentBooks.size() > PolyglotConstants.MAX_RECENT_BOOKS) {
             recentBooks.remove(PolyglotConstants.MAX_RECENT_BOOKS);
         }

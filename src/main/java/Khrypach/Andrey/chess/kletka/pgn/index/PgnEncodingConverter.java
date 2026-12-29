@@ -21,10 +21,7 @@ package Khrypach.Andrey.chess.kletka.pgn.index;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.nio.ByteBuffer;
 import java.nio.charset.*;
 import java.nio.file.Files;
@@ -77,6 +74,40 @@ public final class PgnEncodingConverter {
         Files.move(tempPath, pgnPath);
 
         return pgnPath;
+    }
+
+    /** Charset по имени из detectEncoding. */
+    public static Charset charsetFor(String encoding) {
+        return switch (encoding) {
+            case "UTF-8", "UTF-8-BOM" -> StandardCharsets.UTF_8;
+            case "UTF-16LE" -> StandardCharsets.UTF_16LE;
+            case "UTF-16BE" -> StandardCharsets.UTF_16BE;
+            default -> Charset.forName(encoding);          // Windows-1251
+        };
+    }
+
+    /**
+     * Reader с декодированием по определённой кодировке (CP1251 → символов, файл не трогаем).
+     * BOM снимается: иначе у UTF-8-BOM первая строка начинается с U+FEFF и
+     * {@code line.startsWith("[Event ")} не срабатывает — первая партия теряется.
+     */
+    public static BufferedReader openReader(Path pgnPath, InputStream in) throws IOException {
+        Charset charset = charsetFor(detectEncoding(pgnPath));
+        if (!StandardCharsets.UTF_8.equals(charset)) {
+            log.info("PGN is not UTF-8, decoding as {}: {}", charset.name(), pgnPath.getFileName());
+        }
+        CharsetDecoder decoder = charset.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPLACE);
+
+        BufferedReader br = new BufferedReader(new InputStreamReader(in, decoder), 64 * 1024);
+        // mark(1) допускает reset после одного прочитанного символа — BOM-символ отбрасывается
+        br.mark(1);
+        int c = br.read();
+        if (c != -1 && c != '\uFEFF') {
+            br.reset();
+        }
+        return br;
     }
 
     /**

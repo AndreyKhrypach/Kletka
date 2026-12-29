@@ -38,7 +38,19 @@ class BinaryIndexHeaderTest {
     private static final long TEST_FILE_SIZE = 1024L * 1024; // 1 MB
     private static final String TEST_FILE_HASH = "testhash";
     private static final long TEST_TIMESTAMP = 1234567890L;
+    private static final long TEST_DATA_SIZE = 4096L;
 
+    // Хелпер: полный конструктор с корректными magic/version/данными
+    private static BinaryIndexHeader h(int magic, byte version, int entryCount, int activeCount,
+                                       long fileSize, String hash) {
+        return new BinaryIndexHeader(magic, version, entryCount, activeCount, fileSize, hash,
+                TEST_TIMESTAMP, TEST_DATA_SIZE);
+    }
+
+    private static BinaryIndexHeader h(int entryCount, int activeCount, long fileSize, String hash) {
+        return h(BinaryIndexConstants.MAGIC, BinaryIndexConstants.VERSION,
+                entryCount, activeCount, fileSize, hash);
+    }
     // ============================================================
     // 1. ТЕСТЫ СОЗДАНИЯ
     // ============================================================
@@ -50,7 +62,8 @@ class BinaryIndexHeaderTest {
                 TEST_ENTRY_COUNT,
                 TEST_ACTIVE_COUNT,
                 TEST_FILE_SIZE,
-                TEST_FILE_HASH
+                TEST_FILE_HASH,
+                TEST_DATA_SIZE
         );
 
         assertNotNull(header);
@@ -61,30 +74,24 @@ class BinaryIndexHeaderTest {
         assertEquals(TEST_FILE_SIZE, header.fileSize());
         assertEquals(TEST_FILE_HASH, header.fileHash());
         assertTrue(header.timestamp() > 0);
+        assertEquals(TEST_DATA_SIZE, header.dataSize());
         assertTrue(header.isValid());
     }
 
     @Test
     void create_shouldSetCurrentTimestamp() {
         long before = System.currentTimeMillis();
-        BinaryIndexHeader header = BinaryIndexHeader.create(10, 5, 1024, "hash");
+        BinaryIndexHeader header = BinaryIndexHeader.create(10, 5, 1024, "hash", 2048);
         long after = System.currentTimeMillis();
 
         assertTrue(header.timestamp() >= before);
         assertTrue(header.timestamp() <= after);
+        assertEquals(2048L, header.dataSize());
     }
 
     @Test
     void constructor_shouldCreateHeaderWithAllFields() {
-        BinaryIndexHeader header = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                TEST_ENTRY_COUNT,
-                TEST_ACTIVE_COUNT,
-                TEST_FILE_SIZE,
-                TEST_FILE_HASH,
-                TEST_TIMESTAMP
-        );
+        BinaryIndexHeader header = h(TEST_ENTRY_COUNT, TEST_ACTIVE_COUNT, TEST_FILE_SIZE, TEST_FILE_HASH);
 
         assertEquals(BinaryIndexConstants.MAGIC, header.magic());
         assertEquals(BinaryIndexConstants.VERSION, header.version());
@@ -93,6 +100,7 @@ class BinaryIndexHeaderTest {
         assertEquals(TEST_FILE_SIZE, header.fileSize());
         assertEquals(TEST_FILE_HASH, header.fileHash());
         assertEquals(TEST_TIMESTAMP, header.timestamp());
+        assertEquals(TEST_DATA_SIZE, header.dataSize());
     }
 
     // ============================================================
@@ -114,15 +122,8 @@ class BinaryIndexHeaderTest {
     }
 
     private static byte[] getData() throws IOException {
-        BinaryIndexHeader original = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                TEST_ENTRY_COUNT,
-                TEST_ACTIVE_COUNT,
-                TEST_FILE_SIZE,
-                BinaryIndexHeaderTest.TEST_FILE_HASH,
-                TEST_TIMESTAMP
-        );
+        BinaryIndexHeader original = h(TEST_ENTRY_COUNT, TEST_ACTIVE_COUNT,
+                TEST_FILE_SIZE, TEST_FILE_HASH);
 
         // Записываем в поток
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -136,15 +137,8 @@ class BinaryIndexHeaderTest {
     @Test
     void read_shouldReadHeaderFromStream() throws IOException {
         // Создаем оригинальный заголовок
-        BinaryIndexHeader original = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                TEST_ENTRY_COUNT,
-                TEST_ACTIVE_COUNT,
-                TEST_FILE_SIZE,
-                TEST_FILE_HASH,
-                TEST_TIMESTAMP
-        );
+        BinaryIndexHeader original = h(TEST_ENTRY_COUNT, TEST_ACTIVE_COUNT,
+                TEST_FILE_SIZE, TEST_FILE_HASH);
 
         // Записываем в массив
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -166,6 +160,7 @@ class BinaryIndexHeaderTest {
         assertEquals(original.fileSize(), read.fileSize());
         assertEquals(original.fileHash(), read.fileHash());
         assertEquals(original.timestamp(), read.timestamp());
+        assertEquals(original.dataSize(), read.dataSize());
     }
 
     @Test
@@ -223,15 +218,8 @@ class BinaryIndexHeaderTest {
     @Test
     void write_shouldThrowExceptionWhenHashTooLong() {
         // Создаем заголовок с хешем длиннее 8 байт
-        BinaryIndexHeader header = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                TEST_ENTRY_COUNT,
-                TEST_ACTIVE_COUNT,
-                TEST_FILE_SIZE,
-                "this_hash_is_too_long", // > 8 байт
-                TEST_TIMESTAMP
-        );
+        BinaryIndexHeader header = h(TEST_ENTRY_COUNT, TEST_ACTIVE_COUNT,
+                TEST_FILE_SIZE, "this_hash_is_too_long");
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         DataOutputStream dos = new DataOutputStream(baos);
@@ -246,107 +234,83 @@ class BinaryIndexHeaderTest {
 
     @Test
     void isValid_shouldReturnTrueForValidHeader() {
-        BinaryIndexHeader header = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                TEST_ENTRY_COUNT,
-                TEST_ACTIVE_COUNT,
-                TEST_FILE_SIZE,
-                TEST_FILE_HASH,
-                TEST_TIMESTAMP
-        );
+        BinaryIndexHeader header = h(TEST_ENTRY_COUNT, TEST_ACTIVE_COUNT, TEST_FILE_SIZE, TEST_FILE_HASH);
 
         assertTrue(header.isValid());
     }
 
     @Test
     void isValid_shouldReturnFalseWhenInvalidMagic() {
-        BinaryIndexHeader header = new BinaryIndexHeader(
-                0x12345678, // Неверный magic
-                BinaryIndexConstants.VERSION,
-                TEST_ENTRY_COUNT,
-                TEST_ACTIVE_COUNT,
-                TEST_FILE_SIZE,
-                TEST_FILE_HASH,
-                TEST_TIMESTAMP
-        );
+        BinaryIndexHeader header = h(0x12345678, BinaryIndexConstants.VERSION, TEST_ENTRY_COUNT, TEST_ACTIVE_COUNT, TEST_FILE_SIZE, TEST_FILE_HASH);
 
         assertFalse(header.isValid());
     }
 
     @Test
     void isValid_shouldReturnFalseWhenInvalidVersion() {
-        BinaryIndexHeader header = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                (byte) 99, // Неверная версия
-                TEST_ENTRY_COUNT,
-                TEST_ACTIVE_COUNT,
-                TEST_FILE_SIZE,
-                TEST_FILE_HASH,
-                TEST_TIMESTAMP
-        );
+        BinaryIndexHeader header = h(BinaryIndexConstants.MAGIC, (byte) 99, TEST_ENTRY_COUNT, TEST_ACTIVE_COUNT, TEST_FILE_SIZE, TEST_FILE_HASH);
 
         assertFalse(header.isValid());
     }
 
     @Test
     void isValid_shouldReturnFalseWhenNegativeEntryCount() {
-        BinaryIndexHeader header = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                -1, // Отрицательное количество
-                TEST_ACTIVE_COUNT,
-                TEST_FILE_SIZE,
-                TEST_FILE_HASH,
-                TEST_TIMESTAMP
-        );
+        BinaryIndexHeader header = h(-1, TEST_ACTIVE_COUNT, TEST_FILE_SIZE, TEST_FILE_HASH);
 
         assertFalse(header.isValid());
     }
 
     @Test
     void isValid_shouldReturnFalseWhenNegativeActiveCount() {
-        BinaryIndexHeader header = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                TEST_ENTRY_COUNT,
-                -5, // Отрицательное количество активных
-                TEST_FILE_SIZE,
-                TEST_FILE_HASH,
-                TEST_TIMESTAMP
-        );
+        BinaryIndexHeader header = h(TEST_ENTRY_COUNT, -5, TEST_FILE_SIZE, TEST_FILE_HASH);
 
         assertFalse(header.isValid());
     }
 
     @Test
     void isValid_shouldReturnFalseWhenActiveCountGreaterThanEntryCount() {
-        BinaryIndexHeader header = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                TEST_ENTRY_COUNT,
-                TEST_ENTRY_COUNT + 10, // Активных больше чем всего записей
-                TEST_FILE_SIZE,
-                TEST_FILE_HASH,
-                TEST_TIMESTAMP
-        );
+        BinaryIndexHeader header = h(TEST_ENTRY_COUNT, TEST_ENTRY_COUNT + 10, TEST_FILE_SIZE, TEST_FILE_HASH);
 
         assertFalse(header.isValid());
     }
 
     @Test
     void isValid_shouldReturnFalseWhenNegativeFileSize() {
+        BinaryIndexHeader header = h(TEST_ENTRY_COUNT, TEST_ACTIVE_COUNT, -1024, TEST_FILE_HASH);
+
+        assertFalse(header.isValid());
+    }
+
+    @Test
+    void isValid_shouldReturnFalseWhenNegativeDataSize() {
         BinaryIndexHeader header = new BinaryIndexHeader(
                 BinaryIndexConstants.MAGIC,
                 BinaryIndexConstants.VERSION,
                 TEST_ENTRY_COUNT,
                 TEST_ACTIVE_COUNT,
-                -1024, // Отрицательный размер
+                TEST_FILE_SIZE,
                 TEST_FILE_HASH,
-                TEST_TIMESTAMP
+                TEST_TIMESTAMP,
+                -1L // отрицательный размер данных
         );
 
         assertFalse(header.isValid());
+    }
+
+    @Test
+    void read_shouldRestoreDataSizeAndReturnValidHeader() throws IOException {
+        BinaryIndexHeader original = BinaryIndexHeader.create(7, 7, 512, "hash", 4096);
+
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (DataOutputStream dos = new DataOutputStream(baos)) {
+            original.write(dos);
+        }
+
+        BinaryIndexHeader read = BinaryIndexHeader.read(
+                new DataInputStream(new ByteArrayInputStream(baos.toByteArray())));
+
+        assertEquals(4096L, read.dataSize());
+        assertTrue(read.isValid());
     }
 
     // ============================================================
@@ -367,15 +331,7 @@ class BinaryIndexHeaderTest {
     }
 
     private static byte[] getDataBytes() throws IOException {
-        BinaryIndexHeader header = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                TEST_ENTRY_COUNT,
-                TEST_ACTIVE_COUNT,
-                TEST_FILE_SIZE,
-                "", // Пустой хеш
-                TEST_TIMESTAMP
-        );
+        BinaryIndexHeader header = h(TEST_ENTRY_COUNT, TEST_ACTIVE_COUNT, TEST_FILE_SIZE, "");
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         DataOutputStream dos = new DataOutputStream(baos);
@@ -431,20 +387,12 @@ class BinaryIndexHeaderTest {
         // Timestamp (32-39)
         assertEquals(1234567890L, dis.readLong());
 
-        // Reserved (40-47)
-        assertEquals(0L, dis.readLong());
+        // Data Size (40-47)
+        assertEquals(TEST_DATA_SIZE, dis.readLong());
     }
 
     private static DataInputStream getDataInputStream() throws IOException {
-        BinaryIndexHeader header = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                100,
-                80,
-                1024,
-                "", // Пустой хеш
-                1234567890L
-        );
+        BinaryIndexHeader header = h(100, 80, 1024, "");
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         DataOutputStream dos = new DataOutputStream(baos);
@@ -461,15 +409,7 @@ class BinaryIndexHeaderTest {
     @Test
     void write_shouldHandleExactly8ByteHash() throws IOException {
         String exactHash = "12345678"; // Ровно 8 байт
-        BinaryIndexHeader header = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                TEST_ENTRY_COUNT,
-                TEST_ACTIVE_COUNT,
-                TEST_FILE_SIZE,
-                exactHash,
-                TEST_TIMESTAMP
-        );
+        BinaryIndexHeader header = h(TEST_ENTRY_COUNT, TEST_ACTIVE_COUNT, TEST_FILE_SIZE, exactHash);
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         DataOutputStream dos = new DataOutputStream(baos);
@@ -508,15 +448,7 @@ class BinaryIndexHeaderTest {
     }
 
     private static byte[] getBytes(String shortHash) throws IOException {
-        BinaryIndexHeader header = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                TEST_ENTRY_COUNT,
-                TEST_ACTIVE_COUNT,
-                TEST_FILE_SIZE,
-                shortHash,
-                TEST_TIMESTAMP
-        );
+        BinaryIndexHeader header = h(TEST_ENTRY_COUNT, TEST_ACTIVE_COUNT, TEST_FILE_SIZE, shortHash);
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         DataOutputStream dos = new DataOutputStream(baos);
@@ -598,7 +530,8 @@ class BinaryIndexHeaderTest {
                 1000,
                 750,
                 2048,
-                "abc12345"
+                "abc12345",
+                8192
         );
 
         // Записываем
@@ -620,6 +553,8 @@ class BinaryIndexHeaderTest {
         assertEquals(original.fileSize(), read.fileSize());
         assertEquals(original.fileHash(), read.fileHash());
         // Timestamp может отличаться на миллисекунды, но мы проверяем что он > 0
+        assertEquals(original.dataSize(), read.dataSize());
+        assertEquals(8192L, read.dataSize());
         assertTrue(read.timestamp() > 0);
         assertTrue(read.isValid());
     }
@@ -630,24 +565,17 @@ class BinaryIndexHeaderTest {
 
     @Test
     void toString_shouldReturnFormattedString() {
-        BinaryIndexHeader header = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                100,
-                80,
-                1024,
-                "testhash",
-                1234567890L
-        );
+        BinaryIndexHeader header = h(100, 80, 1024, "testhash");
 
         String str = header.toString();
 
         assertNotNull(str);
-        assertTrue(str.contains("version=1"));
+        assertTrue(str.contains("version=2"));
         assertTrue(str.contains("entries=100"));
         assertTrue(str.contains("active=80"));
         assertTrue(str.contains("fileSize=1024"));
         assertTrue(str.contains("hash=testhash"));
+        assertTrue(str.contains("dataSize=" + TEST_DATA_SIZE));
     }
 
     // ============================================================
@@ -663,7 +591,8 @@ class BinaryIndexHeaderTest {
                 120,
                 2048L,
                 "hash1234",
-                9876543210L
+                9876543210L,
+                8192L
         );
 
         assertEquals(0x4B4C5449, header.magic());
@@ -673,6 +602,7 @@ class BinaryIndexHeaderTest {
         assertEquals(2048L, header.fileSize());
         assertEquals("hash1234", header.fileHash());
         assertEquals(9876543210L, header.timestamp());
+        assertEquals(8192L, header.dataSize());
     }
 
     // ============================================================
@@ -681,25 +611,9 @@ class BinaryIndexHeaderTest {
 
     @Test
     void equals_shouldReturnTrueForIdenticalHeaders() {
-        BinaryIndexHeader header1 = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                100,
-                80,
-                1024,
-                "testhash",
-                1234567890L
-        );
+        BinaryIndexHeader header1 = h(100, 80, 1024, "testhash");
 
-        BinaryIndexHeader header2 = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                100,
-                80,
-                1024,
-                "testhash",
-                1234567890L
-        );
+        BinaryIndexHeader header2 = h(100, 80, 1024, "testhash");
 
         assertEquals(header1, header2);
         assertEquals(header1.hashCode(), header2.hashCode());
@@ -707,25 +621,9 @@ class BinaryIndexHeaderTest {
 
     @Test
     void equals_shouldReturnFalseForDifferentHeaders() {
-        BinaryIndexHeader header1 = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                100,
-                80,
-                1024,
-                "testhash",
-                1234567890L
-        );
+        BinaryIndexHeader header1 = h(100, 80, 1024, "testhash");
 
-        BinaryIndexHeader header2 = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                200,
-                150,
-                2048,
-                "another",
-                9876543210L
-        );
+        BinaryIndexHeader header2 = h(200, 150, 2048, "another");
 
         assertNotEquals(header1, header2);
         assertNotEquals(header1.hashCode(), header2.hashCode());
@@ -733,15 +631,7 @@ class BinaryIndexHeaderTest {
 
     @Test
     void equals_shouldReturnFalseForNull() {
-        BinaryIndexHeader header = new BinaryIndexHeader(
-                BinaryIndexConstants.MAGIC,
-                BinaryIndexConstants.VERSION,
-                100,
-                80,
-                1024,
-                "testhash",
-                1234567890L
-        );
+        BinaryIndexHeader header = h(100, 80, 1024, "testhash");
 
         assertNotEquals(null, header);
     }

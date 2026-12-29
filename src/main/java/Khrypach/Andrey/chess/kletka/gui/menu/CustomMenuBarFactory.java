@@ -369,6 +369,14 @@ public class CustomMenuBarFactory {
             returnFocusToBoard();
         });
 
+        MenuItem createItem = new MenuItem(lang.get(MENU_FILE_CREATE));
+        createItem.setAccelerator(new KeyCodeCombination(KeyCode.N,
+                KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN));
+        createItem.setOnAction(e -> {
+            controller.createEmptyFile();
+            returnFocusToBoard();
+        });
+
         MenuItem openPgnItem = new MenuItem(lang.get(MENU_FILE_OPEN_PGN));
         openPgnItem.setAccelerator(KeyCombination.keyCombination("Ctrl+O"));
         openPgnItem.setOnAction(e -> {
@@ -393,13 +401,6 @@ public class CustomMenuBarFactory {
             returnFocusToBoard();
         });
 
-        MenuItem exportCurrentItem = new MenuItem(lang.get(MENU_FILE_EXPORT_CURRENT));
-        exportCurrentItem.setAccelerator(KeyCombination.keyCombination("Ctrl+E"));
-        exportCurrentItem.setOnAction(e -> {
-            controller.exportCurrentGameToPgn();
-            returnFocusToBoard();
-        });
-
         MenuItem exportPositionItem = new MenuItem(lang.get(MENU_FILE_EXPORT_POSITION));
         exportPositionItem.setAccelerator(
                 new KeyCodeCombination(KeyCode.E,
@@ -409,13 +410,6 @@ public class CustomMenuBarFactory {
             if (controller != null) {
                 controller.exportPositionToPgn();
             }
-            returnFocusToBoard();
-        });
-
-        MenuItem importClipboardItem = new MenuItem(lang.get(MENU_FILE_IMPORT_CLIPBOARD));
-        importClipboardItem.setAccelerator(KeyCombination.keyCombination("Ctrl+Shift+V"));
-        importClipboardItem.setOnAction(e -> {
-            controller.importPgnFromClipboard();
             returnFocusToBoard();
         });
 
@@ -439,12 +433,11 @@ public class CustomMenuBarFactory {
         });
 
         menu.getItems().addAll(
+                createItem,
                 newGameItem,
                 openPgnItem,
                 savePgnItem,
-                exportCurrentItem,
                 exportPositionItem,
-                importClipboardItem,
                 separator1,
                 setupPositionItem,
                 separator2,
@@ -458,20 +451,12 @@ public class CustomMenuBarFactory {
         ContextMenu menu = new ContextMenu();
         menu.setStyle("-fx-open-on-hover: false;");
 
-        MenuItem connectItem = new MenuItem(lang.get(MENU_DATABASE_CONNECT));
-        connectItem.setAccelerator(KeyCombination.keyCombination("Ctrl+D"));
-        connectItem.setOnAction(e -> {
-            controller.connectToDatabase();
+        MenuItem openGigabaseItem = new MenuItem(lang.get(MENU_DATABASE_OPEN_GIGABASE));
+        openGigabaseItem.setAccelerator(KeyCombination.keyCombination("Ctrl+G"));
+        openGigabaseItem.setOnAction(e -> {
+            controller.openGigabase();
             returnFocusToBoard();
         });
-
-        MenuItem openLastItem = new MenuItem(lang.get(MENU_DATABASE_OPEN_LAST));
-        openLastItem.setOnAction(e -> {
-            controller.openLastDatabase();
-            returnFocusToBoard();
-        });
-
-        SeparatorMenuItem separator1 = new SeparatorMenuItem();
 
         MenuItem importItem = new MenuItem(lang.get(MENU_DATABASE_IMPORT));
         importItem.setAccelerator(KeyCombination.keyCombination("Ctrl+I"));
@@ -480,14 +465,17 @@ public class CustomMenuBarFactory {
             returnFocusToBoard();
         });
 
-        MenuItem searchItem = new MenuItem(lang.get(MENU_DATABASE_SEARCH));
-        searchItem.setAccelerator(KeyCombination.keyCombination("Ctrl+Shift+F"));
-        searchItem.setOnAction(e -> {
-            controller.searchDatabase();
+        MenuItem compressItem = new MenuItem(lang.get(MENU_DATABASE_COMPRESS));
+        compressItem.setOnAction(e -> {
+            controller.compressDatabase();
             returnFocusToBoard();
         });
 
-        SeparatorMenuItem separator2 = new SeparatorMenuItem();
+        MenuItem unpackItem = new MenuItem(lang.get(MENU_DATABASE_UNPACK));
+        unpackItem.setOnAction(e -> {
+            controller.unpackDatabase();
+            returnFocusToBoard();
+        });
 
         MenuItem statsItem = new MenuItem(lang.get(MENU_DATABASE_STATS));
         statsItem.setOnAction(e -> {
@@ -502,12 +490,13 @@ public class CustomMenuBarFactory {
         });
 
         menu.getItems().addAll(
-                connectItem,
-                openLastItem,
-                separator1,
+                openGigabaseItem,
+                new SeparatorMenuItem(),
                 importItem,
-                searchItem,
-                separator2,
+                new SeparatorMenuItem(),
+                compressItem,
+                unpackItem,
+                new SeparatorMenuItem(),
                 statsItem,
                 infoItem
         );
@@ -1494,8 +1483,7 @@ public class CustomMenuBarFactory {
      */
     private MenuItem createBrowserMenuItem(PgnFileBrowser browser, Path path, PgnFileBrowser activeBrowser) {
         String fileName = path.getFileName().toString();
-        int gameCount = browser.getCurrentIndex() != null ?
-                browser.getCurrentIndex().getActiveCount() : 0;
+        int gameCount = browser.getActiveCount();
 
         // Формируем отображаемое имя
         String displayName = String.format("%s (%d)", fileName, gameCount);

@@ -25,6 +25,7 @@ import Khrypach.Andrey.chess.kletka.gui.languages.LanguageKeys;
 import Khrypach.Andrey.chess.kletka.gui.languages.LanguageManager;
 import Khrypach.Andrey.chess.kletka.gui.settings.AppPreferences;
 import Khrypach.Andrey.chess.kletka.gui.splash.SplashScreen;
+import Khrypach.Andrey.chess.kletka.kbf.ImportCli;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.HostServices;
@@ -64,8 +65,14 @@ public class KletkaGui extends Application {
     }
 
     public static void main(String[] args) {
-        log.info("=== STARTING APPLICATION ===");
+        // Headless-режим (без JavaFX): Kletka --import <file.pgn>
+        Integer cliExit = ImportCli.tryRun(args);
+        if (cliExit != null) {
+            System.exit(cliExit);
+            return;
+        }
 
+        log.info("=== STARTING APPLICATION ===");
         // ========== ПРИ ЗАПУСКЕ ЯЗЫК УЖЕ ОПРЕДЕЛЕН ЧЕРЕЗ ОС ==========
         String detectedLanguage = AppPreferences.getLanguage();
         log.info("Using language: {}", detectedLanguage);

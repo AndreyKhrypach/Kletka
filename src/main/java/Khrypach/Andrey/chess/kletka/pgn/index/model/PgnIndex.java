@@ -48,7 +48,7 @@ public class PgnIndex implements Serializable {
     private static final long serialVersionUID = 1L;
 
     // === Версия формата индекса ===
-    public static final int FORMAT_VERSION = 1;
+    public static final int FORMAT_VERSION = 2;
 
     // === Мета-информация ===
     private int version;                // Версия формата индекса

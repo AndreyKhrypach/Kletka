@@ -439,7 +439,7 @@ class PgnIndexingFacadeTest {
 
             // then
             assertThat(index).isNotNull();
-            assertThat(index.getVersion()).isEqualTo(1);
+            assertThat(index.getVersion()).isEqualTo(PgnIndex.FORMAT_VERSION);
             assertThat(index.getFileHash()).isNotNull();
             assertThat(index.getFileSize()).isGreaterThan(0);
 

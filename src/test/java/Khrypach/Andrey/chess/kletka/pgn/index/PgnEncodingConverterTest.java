@@ -147,4 +147,35 @@ class PgnEncodingConverterTest {
         // Убеждаемся, что размер не изменился
         assertTrue(Files.size(file) > 0);
     }
+
+    @Test
+    void testOpenReader_Cp1251_ReturnsDecodedChars() throws IOException {
+        String text = "[White \"Карпов\"]\n[Black \"Каспаров\"]\n\n1. e4 e5 *";
+        Path file = createFile("cp1251_open.pgn", text, Charset.forName("Windows-1251"));
+
+        try (var reader = PgnEncodingConverter.openReader(
+                file, new java.io.BufferedInputStream(Files.newInputStream(file), 8192))) {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) sb.append(line).append('\n');
+            assertEquals(text + "\n", sb.toString());
+        }
+    }
+
+    @Test
+    void testOpenReader_Utf8Bom_BomStripped() throws IOException {
+        String text = "[Event \"Тест\"]\n\n1. d4 d5 *";
+        Path file = tempDir.resolve("bom_open.pgn");
+        byte[] bom = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
+        byte[] body = text.getBytes(StandardCharsets.UTF_8);
+        byte[] all = new byte[bom.length + body.length];
+        System.arraycopy(bom, 0, all, 0, bom.length);
+        System.arraycopy(body, 0, all, bom.length, body.length);
+        Files.write(file, all);
+
+        try (var reader = PgnEncodingConverter.openReader(
+                file, new java.io.BufferedInputStream(Files.newInputStream(file), 8192))) {
+            assertEquals("[Event \"Тест\"]", reader.readLine());
+        }
+    }
 }
