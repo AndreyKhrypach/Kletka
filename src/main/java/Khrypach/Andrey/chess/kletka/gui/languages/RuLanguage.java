@@ -1292,6 +1292,17 @@ public class RuLanguage implements Language {
                 "Файл %s уже существует.%nПереименуйте, удалите или переместите его и повторите конвертацию.");
         strings.put(LanguageKeys.GIGABASE_CHOOSE_FOLDER, "Указать папку с базой сейчас?");
         strings.put(LanguageKeys.GIGABASE_CHOOSE_BUTTON, "Указать папку…");
+        strings.put(LanguageKeys.MENU_FILE_CREATE, "Создать…");
+        strings.put(LanguageKeys.CREATE_TITLE, "Создать файл");
+        strings.put(LanguageKeys.CREATE_CHOOSE_TYPE, "Что создать?");
+        strings.put(LanguageKeys.CREATE_TYPE_KBF, "База Kletka (.kbf)");
+        strings.put(LanguageKeys.CREATE_TYPE_PGN, "PGN-файл (.pgn)");
+        strings.put(LanguageKeys.CREATE_EXISTS_TITLE, "Файл уже существует");
+        strings.put(LanguageKeys.CREATE_EXISTS,
+                "Файл %s уже существует.%nУкажите другое имя — перезапись не выполняется.");
+        strings.put(LanguageKeys.CREATE_ERROR_TITLE, "Ошибка создания");
+        strings.put(LanguageKeys.CREATE_ERROR, "Не удалось создать файл: %s");
+        strings.put(LanguageKeys.CREATE_SUCCESS, "Создан: %s");
     }
 
     private static StringBuilder createShortcutsContent() {
@@ -1300,6 +1311,7 @@ public class RuLanguage implements Language {
         // 📁 Файл
         shortcutsContent.append("═══════════════════════════════════════\n");
         shortcutsContent.append("📁 Файл:\n");
+        shortcutsContent.append("  Ctrl+Shift+N - Создать пустой .kbf / .pgn\n");
         shortcutsContent.append("  Ctrl+N - Новая партия\n");
         shortcutsContent.append("  Ctrl+O - Открыть (PGN / KBF / книга .bin / архив .kba)\n");
         shortcutsContent.append("  Ctrl+S - Сохранить PGN\n");

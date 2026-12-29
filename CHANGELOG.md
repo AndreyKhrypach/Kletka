@@ -17,6 +17,242 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.0] - 2026-12-29
+
+> **A New Year release and Kletka's first anniversary.** The project was conceived on
+> 29 December 2025 and the first public releases have been shipping since 14 August 2026 —
+> exactly one year after the start, on 29 December 2026, comes 2.0.0: Kletka's own database
+> on SQLite (`.kbf` / `.kba`), Java 25 LTS and JavaFX 25.
+
+### Added
+
+**Kletka database (`.kbf`, SQLite)**
+
+- **The `.kbf` database format (KBF 1.1).** A regular SQLite 3 file: `PRAGMA application_id = 0x4B424631`
+  (KBF1), `PRAGMA user_version = 1` (schema version), `kbf_meta.format_version = "1.1"`. Schema v1:
+  `Players / Events / Sites / Openings` dictionaries, `Games` (normalized headers, `result`, Elo, partial
+  date, `ply_count / moves_count`, `setup / fen / position_type`, soft delete `deleted`, `content_hash`),
+  `GameHeaders` (other PGN tags in source order), an empty `PositionHashes` (2.1.0 groundwork),
+  12 indexes, including the partial indexes `idx_games_welo / belo / moves` (`WHERE deleted = 0`).
+- **Game body codec (structural SAN).** `Games.moves_blob` — ~2 bytes per ply (piece, promotion, capture,
+  `+` / `#`, target square, optional disambiguation byte); `Games.notes_blob` — comments, NAGs, variations
+  and `!?` suffixes bound to a ply. Move numbers and the result are restored on read. 1.0 databases
+  (`Games.moves_text`) remain readable: the version is detected from `PRAGMA table_info(Games)`.
+- **PGN → `.kbf` conversion:** `PgnRecord`, `PgnToKbfImporter`, `PgnImportPlanner`. Streaming import
+  (one game in memory), batch commits, `synchronous = OFF`, WAL → DELETE, dropping and recreating indexes
+  after the insert, `ANALYZE`, phases `indexes / analyze / vacuum`, cancellation that deletes the partial file.
+- **Automatic threshold for large PGNs:** a file larger than 2 GiB or with more than 1.5 million games is
+  automatically converted to `.kbf` when opened (the PGN browser does not open such a file — it would OOM).
+- **`.kba` (Kletka Base Archive):** a 64-byte header (`KBA1`, `format_version`, `transform`, `flags`,
+  `uncompressed_size`, `sha256`, `part_index`, `part_count`) + zstd. Packing: `VACUUM INTO` → zstd
+  (level 19 or 22, LDM from level 20), single-threaded; a part is closed when 2 GiB − 32 MiB of
+  **compressed** data is reached, so an archive usually consists of a single part, while large databases
+  are split into `base.kba.001…`. Unpacking is done part by part with size and sha256 verification;
+  cancellation deletes the `.part`.
+- **"Database" menu:** "Convert PGN to .kbf database…" (`Ctrl+I`), "Compress database…",
+  "Unpack database…", "Open KletkaGigaBase" (`Ctrl+G`), "Statistics", "Information".
+  The `Ctrl+I` and `Ctrl+G` accelerators are duplicated in `ChessBoardView`
+  (`ContextMenu` accelerators do not fire).
+- **Overwrite protection on conversion:** if `<name>.kbf` already exists next to the `.pgn`, conversion is
+  not started — a message shows the full path to the existing database; the user decides whether to rename,
+  delete or move it.
+- **"File → Open…" (`Ctrl+O`)** — a single dialog: `.pgn / .klt / .kbf` → browser, `.bin` → Polyglot book,
+  `.kba` → unpack next to the archive and offer to open the database.
+- **"File → Create…" (`Ctrl+Shift+N`)** — create an empty file and open it in the browser right away:
+  a Kletka `.kbf` database (schema + `kbf_meta`, 0 games) or an empty `.pgn` (the index is built on open).
+  The extension is appended by the selected type, and an existing file is never overwritten.
+- **Gigabase settings:** `base.gigabase.directory` (default `<config>/bases/KletkaGigaBase`),
+  `base.gigabase.file` (last opened file), a "KletkaGigaBase folder" row in the settings dialog.
+  File selection: remembered file → newest `KletkaGigaBase*.kbf` in the folder → any `.kbf` in the folder;
+  the database name is `KletkaGigaBase<year>-<quarter in Roman numerals>.kbf`. If no database is found,
+  the user is asked to pick a folder.
+- **Data abstraction:** `GameDataSource` (+ `GameDataSourceFactory`), `PgnFileDataSource` (`.pgn / .klt`),
+  `SqliteDataSource` (`.kbf`); `PgnFileBrowser` works only through `GameDataSource`; window titles are
+  `[PGN] file.pgn` / `[DB] file.kbf`.
+- **SQL search and sorting** in the `.kbf` browser with parity to `.klt` (Cyrillic surnames, `ignoreColours`,
+  result "OR", years / moves / ECO / Elo + swap, event / opening, sorting, pagination); locked in by
+  `SearchParityTest` across the whole criteria matrix.
+- **Unified copy/paste of games** between `.pgn` and `.kbf` (`.kbf` now accepts pastes: `pasteGames` in
+  a single transaction, ids appended, `kbf_meta` counters updated once).
+- **Multi-game loading (Polyglot book from selected games) for `.kbf`:**
+  `MultiGameBookBuilder.buildForSource` reads games one by one via `GameDataSource.readGame`, sharing the
+  parsing code with the `.pgn` branch (main line → `Board` → Zobrist → `[wins, losses, draws]`, cut at
+  the third repetition); limit 10,000 games, `[SetUp "1"]` positions are skipped.
+- **Headless CLI:** `Kletka --import` (alias `--convert`) `<file.pgn>`, `--pack <file.kbf> [out.kba]`,
+  `--unpack <file.kba> [out.kbf]` — without starting JavaFX.
+- **`KBF-spec.md`** (+ `KBF-spec.en.md`, `KBF-spec.zh.md`): identification, `kbf_meta`, schema, move codec,
+  PGN ↔ KBF rules, `.kba`, compatibility, query examples, measurements.
+
+**PGN browser and search**
+
+- **Index format `.klt` — version 2:** Elo ratings of White and Black added to the entry; format version
+  v1 → v2; an old index is re-indexed automatically.
+- **Rating columns** (White / Black) in the PGN browser.
+- **Dedicated search and sorting window:** search by White player / Black player / either, result, moves,
+  White / Black / either rating, event name, year. Sorting moved to the search window; only one sort is
+  active at a time — a new choice cancels the previous one.
+- Navigation buttons got ids `nav-first`, `nav-prev`, `nav-next`, `nav-last`.
+
+**UI**
+
+- i18n keys (ru / en / zh) for all new menu items, compression and unpack dialogs, conversion phases,
+  zstd levels and Gigabase messages.
+
+### Changed
+
+- **Java 25 LTS + JavaFX 25** (Liberica Full JDK 25): `maven.compiler.release = 25`,
+  `javafx.version = 25.0.1`.
+- **Memory-mapped books without `sun.misc.Unsafe`:** `PolyglotBookParser` maps the book via
+  `FileChannel.map(READ_ONLY, 0, size, Arena.ofShared())` + `MemorySegment.asByteBuffer()`, `Arena.close()`
+  in `close()`; `PolyglotBookWriter` writes a new/empty book with a buffered stream; `System.gc()` and
+  `Thread.sleep(100)` removed from `BookManager.saveBook`.
+- **JVM launch options cleaned up:** legacy `--add-opens` (`sun.misc`, `sun.nio.ch`, `jdk.internal.ref`)
+  and `--add-exports` into JavaFX internals removed (the code did not use them);
+  `--enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web` added (JEP 472).
+- **Analysis panel:** `go depth 5000` → `go movetime` (`ANALYSIS_MOVETIME_MS`); the `isShouldSkip` heuristic
+  that dropped short PVs removed; PV numbering comes from the FEN (fullmove) with a fallback to ply;
+  PVs are legality-checked and cut at the first mismatch; `multiPvInfo` → `ConcurrentHashMap`;
+  `lastBestMove` is filled on `bestmove`; `stopAnalysis()` without `Thread.sleep(50)`.
+  In `ChessBoardView.updateEngineAfterMove()` `ucinewgame` and `go infinite` are gone and analysis restarts
+  through a single point (`sendCurrentPositionToEngine()`, 200 ms debounce).
+- **Notation (WebView):** `ScrollPane` / `applyDocHeight` removed, the WebView is placed directly with
+  `VBox.setVgrow` (native scrolling); the HTML shell is loaded once, then `innerHTML`; `splitVisitorHtml()`;
+  scrolling and highlighting go through DOM / JS (`scrollIntoView`, `highlightMove`); `contain: paint`
+  removed from `.variation`.
+- **Variation choice dialog:** `VariationChoiceDialog` gained `confirmDefault()`, `cancel()`,
+  `getActiveDialog()`, keeps a `Stage` reference; mouse behaviour aligned with keyboard behaviour.
+- **File management:** "Import PGN to database" renamed to "Convert PGN to .kbf database" (the database is
+  created from scratch; importing games into an existing database is a 2.1.0 task). The unsaved-changes save
+  dialog no longer asks "file or database" — it goes straight to `FileChooser → SaveGameDialog → PGN write`.
+- **Conversion progress:** phases `indexes / analyze / vacuum`; index creation is step-by-step
+  ("Index 3 of 12: idx_games_white") with ETA, `ANALYZE` and `VACUUM` have no percentage. The completion
+  dialog shows the `.kbf` size and time; the compression dialog shows the archive size, the size after
+  `VACUUM` and the source file; zstd level choice (19 — fast, 22 — maximum) with 19 as the default for
+  databases larger than 2 GB.
+- **Fast `.kbf` open:** `games_total / games_active` counters in `kbf_meta` with an index-based fallback;
+  opening a 13.5M-game database takes 0.1–0.3 s.
+- `KbfMeta.format_version` is a string (`"1.0"` / `"1.1"`) instead of an int; `user_version` stays 1.
+- `MainController` split into `UiFeedback`, `BrowserController`, `ImportController`, `CompressController`;
+  the public surface of `MainController` is preserved (delegates).
+- `TableView.CONSTRAINED_RESIZE_POLICY` → `CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN`;
+  `UpdateChecker`: `new URL(String)` → `URI.create(...).toURL()`.
+- "Help → Shortcuts" brought up to date (`Ctrl+O`, `Ctrl+I`, `Ctrl+G`, `Ctrl+Shift+N`).
+- Version bumped to **2.0.0** (`project.version`, `app.version`).
+
+### Fixed
+
+- **PGN encodings (CP1251 / BOM).** On conversion without prior indexing, Russian names and headers from
+  Windows files ended up in the database as `U+FFFD` (mojibake). Added
+  `PgnEncodingConverter.charsetFor()` and `openReader(Path, InputStream)` — a `BufferedReader` with a `REPORT`
+  decoder, BOM stripped via `mark(1)` / `reset`; `PgnToKbfImporter` and `PgnFilePreparer` read PGNs only
+  through `openReader`, the file on disk is not rewritten. Tests for CP1251, UTF-8-BOM and `openReader` added.
+- **SQLite query plan at `LIMIT 1`:** `SCAN pw + TEMP B-TREE` (84 s on 13.5M games) → two-phase `query()`
+  (id page without joins, then details via `IN` in batches of 500) — 9 ms.
+- **Engine / analysis panel:** analysis "hang" at `= 0.00 / —`; PV numbering on a Black move
+  (`1... c4++ 1. Kb1`); `Platform.runLater` race (a PV from the previous position applied to a new board —
+  `tempBoard` corruption, `MoveGeneratorException`, `ArrayIndexOutOfBoundsException: Index 64`);
+  `SanGenerator.getDisambiguation()` wraps `board.legalMoves()` in `try/catch`; `stopAnalysis()` no longer
+  blocks the FX thread or duplicates `stop`.
+- **Notation:** white screen and disappearing notation on macOS and Linux, WebKit memory growth; scrolling
+  when jumping to the root of a large game.
+- **Navigation:** a second "forward" press while the fork dialog is open confirms the default variation,
+  other navigation buttons cancel the choice; the endless `showBranchChoiceDialog` re-schedule removed;
+  window blocking via `mouseTransparent` removed — replaced by targeted `isAnyDialogOpen()` guards in
+  `handleTileClick()`, `setOnDragDetected()`, `JavaScriptBridge.onMoveSelected()`.
+- **Large PGNs (3.2 GB):** double index residency in memory on save / delete / edit / duplicate / batch
+  delete (the old index copy is released before the new one is loaded); batch delete — fixed index byte
+  writing after deletion.
+- **macOS: drag-and-drop "grabs by the corner"** (JDK-8333919) — fixed by moving to JavaFX 25, the
+  click-to-move workaround is no longer needed.
+- `resetWithNewBoard()`: fixed `setBoard → refreshBoard` order in the branch without a start position.
+- **`.kbf` / `.kba`:** `KbaArchive.pack` — `ClosedChannel` when writing the header (patched through a
+  separate `FileChannel.open`); a part is closed by compressed size, read size limited to the part limit;
+  `VACUUM INTO` during compression shrinks the unpacked `.kbf` relative to the source (the post-`VACUUM`
+  size is shown separately).
+- **PGN index:** `fullEntry()` takes real offsets from `.klt` (garbage was read otherwise); opening a file
+  no longer resets the board / notation / book; first-game autoload is one-shot and only for the first browser.
+- **Move codec:** move numbers are not normalized globally (it broke variations in brackets); correct
+  numbering when Black moves first (`1... Nf6 2. …`); unrecognized tokens go to `notes_blob` verbatim and
+  no longer break parsing.
+
+### Performance
+
+| Item | Value |
+|---|---|
+| TWIC full (3,634,717 games) | PGN 3.12 GB (900 B/game), `.kbf` 2.82 GB after `VACUUM` (812 B/game), zstd-19 → 724 MB (**×4.01**) |
+| TWIC import before / after optimization | 645 → **10,048 games/s** (**×15.6**) |
+| Synthetic 100k (≈ Gigabase profile) | PGN 460 B/game, `.kbf` 415 B/game, import 15,777 games/s |
+| Lumbra Gigabase OTB Complete | 13,479,096 games; PGN 12.43 GB → `.kbf` 8,055.6 MB (**598 B/game**), import 1,408 s (**9,575 games/s**), open **16 ms** |
+| Gigabase `.kba` | 2,022,498,678 B (**1.88 GiB**), 1 part, zstd-22, ratio **×4.18**, 7,462 s (≈ 2 h 4 min) |
+| Import memory | 60–110 MB (constant) |
+| `.kbf` browser page of 50 rows | 25 ms (was 84 s on the first Elo sort without filters) |
+
+- Import speed-up comes from dropping indexes during the insert, batching `GameHeaders`,
+  `synchronous = OFF` and explicit `id`.
+- `ChessBoardView.refreshBoard()`: `boardRefreshScheduled` guard — at most one `GridPane` rebuild per FX
+  pulse; duplicate notation and board refreshes removed (`executeMove()`, `navigateToMoveInVariation()`,
+  `applySnapshot()`, `applyVariationChoice()`, `makeCurrentVariationMainLine()`,
+  `clearAllAnnotationsAndComments()`, `setNavigationMode()`); `refreshDisplay()` delegates to
+  `updateNotationView()` without the double `refreshFromMainLine` + `updateNotationDisplayWithVisitor`.
+
+### Removed
+
+- "Database" menu items: "Connect" (`Ctrl+D`), "Open last", "Search" (`Ctrl+Shift+F`) — they belonged to
+  the old `FileSystemRepository`.
+- `@Deprecated` `AppPreferences` methods: `saveDatabasePath`, `getDatabasePath`, `saveLastOpened`,
+  `getLastOpened`, `resetDatabaseSettings`.
+- `MainController` stubs: `connectToDatabase`, `openLastDatabase`, `searchDatabase`, `showSearchResults`,
+  `loadGameFromDatabase`, `showFutureImplementationMessage`, `exportCurrentGameToPgn`,
+  `importPgnFromClipboard`, `saveToDatabaseWithDialog`; `pgnService` field, `initPgnService()`,
+  `DEFAULT_DATABASE_DIR` constant.
+- Menu items and hotkeys "Export current game" (`Ctrl+E`) and "Import from clipboard" (`Ctrl+Shift+V`),
+  the "Save to database" button in the save dialog, and the matching Shortcuts entries.
+- The "not implemented" stub for multi-game loading from `.kbf`.
+- The `sun.misc.Unsafe.invokeCleaner` reflection hack (`PolyglotBookParser.unmap`, `PolyglotBookWriter.unmap`).
+- The old sorting and search model in the PGN browser (replaced by the search window).
+
+### Build / Toolchain
+
+- maven-compiler-plugin 3.14.1, maven-shade-plugin 3.6.0 (classfile 69), maven-surefire-plugin 3.5.4,
+  JUnit 5.13.4, Lombok 1.18.48 with explicit `annotationProcessorPaths` (annotation processing is disabled
+  by default since JDK 23).
+- `maven-shade-plugin`: `ManifestResourceTransformer` (with `<mainClass>`) and `ServicesResourceTransformer`
+  are separate `<transformer>` elements — otherwise the build fails on configuration parsing.
+- Windows installer: `jpackage` on JDK 25 requires **WiX 5.0.2** with the
+  `WixToolset.Util.wixext/5.0.2` and `WixToolset.UI.wixext/5.0.2` extensions (WiX 7 does not work:
+  WIX7015 / OSMF EULA).
+- `jpackage` gets `--input target/jpackage-input` (antrun): `test-classes`, `surefire-reports`,
+  `maven-archiver`, `original-Kletka-*.jar` no longer end up in the package.
+- `control` for deb/ubuntu: extended `Depends` (gtk3, gl1, alsa, xrender1, xtst6, t64 alternatives for
+  trixie/noble).
+- Docker images: Liberica Full JDK 25, `fedora:43`, fixed `find` priority for `LIBERICA_HOME`;
+  `.dockerignore` — build context without `target` / `.git`.
+- CI: `java-version: 25` (Liberica `jdk+fx`), WiX 5.0.2 installed via `dotnet tool`.
+- `.mvn/jvm.config`: `--sun-misc-unsafe-memory-access=allow` — silences Lombok compile-time warnings
+  on JDK 25.
+- Tests: **1319** green on JDK 25 (Windows, Debian Trixie, Fedora 43 in containers); new:
+  `KbfSchema`, `SqliteDataSource`, `PgnToKbfImporter`, `PgnImportPlanner`, `ImportCli`, `SearchParityTest`,
+  `KbaArchive`, PGN encoding tests.
+- Manually verified: PGN (mate in 1/2, K+R vs K, 3 GB, 20+ games, variation tree, a window > 5000 nodes);
+  BOOK (level list, selection / scroll, clicks, keyboard, navigation buttons, font size, `Alt+Z`,
+  PGN ↔ BOOK); Linux (Debian Trixie, ES2, GTK3) — no white screen or memory growth.
+
+### Known Limitations
+
+- `netscape.javascript.JSObject` is marked for removal in JDK 25 (the `jdk.jsobject` module moves from
+  the JDK to JavaFX) — the code is unchanged, suppressed with `@SuppressWarnings("removal")` in `NotationView`.
+- Linux / Wayland: dialog focus (JDK-8353643) — to be re-checked on JavaFX 25.
+- `jpackage` without `--add-modules` pulls all Liberica Full modules into the runtime (~290 MB):
+  `.deb` ≈ 137 MB, `.rpm` ≈ 145 MB, installed size ≈ 353 MB. Trimming the module set is a separate task.
+- PGN encoding autodetection covers UTF-8 (with and without BOM), UTF-16 LE/BE and Windows-1251;
+  KOI8-R and ISO-8859-5 are not detected (they lead to a decoding error rather than mojibake).
+- Importing games into an **existing** `.kbf` database, positional indexes (`PositionHashes`),
+  `position_hash / pawn_hash / material_signature` — 2.1.0 tasks.
+- The `KletkaGigaBase` database is distributed separately (repository `AndreyKhrypach/KletkaGigaBase`,
+  data under CC BY-NC 4.0, data author Lumbra) and is not part of Kletka distributions.
+
+---
+
 ## [1.9.0] - 2026-XX-XX
 
 ### Added

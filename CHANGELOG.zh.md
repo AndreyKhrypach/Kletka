@@ -17,6 +17,221 @@
 
 ---
 
+## [2.0.0] - 2026-12-29
+
+> **新年发布，也是 Kletka 的一周年。** 项目于 2025 年 12 月 29 日立项，
+> 首批公开版本从 2026 年 8 月 14 日开始发布 —— 启动整整一年之后，
+> 2026 年 12 月 29 日，2.0.0 发布：基于 SQLite 的自有数据库（`.kbf` / `.kba`）、
+> Java 25 LTS 与 JavaFX 25。
+
+### 新增
+
+**Kletka 数据库（`.kbf`，SQLite）**
+
+- **`.kbf` 数据库格式（KBF 1.1）。** 普通 SQLite 3 文件：`PRAGMA application_id = 0x4B424631`（KBF1）、
+  `PRAGMA user_version = 1`（模式版本）、`kbf_meta.format_version = "1.1"`。模式 v1：字典表
+  `Players / Events / Sites / Openings`，`Games`（规范化标题、`result`、Elo、部分日期、
+  `ply_count / moves_count`、`setup / fen / position_type`、软删除 `deleted`、`content_hash`），
+  `GameHeaders`（其余 PGN 标签按原始顺序），空表 `PositionHashes`（2.1.0 预留），共 12 个索引，
+  其中包括部分索引 `idx_games_welo / belo / moves`（`WHERE deleted = 0`）。
+- **对局正文编码（结构化 SAN）。** `Games.moves_blob` — 每半回合约 2 字节（棋子、升变、吃子、
+  `+` / `#`、目标格、可选的消歧字节）；`Games.notes_blob` — 注释、NAG、变着和 `!?` 后缀，
+  绑定到对应半回合。回合数和结果在读取时恢复。1.0 格式数据库（`Games.moves_text`）仍可读取：
+  版本由 `PRAGMA table_info(Games)` 判定。
+- **PGN → `.kbf` 转换：** `PgnRecord`、`PgnToKbfImporter`、`PgnImportPlanner`。流式导入
+  （内存中只保留一局），批量提交，`synchronous = OFF`，WAL → DELETE，插入后删除并重建索引，
+  `ANALYZE`，阶段 `indexes / analyze / vacuum`，取消时删除未完成的文件。
+- **大型 PGN 的自动阈值：** 文件大于 2 GiB 或超过 150 万局时，打开时自动转换为 `.kbf`
+  （PGN 浏览器不会打开这类文件 —— 否则会 OOM）。
+- **`.kba`（Kletka Base Archive）：** 64 字节头部（`KBA1`、`format_version`、`transform`、`flags`、
+  `uncompressed_size`、`sha256`、`part_index`、`part_count`）+ zstd。打包：`VACUUM INTO` → zstd
+  （级别 19 或 22，从 20 起启用 LDM），单线程；当**压缩后**数据达到 2 GiB − 32 MiB 时关闭分卷，
+  因此归档通常只有一份，大型数据库会自动拆分为 `base.kba.001…`。解包按分卷进行，逐卷校验大小与
+  sha256；取消时删除 `.part`。
+- **「数据库」菜单：** 「将 PGN 转换为 .kbf 数据库…」（`Ctrl+I`）、「压缩数据库…」、「解包数据库…」、
+  「打开 KletkaGigaBase」（`Ctrl+G`）、「统计信息」、「信息」。`Ctrl+I` 与 `Ctrl+G` 在
+  `ChessBoardView` 中重复注册（`ContextMenu` 的加速键不会触发）。
+- **转换时的覆盖保护：** 如果 `.pgn` 旁边已存在 `<名称>.kbf`，则不启动转换 —— 会显示指向现有数据库的
+  完整路径；由用户决定重命名、删除或移动它。
+- **「文件 → 打开…」（`Ctrl+O`）** —— 统一对话框：`.pgn / .klt / .kbf` → 浏览器，`.bin` → Polyglot 开局库，
+  `.kba` → 在归档旁解包并提示打开数据库。
+- **「文件 → 新建…」（`Ctrl+Shift+N`）** —— 创建空文件并在浏览器中立即打开：Kletka `.kbf` 数据库
+  （模式 + `kbf_meta`，0 局）或空 `.pgn`（索引在打开时构建）。扩展名按所选类型自动追加，
+  已存在的文件不会被覆盖。
+- **Gigabase 设置：** `base.gigabase.directory`（默认 `<config>/bases/KletkaGigaBase`）、
+  `base.gigabase.file`（最后打开的文件），设置对话框中的「KletkaGigaBase 文件夹」一行。
+  文件选择：已记住的文件 → 文件夹中最新的 `KletkaGigaBase*.kbf` → 文件夹中任意 `.kbf`；
+  数据库名称为 `KletkaGigaBase<年份>-<罗马数字季度>.kbf`。若未找到数据库，则提示选择文件夹。
+- **数据抽象：** `GameDataSource`（+ `GameDataSourceFactory`）、`PgnFileDataSource`（`.pgn / .klt`）、
+  `SqliteDataSource`（`.kbf`）；`PgnFileBrowser` 只通过 `GameDataSource` 工作；窗口标题
+  `[PGN] file.pgn` / `[DB] file.kbf`。
+- **`.kbf` 浏览器中的 SQL 搜索与排序**，结果与 `.klt` 一致（含西里尔字母姓名、`ignoreColours`、
+  结果「或」、年份 / 走法 / ECO / Elo + swap、event / opening、排序、分页）；由 `SearchParityTest`
+  在整个条件矩阵上锁定。
+- **`.pgn` 与 `.kbf` 之间统一的复制/粘贴对局**（`.kbf` 支持粘贴：`pasteGames` 单一事务，
+  id 追加到末尾，`kbf_meta` 计数器只更新一次）。
+- **`GameDataSource` 的多对局加载（从选中对局构建 Polyglot 开局库）**：
+  `MultiGameBookBuilder.buildForSource` 通过 `GameDataSource.readGame` 逐局读取，
+  解析代码与 `.pgn` 分支共用（主线 → `Board` → Zobrist → `[wins, losses, draws]`，第三次重复时截断）；
+  上限 10 000 局，`[SetUp "1"]` 局面跳过。
+- **无界面 CLI：** `Kletka --import`（别名 `--convert`）`<file.pgn>`、`--pack <file.kbf> [out.kba]`、
+  `--unpack <file.kba> [out.kbf]` —— 不启动 JavaFX。
+- **`KBF-spec.md`**（+ `KBF-spec.en.md`、`KBF-spec.zh.md`）：标识、`kbf_meta`、模式、走法编码、
+  PGN ↔ KBF 规则、`.kba`、兼容性、查询示例、测量数据。
+
+**PGN 浏览器与搜索**
+
+- **索引格式 `.klt` 版本 2：** 记录中新增白黑双方 Elo；格式版本 v1 → v2，旧索引自动重建。
+- **评分列**（白方 / 黑方）在 PGN 浏览器中。
+- **独立的搜索与排序窗口：** 按白方 / 黑方 / 任一方、结果、走法数、白方 / 黑方 / 任一方评分、
+  赛事名称、年份搜索。排序移到搜索窗口；同时只有一个排序生效 —— 新的选择会取消之前的。
+- 导航按钮获得 id `nav-first`、`nav-prev`、`nav-next`、`nav-last`。
+
+**界面**
+
+- 所有新菜单项、压缩与解包对话框、转换阶段、zstd 级别和 Gigabase 消息的 i18n 键（ru / en / zh）。
+
+### 变更
+
+- **Java 25 LTS + JavaFX 25**（Liberica Full JDK 25）：`maven.compiler.release = 25`、
+  `javafx.version = 25.0.1`。
+- **内存映射开局库不再使用 `sun.misc.Unsafe`：** `PolyglotBookParser` 通过
+  `FileChannel.map(READ_ONLY, 0, size, Arena.ofShared())` + `MemorySegment.asByteBuffer()` 映射，
+  `close()` 中调用 `Arena.close()`；`PolyglotBookWriter` 用缓冲流写入新/空开局库；
+  `BookManager.saveBook` 中的 `System.gc()` 和 `Thread.sleep(100)` 已移除。
+- **清理 JVM 启动参数：** 移除遗留的 `--add-opens`（`sun.misc`、`sun.nio.ch`、`jdk.internal.ref`）
+  和指向 JavaFX 内部的 `--add-exports`（代码并未使用）；新增
+  `--enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web`（JEP 472）。
+- **分析面板：** `go depth 5000` → `go movetime`（`ANALYSIS_MOVETIME_MS`）；移除会丢弃短 PV 的
+  `isShouldSkip` 启发式；PV 编号取自 FEN（fullmove），回退为 ply；PV 做合法性校验并在第一处不匹配
+  处截断；`multiPvInfo` → `ConcurrentHashMap`；`lastBestMove` 在 `bestmove` 时填写；
+  `stopAnalysis()` 不再 `Thread.sleep(50)`。`ChessBoardView.updateEngineAfterMove()` 中移除
+  `ucinewgame` 与 `go infinite`，分析重启走单一入口（`sendCurrentPositionToEngine()`，200 ms 去抖）。
+- **着法记录（WebView）：** 移除 `ScrollPane` / `applyDocHeight`，WebView 直接放置并使用
+  `VBox.setVgrow`（原生滚动）；HTML 外壳只加载一次，之后用 `innerHTML`；`splitVisitorHtml()`；
+  滚动与高亮通过 DOM / JS（`scrollIntoView`、`highlightMove`）；移除 `.variation` 的 `contain: paint`。
+- **变着选择对话框：** `VariationChoiceDialog` 新增 `confirmDefault()`、`cancel()`、
+  `getActiveDialog()`，保留对 `Stage` 的引用；鼠标行为与键盘行为一致。
+- **文件管理：** 「导入 PGN 到数据库」更名为「将 PGN 转换为 .kbf 数据库」（数据库从零创建；
+  向现有数据库导入对局属于 2.1.0 任务）。未保存更改的保存对话框不再询问「文件还是数据库」——
+  直接 `FileChooser → SaveGameDialog → 写入 PGN`。
+- **转换进度：** 阶段 `indexes / analyze / vacuum`；索引创建按步进行（「索引 3/12：idx_games_white」）
+  并带 ETA，`ANALYZE` 与 `VACUUM` 不显示百分比。完成对话框显示 `.kbf` 大小与耗时；压缩对话框显示
+  归档大小、`VACUUM` 后的大小和源文件；zstd 级别可选（19 — 快，22 — 最大），大于 2 GB 的数据库
+  默认 19。
+- **快速打开 `.kbf`：** `kbf_meta` 中的 `games_total / games_active` 计数器并按索引回退计算；
+  打开 1350 万局的数据库耗时 0.1–0.3 秒。
+- `KbfMeta.format_version` 改为字符串（`"1.0"` / `"1.1"`）而非 int；`user_version` 仍为 1。
+- `MainController` 拆分为 `UiFeedback`、`BrowserController`、`ImportController`、`CompressController`；
+  `MainController` 的公开接口保持不变（委托）。
+- `TableView.CONSTRAINED_RESIZE_POLICY` → `CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN`；
+  `UpdateChecker`：`new URL(String)` → `URI.create(...).toURL()`。
+- 「帮助 → 快捷键」更新为当前状态（`Ctrl+O`、`Ctrl+I`、`Ctrl+G`、`Ctrl+Shift+N`）。
+- 版本号提升至 **2.0.0**（`project.version`、`app.version`）。
+
+### 修复
+
+- **PGN 编码（CP1251 / BOM）。** 未经预先索引直接转换时，来自 Windows 文件的俄语姓名与标题会以
+  `U+FFFD`（乱码）进入数据库。新增 `PgnEncodingConverter.charsetFor()` 与
+  `openReader(Path, InputStream)` —— 使用 `REPORT` 解码器的 `BufferedReader`，BOM 通过
+  `mark(1)` / `reset` 去除；`PgnToKbfImporter` 与 `PgnFilePreparer` 只通过 `openReader` 读取 PGN，
+  不重写磁盘文件。新增 CP1251、UTF-8-BOM 与 `openReader` 测试。
+- **SQLite 在 `LIMIT 1` 时的查询计划：** `SCAN pw + TEMP B-TREE`（1350 万局上 84 秒）→
+  两阶段 `query()`（先取不含 join 的 id 页，再按 `IN` 每批 500 取详情）—— 9 毫秒。
+- **引擎 / 分析面板：** 分析「卡死」在 `= 0.00 / —`；黑方走法时的 PV 编号（`1... c4++ 1. Kb1`）；
+  `Platform.runLater` 竞争（上一局面的 PV 被应用到新棋盘 —— `tempBoard` 损坏、`MoveGeneratorException`、
+  `ArrayIndexOutOfBoundsException: Index 64`）；`SanGenerator.getDisambiguation()` 中对
+  `board.legalMoves()` 加 `try/catch`；`stopAnalysis()` 不再阻塞 FX 线程或重复 `stop`。
+- **着法记录：** macOS 与 Linux 上的白屏 / 着法记录消失、WebKit 内存增长；跳到大型对局根节点时的滚动。
+- **导航：** 分叉对话框打开时再次按「前进」会确认默认变着，其它导航按钮取消选择；移除无限
+  `showBranchChoiceDialog` 重调度；移除通过 `mouseTransparent` 阻塞窗口，改为在
+  `handleTileClick()`、`setOnDragDetected()`、`JavaScriptBridge.onMoveSelected()` 中的
+  `isAnyDialogOpen()` 精确防护。
+- **大型 PGN（3.2 GB）：** 保存 / 删除 / 编辑 / 复制 / 批量删除时索引在内存中双份驻留
+  （加载新索引前释放旧副本）；批量删除 —— 修复删除后索引字节写入错误。
+- **macOS：拖放「抓住角落」**（JDK-8333919）—— 升级到 JavaFX 25 后修复，click-to-move 变通方案不再需要。
+- `resetWithNewBoard()`：修复无起始局面的分支中 `setBoard → refreshBoard` 的顺序。
+- **`.kbf` / `.kba`：** `KbaArchive.pack` —— 写头部时 `ClosedChannel`（通过单独的
+  `FileChannel.open` 打补丁）；分卷按压缩后大小关闭，读取大小受分卷上限限制；压缩时的
+  `VACUUM INTO` 会使解包后的 `.kbf` 小于源文件（`VACUUM` 后的大小单独显示）。
+- **PGN 索引：** `fullEntry()` 从 `.klt` 取真实偏移（否则读到垃圾数据）；打开文件不再重置棋盘 / 着法记录 / 开局库；
+  首局自动加载为一次性且仅对第一个浏览器生效。
+- **走法编码：** 回合数不做全局规范化（会破坏括号内变着）；黑方先走时编号正确（`1... Nf6 2. …`）；
+  无法识别的 token 原样写入 `notes_blob`，不再破坏解析。
+
+### 性能
+
+| 项目 | 数值 |
+|---|---|
+| TWIC 全量（3 634 717 局） | PGN 3.12 GB（900 B/局），`VACUUM` 后 `.kbf` 2.82 GB（812 B/局），zstd-19 → 724 MB（**×4.01**） |
+| TWIC 导入优化前 / 后 | 645 → **10 048 局/秒**（**×15.6**） |
+| 合成 100k（≈ Gigabase 画像） | PGN 460 B/局，`.kbf` 415 B/局，导入 15 777 局/秒 |
+| Lumbra Gigabase OTB Complete | 13 479 096 局；PGN 12.43 GB → `.kbf` 8 055.6 MB（**598 B/局**），导入 1 408 秒（**9 575 局/秒**），打开 **16 ms** |
+| Gigabase `.kba` | 2 022 498 678 B（**1.88 GiB**），1 卷，zstd-22，压缩比 **×4.18**，7 462 秒（约 2 小时 4 分） |
+| 导入内存 | 60–110 MB（常量） |
+| `.kbf` 浏览器 50 行一页 | 25 ms（第一次无筛选 Elo 排序曾为 84 秒） |
+
+- 导入提速来自插入期间删除索引、`GameHeaders` 批处理、`synchronous = OFF` 与显式 `id`。
+- `ChessBoardView.refreshBoard()`：`boardRefreshScheduled` 守卫 —— 每个 FX 脉冲最多一次 `GridPane`
+  重建；移除重复的着法记录与棋盘刷新（`executeMove()`、`navigateToMoveInVariation()`、
+  `applySnapshot()`、`applyVariationChoice()`、`makeCurrentVariationMainLine()`、
+  `clearAllAnnotationsAndComments()`、`setNavigationMode()`）；`refreshDisplay()` 委托给
+  `updateNotationView()`，不再重复 `refreshFromMainLine` + `updateNotationDisplayWithVisitor`。
+
+### 移除
+
+- 「数据库」菜单项：「连接」（`Ctrl+D`）、「打开上一个」、「搜索」（`Ctrl+Shift+F`）——
+  属于旧的 `FileSystemRepository`。
+- `@Deprecated` 的 `AppPreferences` 方法：`saveDatabasePath`、`getDatabasePath`、`saveLastOpened`、
+  `getLastOpened`、`resetDatabaseSettings`。
+- `MainController` 中的占位方法：`connectToDatabase`、`openLastDatabase`、`searchDatabase`、
+  `showSearchResults`、`loadGameFromDatabase`、`showFutureImplementationMessage`、
+  `exportCurrentGameToPgn`、`importPgnFromClipboard`、`saveToDatabaseWithDialog`；
+  字段 `pgnService`、`initPgnService()`、常量 `DEFAULT_DATABASE_DIR`。
+- 菜单项与快捷键「导出当前对局」（`Ctrl+E`）和「从剪贴板导入」（`Ctrl+Shift+V`），
+  保存对话框中的「保存到数据库」按钮，以及「快捷键」中的对应条目。
+- 关于从 `.kbf` 多对局加载的「未实现」占位。
+- 反射 hack `sun.misc.Unsafe.invokeCleaner`（`PolyglotBookParser.unmap`、`PolyglotBookWriter.unmap`）。
+- PGN 浏览器中旧的排序与搜索模型（由搜索窗口取代）。
+
+### 构建 / 工具链
+
+- maven-compiler-plugin 3.14.1、maven-shade-plugin 3.6.0（classfile 69）、maven-surefire-plugin 3.5.4、
+  JUnit 5.13.4、Lombok 1.18.48 并显式配置 `annotationProcessorPaths`（自 JDK 23 起注解处理默认关闭）。
+- `maven-shade-plugin`：`ManifestResourceTransformer`（带 `<mainClass>`）与 `ServicesResourceTransformer`
+  必须是彼此独立的 `<transformer>` —— 否则构建在解析配置时失败。
+- Windows 安装程序：JDK 25 上的 `jpackage` 需要 **WiX 5.0.2** 及
+  `WixToolset.Util.wixext/5.0.2`、`WixToolset.UI.wixext/5.0.2` 扩展（WiX 7 不适用：WIX7015 / OSMF EULA）。
+- `jpackage` 通过 antrun 获得 `--input target/jpackage-input`：`test-classes`、`surefire-reports`、
+  `maven-archiver`、`original-Kletka-*.jar` 不再进入安装包。
+- deb/ubuntu 的 `control`：扩展 `Depends`（gtk3、gl1、alsa、xrender1、xtst6，以及 trixie/noble 的 t64 替代项）。
+- Docker 镜像：Liberica Full JDK 25、`fedora:43`，修正 `LIBERICA_HOME` 的 `find` 优先级；
+  `.dockerignore` —— 构建上下文不含 `target` / `.git`。
+- CI：`java-version: 25`（Liberica `jdk+fx`），通过 `dotnet tool` 安装 WiX 5.0.2。
+- `.mvn/jvm.config`：`--sun-misc-unsafe-memory-access=allow` —— 消除 JDK 25 上 Lombok 的编译期警告。
+- 测试：JDK 25 上 **1319** 个测试全绿（Windows、Debian Trixie、容器中的 Fedora 43）；新增：
+  `KbfSchema`、`SqliteDataSource`、`PgnToKbfImporter`、`PgnImportPlanner`、`ImportCli`、
+  `SearchParityTest`、`KbaArchive`、PGN 编码测试。
+- 手工验证：PGN（一步/两步杀、K+R vs K、3 GB、20+ 局、变着树、超过 5000 节点的窗口）；
+  BOOK（层级列表、选择 / 滚动、点击、键盘、导航按钮、字号、`Alt+Z`、PGN ↔ BOOK）；
+  Linux（Debian Trixie、ES2、GTK3）—— 无白屏、无内存增长。
+
+### 已知限制
+
+- `netscape.javascript.JSObject` 在 JDK 25 中被标记为 for-removal（`jdk.jsobject` 模块从 JDK
+  迁移到 JavaFX）—— 代码不变，在 `NotationView` 中用 `@SuppressWarnings("removal")` 抑制。
+- Linux / Wayland：对话框焦点（JDK-8353643）—— 需在 JavaFX 25 上重新验证。
+- `jpackage` 不带 `--add-modules` 会把 Liberica Full 的全部模块打入运行时（约 290 MB）：
+  `.deb` ≈ 137 MB，`.rpm` ≈ 145 MB，安装后 ≈ 353 MB。裁剪模块集是另一项任务。
+- PGN 编码自动检测支持 UTF-8（带/不带 BOM）、UTF-16 LE/BE 和 Windows-1251；
+  KOI8-R 与 ISO-8859-5 不自动识别（会导致解码错误，而不是乱码）。
+- 向**现有** `.kbf` 数据库导入对局、位置索引（`PositionHashes`）、
+  `position_hash / pawn_hash / material_signature` —— 属于 2.1.0 任务。
+- `KletkaGigaBase` 数据库单独分发（仓库 `AndreyKhrypach/KletkaGigaBase`，数据许可 CC BY-NC 4.0，
+  数据作者 Lumbra），不包含在 Kletka 安装包中。
+
+---
+
 ## [1.9.0] - 2026-12-04
 
 ### 新增

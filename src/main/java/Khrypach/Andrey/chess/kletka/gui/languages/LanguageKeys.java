@@ -1233,4 +1233,15 @@ public class LanguageKeys {
     public static final String IMPORT_EXISTS = "import.exists";
     public static final String GIGABASE_CHOOSE_FOLDER = "gigabase.choose.folder";
     public static final String GIGABASE_CHOOSE_BUTTON = "gigabase.choose.button";
+
+    public static final String MENU_FILE_CREATE = "menu.file.create";
+    public static final String CREATE_TITLE = "create.title";
+    public static final String CREATE_CHOOSE_TYPE = "create.choose.type";
+    public static final String CREATE_TYPE_KBF = "create.type.kbf";
+    public static final String CREATE_TYPE_PGN = "create.type.pgn";
+    public static final String CREATE_EXISTS_TITLE = "create.exists.title";
+    public static final String CREATE_EXISTS = "create.exists";
+    public static final String CREATE_ERROR_TITLE = "create.error.title";
+    public static final String CREATE_ERROR = "create.error";
+    public static final String CREATE_SUCCESS = "create.success";
 }

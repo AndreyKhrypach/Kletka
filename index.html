@@ -24,7 +24,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kletka — Free Cross-Platform Chess Analyzer</title>
-    <meta name="description" content="Kletka is a free, open-source cross-platform chess analyzer with PGN support, variations, annotations, Polyglot opening books, Polyglot book to PGN variation tree export, game filtering by move count, separate position/game folders, and Stockfish engine integration. Available for Windows, Linux, and macOS.">
+    <meta name="description" content="Kletka is a free, open-source cross-platform chess analyzer with PGN support, its own SQLite database (.kbf/.kba), variations, annotations, Polyglot opening books, and Stockfish engine integration. Available for Windows, Linux, and macOS.">
     <link rel="canonical" href="https://andreykhrypach.github.io/Kletka/">
     <link rel="alternate" hreflang="en" href="https://andreykhrypach.github.io/Kletka/">
     <link rel="alternate" hreflang="ru" href="https://andreykhrypach.github.io/Kletka/README.ru.html">
@@ -32,14 +32,14 @@
     <link rel="alternate" hreflang="x-default" href="https://andreykhrypach.github.io/Kletka/">
 
     <meta property="og:title" content="Kletka — Free Cross-Platform Chess Analyzer">
-    <meta property="og:description" content="Free, open-source chess analyzer with PGN, Polyglot books and book-to-PGN tree export, moves column and filtering, and Stockfish engine.">
+    <meta property="og:description" content="Free, open-source chess analyzer with PGN, its own SQLite database (.kbf/.kba), Polyglot books, and Stockfish engine.">
     <meta property="og:image" content="https://andreykhrypach.github.io/Kletka/screenshots/en/Main_en.png">
     <meta property="og:url" content="https://andreykhrypach.github.io/Kletka/">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Kletka — Free Cross-Platform Chess Analyzer">
-    <meta name="twitter:description" content="Free, open-source chess analyzer with PGN, Polyglot books and book-to-PGN tree export, moves column and filtering, and Stockfish engine.">
+    <meta name="twitter:description" content="Free, open-source chess analyzer with PGN, its own SQLite database (.kbf/.kba), Polyglot books, and Stockfish engine.">
     <meta name="twitter:image" content="https://andreykhrypach.github.io/Kletka/screenshots/en/Main_en.png">
 
     <style>
@@ -141,6 +141,17 @@
             margin: 0 auto;
         }
 
+        /* Downloads grid */
+        .downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 24px 0; }
+        .dl-card { background: var(--card); border: 1px solid #333; border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; }
+        .dl-card h3 { margin: 0 0 8px; font-size: 1.05em; }
+        .dl-card p { margin: 0 0 12px; font-size: 0.95em; }
+        .dl-card .meta { color: var(--muted); font-size: 0.85em; margin-bottom: 12px; }
+        .dl-card .meta code { word-break: break-all; }
+        .dl-card .btn { margin: 0 0 8px; text-align: center; }
+        .dl-card .btn.secondary { background: transparent; border: 1px solid var(--accent); color: var(--accent) !important; }
+        .dl-card .btn:last-child { margin-bottom: 0; }
+
         /* Mobile-friendly tweaks */
         @media (max-width: 600px) {
             .container { padding: 24px 14px; }
@@ -183,6 +194,37 @@
         <a class="btn" href="https://github.com/AndreyKhrypach/Kletka">GitHub Repo</a>
     </p>
 
+    <h2>⬇ Downloads</h2>
+
+    <div class="downloads">
+        <div class="dl-card">
+            <h3>♟️ Kletka 2.0.0</h3>
+            <p>The application: Windows installer, macOS builds, Debian / Ubuntu / RPM packages.</p>
+            <div class="meta">Windows · macOS · Linux · GPL-3.0</div>
+            <a class="btn" href="https://github.com/AndreyKhrypach/Kletka/releases/latest">⬇ Download Kletka</a>
+            <a class="btn secondary" href="https://github.com/AndreyKhrypach/Kletka/releases">All releases</a>
+        </div>
+
+        <div class="dl-card">
+            <h3>🗄️ KletkaGigaBase 2026-IV</h3>
+            <p>Ready-made database: 13,479,096 games in one <code>.kba</code> archive. Unpack and open in Kletka 2.0.0+.</p>
+            <div class="meta">
+                2,022,498,678 bytes (1.88 GiB), 1 part<br>
+                SHA-256: <code>b5a3d952…a08b5628</code>
+            </div>
+            <a class="btn" href="https://github.com/AndreyKhrypach/KletkaGigaBase/releases/tag/2026-IV">⬇ Download KletkaGigaBase</a>
+            <a class="btn secondary" href="https://github.com/AndreyKhrypach/KletkaGigaBase">Database repository</a>
+        </div>
+
+        <!-- Future: Polyglot opening book card goes here -->
+    </div>
+
+    <blockquote>
+        The database is a derivative of Lumbra's Gigabase and is distributed separately from the Kletka
+        packages under <strong>CC BY-NC 4.0</strong> (non-commercial use only, attribution: Lumbra).
+        Full SHA-256, source and license: <a href="https://github.com/AndreyKhrypach/KletkaGigaBase">AndreyKhrypach/KletkaGigaBase</a>.
+    </blockquote>
+
     <h2>📝 Changelog</h2>
     <p>See <a href="https://github.com/AndreyKhrypach/Kletka/blob/master/CHANGELOG.md">CHANGELOG.md</a> for a detailed history of changes.</p>
     <p>Also available in
@@ -195,6 +237,12 @@
     <h2>🚀 Features</h2>
     <ul class="features">
         <li>📁 Open, edit, and save PGN files</li>
+        <li>🗄️ <strong>Kletka database <code>.kbf</code> (SQLite)</strong> — PGN → database conversion (Ctrl+I), SQL search and sorting, soft delete, compact move codec</li>
+        <li>📦 <strong><code>.kba</code> archives</strong> — compress a <code>.kbf</code> database with zstd and unpack it back with SHA-256 verification</li>
+        <li>📥 <strong>Auto-convert large PGNs</strong> — files over 2 GiB or 1.5M games are converted to <code>.kbf</code> on open instead of being loaded into memory</li>
+        <li>🆕 <strong>File → Create… (Ctrl+Shift+N)</strong> — create an empty <code>.kbf</code> database or an empty <code>.pgn</code> file</li>
+        <li>🧭 <strong>Unified File → Open (Ctrl+O)</strong> — <code>.pgn / .klt / .kbf / .bin / .kba</code> in a single dialog</li>
+        <li>🔗 <strong>Ready-made database</strong> — <a href="https://github.com/AndreyKhrypach/KletkaGigaBase">KletkaGigaBase</a>: 13.5M games in one <code>.kba</code> archive</li>
         <li>🧩 Full support for variations and annotations</li>
         <li>📚 <strong>Polyglot opening books</strong> — load, browse, and <strong>edit</strong> opening variations</li>
         <li>📤 <strong>Export game tree to Polyglot book</strong> — save your personal repertoire</li>
@@ -251,6 +299,61 @@
 
     <hr>
 
+    <h2>🗄️ Kletka Database (<code>.kbf</code> / <code>.kba</code>)</h2>
+    <p>Since <strong>2.0.0</strong> Kletka stores games in its own database format — a regular SQLite file with the
+        <code>.kbf</code> extension — instead of relying on a flat PGN index.</p>
+
+    <h3>Ready-made database (KletkaGigaBase)</h3>
+    <ul>
+        <li>📦 Repository: <a href="https://github.com/AndreyKhrypach/KletkaGigaBase">https://github.com/AndreyKhrypach/KletkaGigaBase</a></li>
+        <li>⬇️ Download: <a href="https://github.com/AndreyKhrypach/KletkaGigaBase/releases/tag/2026-IV">https://github.com/AndreyKhrypach/KletkaGigaBase/releases/tag/2026-IV</a></li>
+    </ul>
+    <div class="table-wrap">
+        <table class="perf">
+            <tr><td>File</td><td><code>KletkaGigaBase2026-IV.kba</code></td></tr>
+            <tr><td>Games</td><td>13,479,096</td></tr>
+            <tr><td>Size</td><td>2,022,498,678 bytes (1.88 GiB), single part</td></tr>
+            <tr><td>SHA-256</td><td><code>b5a3d9527c751153e373477e462b110d9e9e0cfaf1b9f78033f5abb8a08b5628</code></td></tr>
+            <tr><td>Source</td><td>Lumbra's Gigabase OTB Complete, 2026-12-01</td></tr>
+            <tr><td>Data license</td><td><strong>CC BY-NC 4.0</strong> — non-commercial use only, attribution: Lumbra</td></tr>
+        </table>
+    </div>
+    <p>The database is <strong>not</strong> bundled into Kletka packages (exe/deb/rpm) and is distributed from that
+        repository only. Unpacking needs about 7.6 GiB of free disk space.</p>
+
+    <h3>Converting a PGN into a database</h3>
+    <ol>
+        <li>Menu <strong>Database → Convert PGN to .kbf database…</strong> (Ctrl+I) — or simply open a PGN larger than
+            2 GiB / 1.5 million games: it is converted automatically instead of being loaded into memory.</li>
+        <li>Progress shows the phases: game import → index creation (12 indexes, step by step) → <code>ANALYZE</code> → <code>VACUUM</code>.</li>
+        <li>The database is created next to the <code>.pgn</code> as <code>&lt;name&gt;.kbf</code>. If a database with that name already
+            exists, the conversion is refused and the path is shown — rename, move or delete it yourself.</li>
+    </ol>
+
+    <h3>Working with a database</h3>
+    <ul>
+        <li><strong>File → Open…</strong> (Ctrl+O) opens <code>.pgn / .klt / .kbf / .bin / .kba</code> in one dialog; window titles show
+            <code>[PGN] file.pgn</code> or <code>[DB] file.kbf</code>.</li>
+        <li>Search and sorting run as SQL queries: player (White / Black / either), result, year, moves, ECO range,
+            Elo of both colours (with colour swap), event, opening.</li>
+        <li>Copy / paste works both ways: PGN → database and database → PGN.</li>
+        <li><strong>File → Create…</strong> (Ctrl+Shift+N) creates an empty <code>.kbf</code> database or an empty <code>.pgn</code> file.</li>
+        <li>Deleting a game is a soft delete (<code>deleted = 1</code>) — the row stays in the file.</li>
+        <li>Menu <strong>Database → Open KletkaGigaBase</strong> (Ctrl+G) opens the database from the folder configured in
+            Settings (<em>KletkaGigaBase folder</em>), picking the newest <code>KletkaGigaBase*.kbf</code>.</li>
+    </ul>
+
+    <h3><code>.kba</code> archives</h3>
+    <ul>
+        <li><strong>Database → Compress database…</strong> — <code>VACUUM INTO</code> + zstd (level 19 fast / 22 maximum). Parts are cut
+            at 2 GiB of <strong>compressed</strong> data, so the archive stays within GitHub's 2 GiB asset limit.</li>
+        <li><strong>Database → Unpack database…</strong> — verifies the size and SHA-256 of every part and restores the <code>.kbf</code>.</li>
+        <li>Command line: <code>Kletka --import file.pgn</code>, <code>--pack file.kbf [out.kba]</code>, <code>--unpack file.kba [out.kbf]</code>.</li>
+    </ul>
+    <p>Format specification: <a href="https://github.com/AndreyKhrypach/Kletka/blob/master/KBF-spec.md">KBF-spec.md</a>.</p>
+
+    <hr>
+
     <h2>📚 Opening Books (Polyglot)</h2>
     <p>Kletka supports <strong>Polyglot opening books</strong> (<code>.bin</code> files), allowing you to explore and study chess openings interactively — and to build your own repertoire.</p>
 
@@ -299,7 +402,7 @@
     <h3>Multi-game loading into a Polyglot book:</h3>
     <p>A quick way to build a book from selected games without intermediate dialogs:</p>
     <ol>
-        <li>Open the PGN browser (Ctrl+B)</li>
+        <li>Open the PGN browser (Ctrl+B) — either a <code>[PGN] file.pgn</code> or a <code>[DB] file.kbf</code> one</li>
         <li>Select the games you need (up to 10,000) — with Shift/Ctrl or Ctrl+A for all</li>
         <li>Press <strong>Enter</strong></li>
     </ol>
@@ -342,25 +445,19 @@
     <h3>System Requirements for Books</h3>
     <p>For opening book functionality, Kletka requires:</p>
     <ul>
-        <li><strong>Java 17 LTS</strong> (Liberica Full JDK recommended)</li>
-        <li>JVM arguments (automatically applied when running from the launcher):</li>
+        <li><strong>Java 25 LTS</strong> (Liberica Full JDK recommended)</li>
+        <li>JVM arguments (applied automatically by the launcher):</li>
     </ul>
-    <pre><code>--add-opens java.base/sun.nio.ch=ALL-UNNAMED
---add-opens java.base/sun.misc=ALL-UNNAMED</code></pre>
-    <p><strong>Note:</strong> If you're running Kletka from the command line, use:</p>
-    <pre><code>java --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.base/sun.misc=ALL-UNNAMED -jar Kletka-1.9.0.jar</code></pre>
-    <p>These arguments are required for fast Polyglot book operations using memory-mapped files.</p>
-    <p><strong>Memory:</strong> Kletka uses dynamic JVM memory allocation — <code>-XX:MaxRAMPercentage=70.0</code> and <code>-XX:InitialRAMPercentage=20.0</code> instead of a fixed <code>-Xmx</code>. The app adapts to the available RAM automatically, nothing needs to be tuned. When creating a Polyglot book from large PGN files, a low-memory warning may appear — estimated from the number of games in the file.</p>
-    <p><strong>Requirements:</strong> for databases above 500,000 games we recommend <strong>≥ 8 GB RAM</strong>.</p>
-    <p><strong>Tested configuration (1.9.0):</strong> 16 GB RAM on Windows and Debian Linux. On machines with less memory the app still uses dynamic heap sizing (<code>MaxRAMPercentage=70</code>), but such configurations were not part of the release testing matrix — with large PGN files you may see low-memory warnings or slower performance.</p>
+    <pre><code>--enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web</code></pre>
+    <p><strong>Note:</strong> if you run Kletka from the command line:</p>
+    <pre><code>java --enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web -jar Kletka-2.0.0.jar</code></pre>
+    <p>Polyglot books are memory-mapped through <code>FileChannel.map(..., Arena.ofShared())</code> — no
+        <code>--add-opens</code> or <code>sun.misc.Unsafe</code> is needed since 2.0.0.</p>
+    <p><strong>Tested configuration (2.0.0):</strong> 16 GB RAM on Windows and Debian Linux. On machines with less memory the app still uses dynamic heap sizing (<code>MaxRAMPercentage=70</code>), but such configurations were not part of the release testing matrix — with large PGN files you may see low-memory warnings or slower performance.</p>
 
     <h3>Technical details: Memory-Mapped Files</h3>
-    <p>Kletka uses <strong>memory-mapped files</strong> (<code>MappedByteBuffer</code>) for lightning-fast Polyglot book operations, even on an HDD.</p>
-    <blockquote>
-        <strong>Important:</strong> a mapped byte buffer is <strong>not released</strong> by the JVM garbage collector while a reference to it exists. So that you can <strong>delete, move, or replace</strong> a book file while Kletka is running, the app explicitly calls:
-    </blockquote>
-    <pre><code>sun.misc.Unsafe.invokeCleaner(mappedByteBuffer);</code></pre>
-    <p>This immediately releases the OS-level file lock.</p>
+    <p>Kletka uses <strong>memory-mapped files</strong> (<code>FileChannel.map</code> + <code>MemorySegment</code>) for fast Polyglot book operations, even on an HDD.</p>
+    <p>Since 2.0.0 the mapping is managed by <code>Arena.ofShared()</code> and released explicitly by <code>Arena.close()</code> when the book is unloaded or saved. The legacy <code>sun.misc.Unsafe.invokeCleaner</code> reflection hack is gone.</p>
     <p><strong>What this means for you:</strong></p>
     <ul>
         <li>✅ You can safely <strong>delete</strong> and <strong>move</strong> a <code>.bin</code> file after unloading the book</li>
@@ -369,7 +466,7 @@
     </ul>
 
     <h3>Linux: Wayland Focus Fix</h3>
-    <p>On <strong>Debian Trixie / Ubuntu 24.04+ / Fedora 41+</strong> with <strong>Wayland</strong>, dialogs may not receive focus (keyboard works, mouse doesn't). This is a known JavaFX 17 bug, tracked in <a href="https://bugs.openjdk.org/browse/JDK-8353643">JDK-8353643</a>.</p>
+    <p>On <strong>Debian Trixie / Ubuntu 24.04+ / Fedora 41+</strong> with <strong>Wayland</strong>, dialogs may not receive focus (keyboard works, mouse doesn't). This is a known JavaFX bug, tracked in <a href="https://bugs.openjdk.org/browse/JDK-8353643">JDK-8353643</a>.</p>
     <p><strong>We fixed it in Kletka:</strong></p>
     <ul>
         <li>Replaced <code>ListView</code> with <code>VBox</code> + <code>Button</code> (ListView virtualization conflicts with Wayland).</li>
@@ -394,6 +491,8 @@
 
     <h2>⚡ Performance</h2>
     <ul>
+        <li><strong>PGN → <code>.kbf</code> import</strong> — 13.5M games (Lumbra Gigabase, 12.4 GB PGN) in ~1.5 h end-to-end at 9,575 games/s, 60–110 MB heap; opening the resulting 8 GB database takes 16 ms.</li>
+        <li><strong><code>VACUUM</code> + zstd-22</strong> — 7.5 GiB <code>.kbf</code> → 1.88 GiB <code>.kba</code> (×4.18) in ~2 h.</li>
         <li><strong>PGN indexing</strong> — 900,000 games in <strong>~50 seconds</strong> (21× speedup).</li>
         <li><strong>Batch processing</strong> — deleting/inserting 100,000 games is noticeably faster (2×).</li>
         <li><strong>Loading complex games</strong> — the variation naming algorithm is <strong>5–6×</strong> faster.</li>
@@ -434,22 +533,10 @@
     <hr>
 
     <h2>🐛 Known Issues on macOS</h2>
-
-    <h3>Drag-and-drop: piece is grabbed by the corner</h3>
-    <p><strong>Symptoms:</strong></p>
-    <ul>
-        <li>A piece is visually grabbed by the corner instead of the center.</li>
-        <li>To make a move, you need to drag the mouse to the corner of the target square.</li>
-        <li>After dropping, the cursor may disappear until the mouse enters the menu area.</li>
-    </ul>
-    <p><strong>Cause:</strong> Known JavaFX bug <strong>JDK-8333919</strong> — <code>dragViewOffsetX/Y</code> are ignored on macOS.</p>
-    <p><strong>Fix:</strong> Fixed in <strong>JavaFX 23</strong> (requires <strong>JDK 21+</strong>). Kletka currently uses <strong>Java 17</strong> + <strong>JavaFX 17</strong>.</p>
-    <p><strong>Workaround:</strong></p>
-    <ul>
-        <li>Use <strong>click-to-move</strong> (click on a piece → click on a square) instead of drag-and-drop.</li>
-        <li>Or wait for Kletka to migrate to <strong>JDK 25</strong> + <strong>JavaFX 25</strong> (planned in future releases).</li>
-    </ul>
-    <p><strong>Status:</strong> Will be fixed when we migrate to JDK 25 + JavaFX 25 (planned in future releases).</p>
+    <h3>Drag-and-drop: piece is grabbed by the corner — <strong>fixed in 2.0.0</strong></h3>
+    <p>The JavaFX bug <strong>JDK-8333919</strong> (<code>dragViewOffsetX/Y</code> ignored on macOS) was fixed in JavaFX 23.
+        Kletka 2.0.0 runs on <strong>Java 25 + JavaFX 25</strong>, so drag-and-drop works normally and the click-to-move
+        workaround is no longer needed.</p>
 
     <hr>
 
@@ -532,9 +619,9 @@
 
     <h3>PGN encoding</h3>
     <ul>
-        <li>PGN files are read as <strong>UTF-8</strong>.</li>
-        <li>For files produced by ChessBase (Windows-1251) there is <strong>automatic encoding detection</strong>, fixed in <strong>1.8.1</strong>.</li>
-        <li>Symptom of a problem: <code>???</code> or mojibake instead of Cyrillic text. If it still happens — please attach a small fragment of the file and state your OS in the bug report.</li>
+        <li>Encoding is detected automatically: <strong>UTF-8</strong> (with or without BOM), <strong>UTF-16 LE/BE</strong> and <strong>Windows-1251</strong>.</li>
+        <li>Since 2.0.0 detection works on every path: PGN → <code>.kbf</code> conversion and preparation, not only on indexing. Windows-made PGNs with Cyrillic names no longer turn into <code>???</code> or <code>U+FFFD</code> in databases.</li>
+        <li>KOI8-R and ISO-8859-5 are not auto-detected: such a file raises a decoding error instead of silently producing mojibake.</li>
     </ul>
 
     <h3>CJK fonts</h3>
@@ -549,13 +636,13 @@
     <h2>📦 Installation</h2>
 
     <h3>Windows</h3>
-    <p>Download <code>Kletka.exe</code> from the <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a> page and run the installer.</p>
+    <p>Download <code>Kletka-2.0.0.exe</code> from the <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a> page and run the installer.</p>
 
     <h3>macOS</h3>
     <p>Download the <code>.dmg</code> for your Mac architecture from the <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a> page:</p>
     <ul>
-        <li><strong>Apple Silicon (M1/M2/M3... MacBook Air/Pro):</strong> <code>Kletka-1.9.0-air.dmg</code></li>
-        <li><strong>Intel (x86_64):</strong> <code>Kletka-1.9.0-intel.dmg</code></li>
+        <li><strong>Apple Silicon (M1/M2/M3... MacBook Air/Pro):</strong> <code>Kletka-2.0.0-air.dmg</code></li>
+        <li><strong>Intel (x86_64):</strong> <code>Kletka-2.0.0-intel.dmg</code></li>
     </ul>
     <p>Open the <code>.dmg</code> and drag <code>Kletka.app</code> to the <code>Applications</code> folder.</p>
     <blockquote>
@@ -564,9 +651,17 @@
     <p><strong>Unsigned application / “Kletka is damaged or can’t be opened”</strong>: the build is not notarized, so macOS blocks it on first launch. Allow it once in <strong>System Settings → Privacy &amp; Security → Open Anyway</strong>, or remove the quarantine flag manually:</p>
     <pre><code>xattr -d com.apple.quarantine /Applications/Kletka.app</code></pre>
 
-    <h3>Linux (Debian/Ubuntu)</h3>
-    <p>Download the <code>.deb</code> from the <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a> page.</p>
-    <pre><code>sudo apt install ./kletka_1.9.0_amd64.deb</code></pre>
+    <h3>Linux (Debian)</h3>
+    <p>Download <code>kletka-debian_2.0.0-1_amd64.deb</code> from the <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a> page.</p>
+    <pre><code>sudo apt install ./kletka-debian_2.0.0-1_amd64.deb</code></pre>
+
+    <h3>Linux (Ubuntu)</h3>
+    <p>Download <code>kletka-ubuntu_2.0.0-1_amd64.deb</code> from the <a href="https://github.com/AndreyKhrypach/Kletka/releases">Releases</a> page.</p>
+    <pre><code>sudo apt install ./kletka-ubuntu_2.0.0-1_amd64.deb</code></pre>
+    <blockquote>
+        The Debian and Ubuntu packages differ in their <code>libjpeg-turbo</code> dependency
+        (<code>Depends</code> in <code>control</code>) — install the one matching your distribution.
+    </blockquote>
     <p>Runtime dependencies (installed automatically by the package): <code>libgtk-3-0</code>, <code>libGL1</code>, <code>libXtst6</code>, <code>libasound2</code>, plus the fonts listed in <em>File Encodings &amp; Fonts</em> (<code>fonts-dejavu-core</code>, <code>fonts-noto-cjk</code>).</p>
     <p>If the app does not start, launch it from a terminal — the stderr output shows the reason:</p>
     <pre><code>kletka</code></pre>
@@ -581,15 +676,15 @@
 
     <h3>Prerequisites</h3>
     <ul>
-        <li><strong>Java 17</strong> (Liberica Full JDK recommended) — download from <a href="https://bell-sw.com/pages/downloads/#/java-17-lts">BellSoft</a></li>
-        <li><strong>Maven</strong> — install via <code>brew install maven</code> (macOS) or <code>sudo apt install maven</code> (Linux)</li>
+        <li><strong>Java 25</strong> (Liberica Full JDK recommended) — download from <a href="https://bell-sw.com/pages/downloads/">BellSoft</a></li>
+        <li><strong>Maven 3.10+</strong></li>
     </ul>
 
     <h3>Important JVM Arguments for Development</h3>
     <p>When running from your IDE, add these VM options:</p>
-    <pre><code>--add-opens java.base/sun.nio.ch=ALL-UNNAMED
---add-opens java.base/sun.misc=ALL-UNNAMED</code></pre>
-    <p>This ensures full Polyglot book support during development.</p>
+    <pre><code>--enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web</code></pre>
+    <p>Since 2.0.0 no <code>--add-opens</code> / <code>--add-exports</code> are required — the code does not touch JDK internals.
+        A <code>.mvn/jvm.config</code> in the repository adds <code>--sun-misc-unsafe-memory-access=allow</code> to silence Lombok warnings on JDK 25.</p>
     <pre><code>git clone https://github.com/AndreyKhrypach/Kletka.git
 cd Kletka
 mvn clean package</code></pre>
@@ -612,6 +707,10 @@ mvn clean package -P mac</code></pre>
     <p><strong>Note for RPM builds:</strong> <code>rpm-build</code> must be installed on the build machine:</p>
     <pre><code>sudo dnf install rpm-build</code></pre>
 
+    <p><strong>Note for Windows builds:</strong> <code>jpackage</code> on JDK 25 requires <strong>WiX 5.0.2</strong> with the
+        <code>WixToolset.Util.wixext/5.0.2</code> and <code>WixToolset.UI.wixext/5.0.2</code> extensions installed
+        (WiX 7 fails with WIX7015 / OSMF EULA).</p>
+
     <hr>
 
     <h2>🧠 Setting up Stockfish</h2>
@@ -627,7 +726,6 @@ mvn clean package -P mac</code></pre>
     <h3>Linux (Debian/Ubuntu)</h3>
     <pre><code>sudo apt install stockfish</code></pre>
     <p>Then in Kletka, go to <strong>Engine → Configure Engine</strong> and select the <code>stockfish</code> binary.</p>
-
     <h3>Linux (Fedora / RHEL)</h3>
     <pre><code>sudo dnf install stockfish</code></pre>
     <p>Then in Kletka, go to <strong>Engine → Configure Engine</strong> and select the <code>stockfish</code> binary.</p>
@@ -640,11 +738,13 @@ mvn clean package -P mac</code></pre>
 
     <h2>🧑‍💻 For Developers</h2>
     <ul>
+        <li><strong>PGN reading:</strong> all PGN readers go through <code>PgnEncodingConverter.openReader(Path, InputStream)</code> — it
+            detects the encoding (UTF-8 / UTF-16 / Windows-1251), strips BOM and decodes with <code>REPORT</code>, so malformed data
+            raises an exception instead of writing <code>U+FFFD</code>. Database format details are in <code>KBF-spec.md</code>.</li>
         <li><strong><code>BookToPgnConverter</code></strong> — streaming Polyglot→PGN converter: width 10, cap 60 plies, node budget 200,000 per root variation, transposition detection. <code>bin → pgn → bin</code> round-trip is lossless.</li>
         <li><strong><code>LongLongMap</code></strong> — compact open-addressing hash table <code>long → long</code>, replaces <code>HashMap&lt;Long, Long&gt;</code> in hot paths.</li>
         <li><strong>Code cleanup:</strong> 140 compiler warnings → 7 (the remaining ones are intentional); unused language keys removed.</li>
         <li><strong>Language switching</strong> is applied on restart — dynamic switching was removed deliberately.</li>
-        <li><strong>Settings stubs for SQLite</strong> are marked as groundwork for 2.0.</li>
         <li><strong>Notation pipeline:</strong> <code>PgnFileBrowser.loadGame</code> / <code>editSelectedGame</code> no longer call <code>PgnParser.parse()</code> (headers are read by a line scan); the tree is built once in <code>parseToGameTree</code>. <code>plyCount</code> comes from the <code>[PlyCount]</code> header, falling back to the main-line length. <code>nodeUuid</code> is generated by an <code>AtomicLong</code> counter (16 hex chars) instead of <code>UUID.randomUUID()</code>. <code>MoveParser</code> uses manual SAN parsing (no <code>Pattern.compile</code> / <code>replaceAll</code> per move) and avoids eager <code>board.getFen()</code> in <code>log.trace</code> arguments. <code>HashUtils</code> runs on the parsing thread; diagnostic timings moved to <code>debug</code>.</li>
     </ul>
 
@@ -652,7 +752,9 @@ mvn clean package -P mac</code></pre>
 
     <h2>📄 License</h2>
     <p>This project is licensed under the GNU General Public License v3.0. See the <a href="https://github.com/AndreyKhrypach/Kletka/blob/master/LICENSE">LICENSE</a> file for details.</p>
-
+    <p>The <code>KletkaGigaBase</code> database is <strong>not</strong> covered by GPL-3.0: it is a derivative of Lumbra's Gigabase
+        and is distributed under <strong>CC BY-NC 4.0</strong> (non-commercial use only, attribution: Lumbra) from the
+        <a href="https://github.com/AndreyKhrypach/KletkaGigaBase">KletkaGigaBase</a> repository.</p>
     <hr>
 
     <h2>👨‍💻 Author</h2>

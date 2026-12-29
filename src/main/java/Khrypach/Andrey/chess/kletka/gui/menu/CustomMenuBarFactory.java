@@ -369,6 +369,14 @@ public class CustomMenuBarFactory {
             returnFocusToBoard();
         });
 
+        MenuItem createItem = new MenuItem(lang.get(MENU_FILE_CREATE));
+        createItem.setAccelerator(new KeyCodeCombination(KeyCode.N,
+                KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN));
+        createItem.setOnAction(e -> {
+            controller.createEmptyFile();
+            returnFocusToBoard();
+        });
+
         MenuItem openPgnItem = new MenuItem(lang.get(MENU_FILE_OPEN_PGN));
         openPgnItem.setAccelerator(KeyCombination.keyCombination("Ctrl+O"));
         openPgnItem.setOnAction(e -> {
@@ -425,6 +433,7 @@ public class CustomMenuBarFactory {
         });
 
         menu.getItems().addAll(
+                createItem,
                 newGameItem,
                 openPgnItem,
                 savePgnItem,

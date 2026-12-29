@@ -1289,6 +1289,17 @@ public class EnLanguage implements Language {
                 "File %s already exists.%nRename, delete or move it, then repeat the conversion.");
         strings.put(LanguageKeys.GIGABASE_CHOOSE_FOLDER, "Locate the database folder now?");
         strings.put(LanguageKeys.GIGABASE_CHOOSE_BUTTON, "Choose folder…");
+        strings.put(LanguageKeys.MENU_FILE_CREATE, "Create…");
+        strings.put(LanguageKeys.CREATE_TITLE, "Create file");
+        strings.put(LanguageKeys.CREATE_CHOOSE_TYPE, "What to create?");
+        strings.put(LanguageKeys.CREATE_TYPE_KBF, "Kletka database (.kbf)");
+        strings.put(LanguageKeys.CREATE_TYPE_PGN, "PGN file (.pgn)");
+        strings.put(LanguageKeys.CREATE_EXISTS_TITLE, "File already exists");
+        strings.put(LanguageKeys.CREATE_EXISTS,
+                "File %s already exists.%nChoose another name — files are not overwritten.");
+        strings.put(LanguageKeys.CREATE_ERROR_TITLE, "Creation error");
+        strings.put(LanguageKeys.CREATE_ERROR, "Failed to create file: %s");
+        strings.put(LanguageKeys.CREATE_SUCCESS, "Created: %s");
     }
 
     private static StringBuilder createShortcutsContent() {
@@ -1297,6 +1308,7 @@ public class EnLanguage implements Language {
         // 📁 File
         shortcutsContent.append("═══════════════════════════════════════\n");
         shortcutsContent.append("📁 File:\n");
+        shortcutsContent.append("  Ctrl+Shift+N - Create empty .kbf / .pgn\n");
         shortcutsContent.append("  Ctrl+N - New game\n");
         shortcutsContent.append("  Ctrl+O - Open (PGN / KBF / Polyglot .bin / archive .kba)\n");
         shortcutsContent.append("  Ctrl+S - Save PGN\n");

@@ -369,6 +369,15 @@ public class ChessBoardView extends Application {
     }
 
     private void setupGlobalHotkeys(Scene scene) {
+        // Ctrl+Shift+N — создать пустой .kbf / .pgn
+        KeyCombination ctrlShiftN = new KeyCodeCombination(KeyCode.N,
+                KeyCombination.CONTROL_DOWN, KeyCombination.SHIFT_DOWN);
+        scene.getAccelerators().put(ctrlShiftN, () -> {
+            if (mainController != null && !(scene.getFocusOwner() instanceof TextInputControl)) {
+                Platform.runLater(mainController::createEmptyFile);
+            }
+        });
+
         KeyCombination ctrlN = new KeyCodeCombination(KeyCode.N, KeyCombination.CONTROL_DOWN);
         scene.getAccelerators().put(ctrlN, () -> {
             if (mainController != null) Platform.runLater(() -> mainController.resetGame());

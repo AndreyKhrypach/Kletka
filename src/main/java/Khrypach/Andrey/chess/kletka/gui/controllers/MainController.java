@@ -20,6 +20,7 @@
 
 package Khrypach.Andrey.chess.kletka.gui.controllers;
 
+import Khrypach.Andrey.chess.kletka.browser.kbf.SqliteDataSource;
 import Khrypach.Andrey.chess.kletka.database.model.GameData;
 import Khrypach.Andrey.chess.kletka.database.model.GameTree;
 import Khrypach.Andrey.chess.kletka.database.parser.PgnParser;
@@ -39,6 +40,9 @@ import Khrypach.Andrey.chess.kletka.gui.model.ParentNode;
 import Khrypach.Andrey.chess.kletka.gui.model.RootNode;
 import Khrypach.Andrey.chess.kletka.gui.model.Variation;
 import Khrypach.Andrey.chess.kletka.gui.settings.AppPreferences;
+import Khrypach.Andrey.chess.kletka.kbf.KbfFormat;
+import Khrypach.Andrey.chess.kletka.kbf.KbfMeta;
+import Khrypach.Andrey.chess.kletka.kbf.KletkaVersion;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnIndexManager;
 import Khrypach.Andrey.chess.kletka.pgn.index.PgnIndexingFacade;
 import Khrypach.Andrey.chess.kletka.pgn.index.binary.BinaryIndexReader;
@@ -1456,6 +1460,109 @@ public class MainController {
             return;
         }
         loadPgnFile(file);                     // .pgn / .klt / .kbf
+    }
+
+    /**
+     * «Файл → Создать…»: пустой .kbf (схема + kbf_meta) или пустой .pgn, затем сразу открыть.
+     */
+    public void createEmptyFile() {
+        if (isBookPgnBusy()) return;
+
+        if (treeChangeDebounce != null && treeChangeDebounce.getStatus() == Animation.Status.RUNNING) {
+            treeChangeDebounce.stop();
+            updateCurrentGameData();
+        }
+
+        // 1. Тип файла
+        Alert choice = new Alert(Alert.AlertType.CONFIRMATION);
+        choice.setTitle(lang.get(LanguageKeys.CREATE_TITLE));
+        choice.setHeaderText(lang.get(LanguageKeys.CREATE_CHOOSE_TYPE));
+        choice.setContentText(null);
+
+        ButtonType kbfButton = new ButtonType(lang.get(LanguageKeys.CREATE_TYPE_KBF), ButtonBar.ButtonData.OK_DONE);
+        ButtonType pgnButton = new ButtonType(lang.get(LanguageKeys.CREATE_TYPE_PGN), ButtonBar.ButtonData.OTHER);
+        ButtonType cancelButton = new ButtonType(lang.get(LanguageKeys.CONFIRM_NO), ButtonBar.ButtonData.CANCEL_CLOSE);
+        choice.getButtonTypes().setAll(kbfButton, pgnButton, cancelButton);
+
+        ButtonType selected = choice.showAndWait().orElse(cancelButton);
+        if (selected == cancelButton) return;
+
+        boolean kbf = selected == kbfButton;
+        String ext = kbf ? KbfFormat.EXTENSION : ".pgn";
+
+        // 2. Имя файла
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(lang.get(LanguageKeys.CREATE_TITLE));
+        chooser.getExtensionFilters().add(kbf
+                ? new FileChooser.ExtensionFilter(lang.get(LanguageKeys.FILE_FILTER_KBF), "*.kbf")
+                : new FileChooser.ExtensionFilter(lang.get(LanguageKeys.FILE_FILTER_PGN), "*.pgn"));
+        chooser.setInitialFileName(kbf ? "newbase.kbf" : "games.pgn");
+
+        String lastDir = AppPreferences.getLastOpenDirectory();
+        if (lastDir != null && !lastDir.isEmpty()) {
+            File dir = new File(lastDir);
+            if (dir.exists() && dir.isDirectory()) {
+                chooser.setInitialDirectory(dir);
+            } else {
+                setDefaultOpenDirectory(chooser);
+            }
+        } else {
+            setDefaultOpenDirectory(chooser);
+        }
+
+        File file = chooser.showSaveDialog(primaryStage);
+        if (file == null) return;
+
+        Path target = file.toPath();
+        if (!target.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(ext)) {
+            target = target.resolveSibling(target.getFileName().toString() + ext);
+        }
+
+        // 3. Существующее не перезаписываем
+        if (Files.exists(target)) {
+            showError(lang.get(LanguageKeys.CREATE_EXISTS_TITLE),
+                    String.format(lang.get(LanguageKeys.CREATE_EXISTS),
+                            target.toAbsolutePath().toString()));
+            return;
+        }
+
+        // 4. Создание
+        try {
+            if (target.getParent() != null) {
+                Files.createDirectories(target.getParent());
+            }
+            if (kbf) {
+                SqliteDataSource.create(target,
+                        KbfMeta.defaultMeta(KletkaVersion.appVersion(), baseNameOf(target)));
+            } else {
+                Files.createFile(target);
+            }
+        } catch (Exception e) {
+            log.error("Не удалось создать файл: {}", target, e);
+            showError(lang.get(LanguageKeys.CREATE_ERROR_TITLE),
+                    String.format(lang.get(LanguageKeys.CREATE_ERROR), e.getMessage()));
+            return;
+        }
+
+        if (target.getParent() != null) {
+            AppPreferences.saveLastOpenDirectory(target.getParent().toString());
+        }
+
+        // 5. Сразу открываем
+        if (kbf) {
+            browserController.openSource(target);
+        } else {
+            loadPgnFile(target.toFile());
+        }
+
+        showNotification(String.format(lang.get(LanguageKeys.CREATE_SUCCESS),
+                target.toAbsolutePath().toString()));
+    }
+
+    private static String baseNameOf(Path path) {
+        String name = path.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        return dot > 0 ? name.substring(0, dot) : name;
     }
 
     /**

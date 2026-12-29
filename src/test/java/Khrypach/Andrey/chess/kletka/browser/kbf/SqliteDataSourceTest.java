@@ -326,4 +326,24 @@ class SqliteDataSourceTest {
             }
         }
     }
+
+    @Test
+    @DisplayName("Пустая база: создаётся, открывается, 0 партий, вставка работает")
+    void shouldCreateEmptyDatabase(@TempDir Path dir) throws IOException {
+        Path db = dir.resolve("empty.kbf");
+
+        try (SqliteDataSource ds = SqliteDataSource.create(db, KbfMeta.defaultMeta("2.0.0", "empty"))) {
+            assertThat(ds.getActiveCount()).isZero();
+            assertThat(ds.getGameCount()).isZero();
+            assertThat(ds.query(SearchCriteria.empty(), 0, 10)).isEmpty();
+
+            ds.pasteGames(List.of(
+                    "[Event \"P\"]\n[White \"A\"]\n[Black \"B\"]\n[Result \"1-0\"]\n\n1. e4 e5 1-0\n"), null);
+            assertThat(ds.getActiveCount()).isEqualTo(1);
+        }
+
+        try (SqliteDataSource ds = new SqliteDataSource(db)) {
+            assertThat(ds.getActiveCount()).isEqualTo(1);
+        }
+    }
 }

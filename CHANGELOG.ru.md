@@ -17,6 +17,238 @@
 
 ---
 
+## [2.0.0] - 2026-12-29
+
+> **Новогодний релиз и первая годовщина Kletka.** Проект заложен 29 декабря 2025 года,
+> первые публичные релизы выходят с 14 августа 2026 года — и ровно через год после старта,
+> 29 декабря 2026 года, выходит 2.0.0: собственная база данных на SQLite (`.kbf` / `.kba`),
+> Java 25 LTS и JavaFX 25.
+
+### Добавлено
+
+**База данных Kletka (`.kbf`, SQLite)**
+
+- **Формат базы `.kbf` (KBF 1.1).** Обычный файл SQLite 3: `PRAGMA application_id = 0x4B424631` (KBF1),
+  `PRAGMA user_version = 1` (версия схемы), `kbf_meta.format_version = "1.1"`. Схема v1: справочники
+  `Players / Events / Sites / Openings`, `Games` (нормализованные заголовки, `result`, Elo, частичная дата,
+  `ply_count / moves_count`, `setup / fen / position_type`, мягкое удаление `deleted`, `content_hash`),
+  `GameHeaders` (прочие теги PGN в исходном порядке), пустая `PositionHashes` (задел 2.1.0), 12 индексов,
+  включая partial-индексы `idx_games_welo / belo / moves` (`WHERE deleted = 0`).
+- **Кодек тела партии (структурный SAN).** `Games.moves_blob` — ~2 байта на полуход (фигура, превращение,
+  взятие, `+` / `#`, целевая клетка, опциональный байт уточнения); `Games.notes_blob` — комментарии, NAG,
+  варианты и суффиксы `!?` с привязкой к полуходу. Номера ходов и результат восстанавливаются при чтении.
+  Базы формата 1.0 (`Games.moves_text`) читаются: версия определяется по `PRAGMA table_info(Games)`.
+- **Конвертация PGN → `.kbf`:** `PgnRecord`, `PgnToKbfImporter`, `PgnImportPlanner`. Стриминговый импорт
+  (одна партия в памяти), батч-коммит, `synchronous = OFF`, WAL → DELETE, снятие и пересоздание индексов
+  после вставки, `ANALYZE`, фазы `indexes / analyze / vacuum`, отмена с удалением частичного файла.
+- **Авто-порог больших PGN:** файл > 2 GiB или > 1,5 млн партий при открытии автоматически конвертируется
+  в `.kbf` (PGN-браузер такой файл не открывает — иначе OOM).
+- **`.kba` (Kletka Base Archive):** заголовок 64 байта (`KBA1`, `format_version`, `transform`, `flags`,
+  `uncompressed_size`, `sha256`, `part_index`, `part_count`) + zstd. Упаковка: `VACUUM INTO` → zstd
+  (уровень 19 или 22, LDM с уровня 20), один поток; часть закрывается по достижении 2 GiB − 32 MiB
+  **сжатых** данных, поэтому архив обычно состоит из одной части, а большие базы делятся на
+  `base.kba.001…`. Распаковка по частям с проверкой размера и sha256; отмена удаляет `.part`.
+- **Меню «База»:** «Конвертировать PGN в базу .kbf…» (`Ctrl+I`), «Сжать базу данных…»,
+  «Распаковать базу…», «Открыть KletkaGigaBase» (`Ctrl+G`), «Статистика», «Информация».
+  Глобальные акселераторы `Ctrl+I` и `Ctrl+G` продублированы в `ChessBoardView`
+  (акселераторы `ContextMenu` не срабатывают).
+- **Защита от перезаписи при конвертации:** если рядом с `.pgn` уже лежит `<имя>.kbf`, конвертация
+  не запускается — выводится сообщение с полным путём к существующей базе, решение (переименовать,
+  удалить, переместить) принимает пользователь.
+- **«Файл → Открыть…» (`Ctrl+O`)** — единый диалог: `.pgn / .klt / .kbf` → браузер, `.bin` → Polyglot-книга,
+  `.kba` → распаковка рядом с архивом и предложение открыть базу.
+- **«Файл → Создать…» (`Ctrl+Shift+N`)** — создать пустой файл и сразу открыть его в браузере:
+  база Kletka `.kbf` (схема + `kbf_meta`, 0 партий) или пустой `.pgn` (индекс строится при открытии).
+  Расширение дописывается по выбранному типу, существующий файл не перезаписывается.
+- **Настройки Gigabase:** `base.gigabase.directory` (по умолчанию `<config>/bases/KletkaGigaBase`),
+  `base.gigabase.file` (последний открытый файл), строка «Папка KletkaGigaBase» в диалоге настроек.
+  Выбор файла: запомненный → самый свежий `KletkaGigaBase*.kbf` в папке → любой `.kbf` в папке;
+  имя базы — `KletkaGigaBase<год>-<квартал римскими>.kbf`. Если базы нет — предлагается выбрать папку.
+- **Абстракция данных:** `GameDataSource` (+ `GameDataSourceFactory`), `PgnFileDataSource` (`.pgn / .klt`),
+  `SqliteDataSource` (`.kbf`); `PgnFileBrowser` работает только через `GameDataSource`; заголовки окон
+  `[PGN] file.pgn` / `[DB] file.kbf`.
+- **SQL-поиск и сортировка** в `.kbf`-браузере с паритетом к `.klt` (фамилии с кириллицей, `ignoreColours`,
+  результат «ИЛИ», годы / ходы / ECO / Elo + swap, event / opening, сортировки, пагинация);
+  закреплено тестом `SearchParityTest` на всей матрице критериев.
+- **Унифицировано копирование и вставка партий** между `.pgn` и `.kbf` (`.kbf` принимает вставку:
+  `pasteGames` одной транзакцией, id в конец, счётчики `kbf_meta` обновляются один раз).
+- **Мультизагрузка (Polyglot-книга из выделенных партий) для `.kbf`:** `MultiGameBookBuilder.buildForSource`
+  читает партии по одной через `GameDataSource.readGame`, разбор общий с `.pgn`-веткой
+  (main line → `Board` → Zobrist → `[wins, losses, draws]`, обрезка по третьему повторению);
+  лимит 10 000 партий, позиции `[SetUp "1"]` пропускаются.
+- **Headless CLI:** `Kletka --import` (алиас `--convert`) `<file.pgn>`, `--pack <file.kbf> [out.kba]`,
+  `--unpack <file.kba> [out.kbf]` — без запуска JavaFX.
+- **Спецификация `KBF-spec.md`** (+ `KBF-spec.en.md`, `KBF-spec.zh.md`): идентификация, `kbf_meta`, схема,
+  кодек ходов, правила PGN ↔ KBF, `.kba`, совместимость, примеры запросов, замеры.
+
+**PGN-браузер и поиск**
+
+- **Формат индекса `.klt` — версия 2:** в записи добавлены Elo белых и чёрных; версия формата v1 → v2,
+  старый индекс переиндексируется автоматически.
+- **Колонки рейтингов** (белые / чёрные) в PGN-браузере.
+- **Отдельное окно поиска и сортировки:** поиск по игроку за белых / за чёрных / за обоих, результату,
+  ходам, рейтингам белых / чёрных / обоих, названию турнира, году. Сортировка перенесена в окно поиска;
+  активна только одна сортировка — новый выбор отменяет предыдущий.
+- Кнопкам навигации присвоены id `nav-first`, `nav-prev`, `nav-next`, `nav-last`.
+
+**Интерфейс**
+
+- i18n-ключи (ru / en / zh) для всех новых пунктов меню, диалогов сжатия и распаковки, фаз конвертации,
+  уровней zstd и сообщений Gigabase.
+
+### Изменено
+
+- **Java 25 LTS + JavaFX 25** (Liberica Full JDK 25): `maven.compiler.release = 25`, `javafx.version = 25.0.1`.
+- **Memory-mapped книги без `sun.misc.Unsafe`:** `PolyglotBookParser` маппит книгу через
+  `FileChannel.map(READ_ONLY, 0, size, Arena.ofShared())` + `MemorySegment.asByteBuffer()`, `Arena.close()`
+  в `close()`; `PolyglotBookWriter` пишет новую/пустую книгу буферизованным потоком; в `BookManager.saveBook`
+  убраны `System.gc()` и `Thread.sleep(100)`.
+- **Опции запуска JVM вычищены:** удалены legacy `--add-opens` (`sun.misc`, `sun.nio.ch`, `jdk.internal.ref`)
+  и `--add-exports` на внутренности JavaFX (код их не использовал); добавлен
+  `--enable-native-access=ALL-UNNAMED,javafx.graphics,javafx.web` (JEP 472).
+- **Панель анализа:** `go depth 5000` → `go movetime` (`ANALYSIS_MOVETIME_MS`); убрана эвристика
+  `isShouldSkip`, отбрасывавшая короткие PV; нумерация PV берётся из FEN (fullmove) с fallback на ply;
+  PV проверяется на легальность и обрывается на первом несоответствии; `multiPvInfo` → `ConcurrentHashMap`;
+  `lastBestMove` заполняется при `bestmove`; `stopAnalysis()` без `Thread.sleep(50)`.
+  В `ChessBoardView.updateEngineAfterMove()` убраны `ucinewgame` и `go infinite`, перезапуск анализа
+  через одну точку (`sendCurrentPositionToEngine()`, debounce 200 мс).
+- **Нотация (WebView):** убраны `ScrollPane` / `applyDocHeight`, WebView размещён напрямую с `VBox.setVgrow`
+  (нативный скролл); HTML-оболочка грузится один раз, далее `innerHTML`; `splitVisitorHtml()`;
+  скролл и подсветка через DOM / JS (`scrollIntoView`, `highlightMove`); убран `contain: paint` у `.variation`.
+- **Диалог выбора варианта:** `VariationChoiceDialog` получил `confirmDefault()`, `cancel()`,
+  `getActiveDialog()`, сохраняет ссылку на `Stage`; поведение мыши приведено к клавиатурному.
+- **Управление файлами:** «Импорт PGN в базу» переименован в «Конвертировать PGN в базу .kbf»
+  (база создаётся с нуля; импорт партий в существующую базу — задача 2.1.0). Диалог сохранения при
+  несохранённых изменениях без вопроса «файл или база» — сразу `FileChooser → SaveGameDialog → запись PGN`.
+- **Прогресс конвертации:** фазы `indexes / analyze / vacuum`; создание индексов по шагам
+  («Индекс 3 из 12: idx_games_white») с ETA, `ANALYZE` и `VACUUM` — без процентов. Диалог завершения
+  показывает размер `.kbf` и время; диалог сжатия — размер архива, размер после `VACUUM` и исходный файл;
+  выбор уровня zstd (19 — быстро, 22 — максимум) с дефолтом 19 для баз больше 2 ГБ.
+- **Быстрое открытие `.kbf`:** счётчики `games_total / games_active` в `kbf_meta` + фолбэк пересчёта
+  по индексу; открытие базы на 13,5 млн партий — 0,1–0,3 с.
+- `KbfMeta.format_version` — строка (`"1.0"` / `"1.1"`) вместо int; `user_version` остался 1.
+- `MainController` разбит на `UiFeedback`, `BrowserController`, `ImportController`, `CompressController`;
+  публичная поверхность `MainController` сохранена (делегаты).
+- `TableView.CONSTRAINED_RESIZE_POLICY` → `CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN`;
+  `UpdateChecker`: `new URL(String)` → `URI.create(...).toURL()`.
+- «Справка → Горячие клавиши» приведены к текущему состоянию (`Ctrl+O`, `Ctrl+I`, `Ctrl+G`, `Ctrl+Shift+N`).
+- Версия поднята до **2.0.0** (`project.version`, `app.version`).
+
+### Исправлено
+
+- **Кодировки PGN (CP1251 / BOM).** При конвертации без предварительной индексации русские имена и
+  заголовки из Windows-файлов попадали в базу как `U+FFFD` («кракозябры»). Добавлены
+  `PgnEncodingConverter.charsetFor()` и `openReader(Path, InputStream)` — `BufferedReader` с декодером
+  в режиме `REPORT`, BOM снимается через `mark(1)` / `reset`; `PgnToKbfImporter` и `PgnFilePreparer`
+  читают PGN только через `openReader`, файл на диске не переписывается. Добавлены тесты на CP1251,
+  UTF-8-BOM и `openReader`.
+- **План запроса SQLite при `LIMIT 1`:** `SCAN pw + TEMP B-TREE` (84 с на 13,5 млн партий) →
+  двухфазный `query()` (страница `id` без join, затем детали по `IN` пачками 500) — 9 мс.
+- **Движок / панель анализа:** «зависание» на `= 0.00 / —`; нумерация PV при ходе чёрных
+  (`1... c4++ 1. Kb1`); гонка `Platform.runLater` (PV от предыдущей позиции применялась к новой доске —
+  порча `tempBoard`, `MoveGeneratorException`, `ArrayIndexOutOfBoundsException: Index 64`);
+  `SanGenerator.getDisambiguation()` — `board.legalMoves()` в `try/catch`; `stopAnalysis()` больше
+  не блокирует FX-поток и не дублирует `stop`.
+- **Нотация:** белый экран и пропадание нотации на macOS и Linux, рост памяти WebKit; скролл при переходе
+  в корень большой партии.
+- **Навигация:** повторное «вперёд» при открытом диалоге развилки подтверждает вариант по умолчанию,
+  остальные кнопки отменяют выбор; убран бесконечный ре-скедьюл `showBranchChoiceDialog`; убрана блокировка
+  окна через `mouseTransparent` — вместо неё точечные гарды `isAnyDialogOpen()` в `handleTileClick()`,
+  `setOnDragDetected()`, `JavaScriptBridge.onMoveSelected()`.
+- **Большие PGN (3,2 ГБ):** двойное нахождение индекса в памяти при сохранении / удалении / редактировании /
+  дублировании / пакетном удалении (старая копия освобождается до загрузки новой); пакетное удаление —
+  исправлена запись байтов индекса после удаления.
+- **macOS: drag-and-drop «хватает за угол»** (JDK-8333919) — исправлено переходом на JavaFX 25,
+  workaround click-to-move больше не нужен.
+- `resetWithNewBoard()`: порядок `setBoard → refreshBoard` в ветке без начальной позиции.
+- **`.kbf` / `.kba`:** `KbaArchive.pack` — `ClosedChannel` при записи заголовка (патч через отдельный
+  `FileChannel.open`); часть закрывается по сжатому размеру, ограничение чтения лимитом части;
+  `VACUUM INTO` при сжатии уменьшает распакованный `.kbf` относительно исходного (размер после `VACUUM`
+  показывается отдельно).
+- **PGN-индекс:** `fullEntry()` берёт реальные offset из `.klt` (иначе читался мусор); открытие файла
+  больше не сбрасывает доску / нотацию / книгу; автозагрузка первой партии — one-shot и только для
+  первого браузера.
+- **Кодек ходов:** номера ходов не нормализуются глобально (ломало варианты в скобках); корректная
+  нумерация при ходе чёрных первым (`1... Nf6 2. …`); нераспознанные токены уходят в `notes_blob`
+  вербатим и не ломают разбор.
+
+### Производительность
+
+| Что | Значение |
+|---|---|
+| TWIC полный (3 634 717 партий) | PGN 3,12 ГБ (900 B/п), `.kbf` 2,82 ГБ после `VACUUM` (812 B/п), zstd-19 → 724 МБ (**×4,01**) |
+| Импорт TWIC до / после оптимизации | 645 → **10 048 партий/с** (**×15,6**) |
+| Синтетика 100k (≈ профиль Gigabase) | PGN 460 B/п, `.kbf` 415 B/п, импорт 15 777 партий/с |
+| Lumbra Gigabase OTB Complete | 13 479 096 партий; PGN 12,43 ГБ → `.kbf` 8 055,6 МБ (**598 B/партия**), импорт 1 408 с (**9 575 партий/с**), открытие **16 мс** |
+| `.kba` Gigabase | 2 022 498 678 B (**1,88 GiB**), 1 часть, zstd-22, сжатие **×4,18**, 7 462 с (≈ 2 ч 4 мин) |
+| Память импорта | 60–110 МБ (константа) |
+| Страница из 50 строк `.kbf`-браузера | 25 мс (было 84 с на первой сортировке Elo без фильтров) |
+
+- Ускорение импорта достигнуто снятием индексов на время вставки, батчем `GameHeaders`,
+  `synchronous = OFF` и явным `id`.
+- `ChessBoardView.refreshBoard()`: гард `boardRefreshScheduled` — не более одной пересборки `GridPane`
+  на пульс FX; убраны дублирующие обновления нотации и доски (`executeMove()`, `navigateToMoveInVariation()`,
+  `applySnapshot()`, `applyVariationChoice()`, `makeCurrentVariationMainLine()`,
+  `clearAllAnnotationsAndComments()`, `setNavigationMode()`); `refreshDisplay()` делегирует в
+  `updateNotationView()` без двойного `refreshFromMainLine` + `updateNotationDisplayWithVisitor`.
+
+### Удалено
+
+- Пункты меню «База»: «Подключиться» (`Ctrl+D`), «Открыть последнюю», «Поиск» (`Ctrl+Shift+F`) —
+  относились к старому `FileSystemRepository`.
+- `@Deprecated`-методы `AppPreferences`: `saveDatabasePath`, `getDatabasePath`, `saveLastOpened`,
+  `getLastOpened`, `resetDatabaseSettings`.
+- Заглушки `MainController`: `connectToDatabase`, `openLastDatabase`, `searchDatabase`,
+  `showSearchResults`, `loadGameFromDatabase`, `showFutureImplementationMessage`,
+  `exportCurrentGameToPgn`, `importPgnFromClipboard`, `saveToDatabaseWithDialog`; поле `pgnService`,
+  `initPgnService()`, константа `DEFAULT_DATABASE_DIR`.
+- Пункты меню и хоткеи «Экспорт текущей партии» (`Ctrl+E`) и «Импорт из буфера обмена» (`Ctrl+Shift+V`),
+  кнопка «Сохранить в базу» в диалоге сохранения, соответствующие строки в «Горячие клавиши».
+- Заглушка «не реализовано» для мультизагрузки из `.kbf`.
+- Рефлексия-хак `sun.misc.Unsafe.invokeCleaner` (`PolyglotBookParser.unmap`, `PolyglotBookWriter.unmap`).
+- Старая модель сортировки и поиска в PGN-браузере (заменена окном поиска).
+
+### Сборка / Тулчейн
+
+- maven-compiler-plugin 3.14.1, maven-shade-plugin 3.6.0 (classfile 69), maven-surefire-plugin 3.5.4,
+  JUnit 5.13.4, Lombok 1.18.48 с явным `annotationProcessorPaths` (с JDK 23 annotation processing
+  отключён по умолчанию).
+- `maven-shade-plugin`: `ManifestResourceTransformer` (с `<mainClass>`) и `ServicesResourceTransformer`
+  разведены как отдельные `<transformer>` — иначе сборка падала на разборе конфигурации.
+- Windows-инсталлятор: `jpackage` на JDK 25 требует **WiX 5.0.2** с расширениями
+  `WixToolset.Util.wixext/5.0.2` и `WixToolset.UI.wixext/5.0.2` (WiX 7 не подходит: WIX7015 / OSMF EULA).
+- `jpackage` получает `--input target/jpackage-input` (antrun): в пакет больше не попадают
+  `test-classes`, `surefire-reports`, `maven-archiver`, `original-Kletka-*.jar`.
+- `control` для deb/ubuntu: расширены `Depends` (gtk3, gl1, alsa, xrender1, xtst6, t64-альтернативы
+  для trixie/noble).
+- Docker-образы: Liberica Full JDK 25, `fedora:43`, исправлен приоритет `find` для `LIBERICA_HOME`;
+  `.dockerignore` — контекст сборки без `target` / `.git`.
+- CI: `java-version: 25` (Liberica `jdk+fx`), установка WiX 5.0.2 через `dotnet tool`.
+- `.mvn/jvm.config`: `--sun-misc-unsafe-memory-access=allow` — глушит compile-time предупреждения
+  Lombok на JDK 25.
+- Тесты: **1319** зелёных на JDK 25 (Windows, Debian Trixie, Fedora 43 в контейнерах);
+  новые: `KbfSchema`, `SqliteDataSource`, `PgnToKbfImporter`, `PgnImportPlanner`, `ImportCli`,
+  `SearchParityTest`, `KbaArchive`, тесты кодировок PGN.
+- Проверено вручную: PGN (мат в 1/2, K+R vs K, 3 ГБ, 20+ партий, дерево вариантов, окно > 5000 узлов);
+  BOOK (список уровня, выделение / скролл, клики, клавиатура, кнопки навигации, размер шрифта, `Alt+Z`,
+  PGN ↔ BOOK); Linux (Debian Trixie, ES2, GTK3) — без белого экрана и роста памяти.
+
+### Известные ограничения
+
+- `netscape.javascript.JSObject` помечен в JDK 25 как for-removal (модуль `jdk.jsobject` переезжает
+  из JDK в JavaFX) — код не меняется, подавлено `@SuppressWarnings("removal")` в `NotationView`.
+- Linux / Wayland: фокус диалогов (JDK-8353643) — перепроверить на JavaFX 25.
+- `jpackage` без `--add-modules` тянет в рантайм все модули Liberica Full (~290 МБ): `.deb` ≈ 137 МБ,
+  `.rpm` ≈ 145 МБ, установка ≈ 353 МБ. Урезание модулей — отдельной задачей.
+- Автоопределение кодировки PGN: поддерживаются UTF-8 (с BOM и без), UTF-16 LE/BE и Windows-1251;
+  KOI8-R и ISO-8859-5 не определяются (приводят к ошибке декодирования, а не к «кракозябрам»).
+- Импорт партий в **существующую** `.kbf`-базу, позиционные индексы (`PositionHashes`),
+  `position_hash / pawn_hash / material_signature` — задачи 2.1.0.
+- База `KletkaGigaBase` распространяется отдельно (репозиторий `AndreyKhrypach/KletkaGigaBase`,
+  данные — CC BY-NC 4.0, автор данных Lumbra) и не входит в дистрибутивы Kletka.
+
+---
+
 ## [1.9.0] - 2026-12-04
 
 ### Добавлено

@@ -53,6 +53,7 @@
         <zstd.version>1.6.0-2</zstd.version>
         <win.upgrade.uuid>a1b2c3d4-e5f6-7890-abcd-ef1234567890</win.upgrade.uuid>
         <jpackage.type>exe</jpackage.type>
+        <lombok.version>1.18.48</lombok.version>
     </properties>
 
     <repositories>
@@ -171,7 +172,7 @@
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-lang3</artifactId>
-            <version>3.18.0</version>
+            <version>3.22.0</version>
         </dependency>
 
         <dependency>
@@ -223,7 +224,7 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.48</version>
+            <version>${lombok.version}</version>
             <scope>provided</scope>
         </dependency>
 
@@ -329,7 +330,7 @@
                         <path>
                             <groupId>org.projectlombok</groupId>
                             <artifactId>lombok</artifactId>
-                            <version>1.18.42</version>
+                            <version>${lombok.version}</version>
                         </path>
                     </annotationProcessorPaths>
                 </configuration>

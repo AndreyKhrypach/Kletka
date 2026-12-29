@@ -1275,6 +1275,16 @@ public class ZhLanguage implements Language {
                 "文件 %s 已存在。%n请重命名、删除或移动它，然后重新转换。");
         strings.put(LanguageKeys.GIGABASE_CHOOSE_FOLDER, "现在指定数据库文件夹？");
         strings.put(LanguageKeys.GIGABASE_CHOOSE_BUTTON, "选择文件夹…");
+        strings.put(LanguageKeys.MENU_FILE_CREATE, "新建…");
+        strings.put(LanguageKeys.CREATE_TITLE, "新建文件");
+        strings.put(LanguageKeys.CREATE_CHOOSE_TYPE, "要新建什么？");
+        strings.put(LanguageKeys.CREATE_TYPE_KBF, "Kletka 数据库 (.kbf)");
+        strings.put(LanguageKeys.CREATE_TYPE_PGN, "PGN 文件 (.pgn)");
+        strings.put(LanguageKeys.CREATE_EXISTS_TITLE, "文件已存在");
+        strings.put(LanguageKeys.CREATE_EXISTS, "文件 %s 已存在。%n请换一个名称——不会覆盖现有文件。");
+        strings.put(LanguageKeys.CREATE_ERROR_TITLE, "创建错误");
+        strings.put(LanguageKeys.CREATE_ERROR, "创建文件失败: %s");
+        strings.put(LanguageKeys.CREATE_SUCCESS, "已创建: %s");
     }
 
     private static StringBuilder createShortcutsContent() {
@@ -1283,6 +1293,7 @@ public class ZhLanguage implements Language {
         // 📁 文件
         shortcutsContent.append("═══════════════════════════════════════\n");
         shortcutsContent.append("📁 文件:\n");
+        shortcutsContent.append("  Ctrl+Shift+N - 新建空 .kbf / .pgn\n");
         shortcutsContent.append("  Ctrl+N - 新建对局\n");
         shortcutsContent.append("  Ctrl+O - 打开（PGN / KBF / 书籍 .bin / 归档 .kba）\n");
         shortcutsContent.append("  Ctrl+S - 保存 PGN\n");
