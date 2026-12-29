@@ -5,7 +5,12 @@ on:
     branches: [ develop, master ]
     tags:
       - '*'                    # Триггер на тег 2.0.0, 2.0.1 и т.д.
-  workflow_dispatch:            # Ручной запуск через UI GitHub
+  workflow_dispatch: # Ручной запуск через UI GitHub
+    inputs:
+      release_tag:
+        description: 'Existing release tag to upload assets to (e.g. 2.0.0). Empty = no upload.'
+        required: false
+        default: ''
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -65,8 +70,9 @@ jobs:
       - name: Upload installer to release
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
           files: target/installer/*.exe
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
 
   # ============================================================
   # LINUX .deb (Debian, Ubuntu)
@@ -117,8 +123,9 @@ jobs:
       - name: Upload installer to release
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
           files: target/installer/kletka-${{ matrix.artifact }}_*.deb
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
 
   # ============================================================
   # LINUX .rpm (Fedora, RHEL, Rocky, Alma, openSUSE)
@@ -154,8 +161,9 @@ jobs:
       - name: Upload installer to release
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
           files: target/installer/*.rpm
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
 
   # ============================================================
   # MACOS (.dmg) - Apple Silicon (air) + Intel (intel)
@@ -213,5 +221,6 @@ jobs:
       - name: Upload installer to release
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
           files: target/installer/Kletka-*-${{ matrix.suffix }}.dmg
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
